@@ -1,0 +1,12 @@
+{
+  "dart-vm-flags": [
+    "--max-old-space-size=2048",
+    "--max-new-space-size=128",
+    "--optimization-counter-threshold=10"
+  ],
+  "enable-impeller": false,
+  "enable-vulkan": false
+}
+
+
+

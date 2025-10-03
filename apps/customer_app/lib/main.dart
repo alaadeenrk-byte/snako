@@ -1,0 +1,151 @@
+import 'package:flutter/material.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'package:provider/provider.dart';
+import 'package:shared_utils/shared_utils.dart';
+import 'firebase_options.dart';
+
+import 'providers/auth_provider.dart';
+import 'providers/restaurant_provider.dart';
+import 'providers/order_provider.dart';
+import 'providers/location_provider.dart';
+import 'providers/notification_provider.dart';
+import 'providers/favorites_provider.dart';
+import 'providers/addresses_provider.dart';
+import 'providers/payment_methods_provider.dart';
+import 'screens/splash_screen.dart';
+import 'screens/auth/login_screen.dart';
+import 'screens/auth/register_screen.dart';
+import 'screens/home/home_screen.dart';
+import 'screens/restaurant/restaurant_list_screen.dart';
+import 'screens/restaurant/restaurant_detail_screen.dart';
+import 'screens/food/food_detail_screen.dart';
+import 'screens/order/cart_screen.dart';
+import 'screens/order/order_tracking_screen.dart';
+import 'screens/order/live_tracking_screen.dart';
+import 'screens/profile/profile_screen.dart';
+import 'screens/profile/edit_profile_screen.dart';
+import 'screens/profile/order_history_screen.dart';
+import 'screens/profile/favorites_screen.dart';
+import 'screens/profile/addresses_screen.dart';
+import 'screens/profile/payment_methods_screen.dart';
+import 'screens/profile/notifications_screen.dart';
+import 'screens/profile/help_support_screen.dart';
+import 'screens/profile/about_screen.dart';
+import 'screens/payment/payment_screen.dart';
+import 'services/notification_service.dart';
+
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  
+  // Initialize Firebase with error handling
+  try {
+    await Firebase.initializeApp(
+      options: DefaultFirebaseOptions.currentPlatform,
+    );
+    
+    // Initialize notification service
+    await LocalNotificationService.initialize();
+  } catch (e) {
+    print('Firebase initialization failed: $e');
+    // Continue without Firebase for testing
+  }
+  
+  runApp(const FoodDeliveryApp());
+}
+
+class FoodDeliveryApp extends StatelessWidget {
+  const FoodDeliveryApp({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return MultiProvider(
+      providers: [
+        ChangeNotifierProvider(create: (_) => AuthProvider()),
+        ChangeNotifierProvider(create: (_) => RestaurantProvider()),
+        ChangeNotifierProvider(create: (_) => OrderProvider()),
+        ChangeNotifierProvider(create: (_) => LocationProvider()),
+        ChangeNotifierProvider(create: (_) => NotificationProvider()),
+        ChangeNotifierProvider(create: (_) => FavoritesProvider()),
+        ChangeNotifierProvider(create: (_) => AddressesProvider()),
+        ChangeNotifierProvider(create: (_) => PaymentMethodsProvider()),
+      ],
+      child: MaterialApp(
+        title: AppConstants.appName,
+        debugShowCheckedModeBanner: false,
+        theme: ThemeData(
+          primarySwatch: Colors.orange,
+          primaryColor: Colors.orange,
+          colorScheme: ColorScheme.fromSeed(
+            seedColor: Colors.orange,
+            brightness: Brightness.light,
+          ),
+          useMaterial3: true,
+          appBarTheme: const AppBarTheme(
+            centerTitle: true,
+            elevation: 0,
+          ),
+          elevatedButtonTheme: ElevatedButtonThemeData(
+            style: ElevatedButton.styleFrom(
+              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(AppConstants.defaultBorderRadius),
+              ),
+            ),
+          ),
+          inputDecorationTheme: InputDecorationTheme(
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(AppConstants.defaultBorderRadius),
+            ),
+            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          ),
+        ),
+        home: const SplashScreen(),
+        routes: {
+          '/login': (context) => const LoginScreen(),
+          '/register': (context) => const RegisterScreen(),
+          '/home': (context) => const HomeScreen(),
+          '/restaurants': (context) => const RestaurantListScreen(),
+          '/restaurant-detail': (context) => const RestaurantDetailScreen(),
+          '/food-detail': (context) {
+            final args = ModalRoute.of(context)?.settings.arguments as Map<String, dynamic>?;
+            return FoodDetailScreen(
+              menuItemId: args?['menuItemId'] ?? '',
+              restaurantId: args?['restaurantId'] ?? '',
+            );
+          },
+          '/cart': (context) => const CartScreen(),
+          '/order-tracking': (context) {
+          final args = ModalRoute.of(context)?.settings.arguments as Map<String, dynamic>?;
+          return OrderTrackingScreen(
+            orderId: args?['orderId'] ?? '',
+          );
+        },
+          '/live-tracking': (context) {
+          final orderId = ModalRoute.of(context)?.settings.arguments as String?;
+          return LiveTrackingScreen(
+            orderId: orderId ?? '',
+          );
+        },
+          '/profile': (context) => const ProfileScreen(),
+          '/edit-profile': (context) => const EditProfileScreen(),
+          '/order-history': (context) => const OrderHistoryScreen(),
+          '/favorites': (context) => const FavoritesScreen(),
+          '/addresses': (context) => const AddressesScreen(),
+          '/payment-methods': (context) => const PaymentMethodsScreen(),
+          '/notifications': (context) => const NotificationsScreen(),
+          '/help-support': (context) => const HelpSupportScreen(),
+          '/about': (context) => const AboutScreen(),
+          '/payment': (context) {
+            final args = ModalRoute.of(context)?.settings.arguments as Map<String, dynamic>?;
+            return PaymentScreen(
+              totalAmount: args?['totalAmount'] ?? 0.0,
+              orderId: args?['orderId'] ?? '',
+              onPaymentSuccess: args?['onPaymentSuccess'] ?? () {},
+              onPaymentFailure: args?['onPaymentFailure'] ?? () {},
+            );
+          },
+        },
+      ),
+    );
+  }
+}

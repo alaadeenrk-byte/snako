@@ -1,0 +1,78 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Users can read/write their own data
+    match /users/{userId} {
+      allow read, write: if request.auth != null && request.auth.uid == userId;
+    }
+    
+    // Restaurants can read/write their own data
+    match /restaurants/{restaurantId} {
+      allow read: if request.auth != null;
+      allow write: if request.auth != null && 
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.userType == 'restaurant';
+    }
+    
+    // Menu items are readable by all authenticated users
+    match /menuItems/{menuItemId} {
+      allow read: if request.auth != null;
+      allow write: if request.auth != null && 
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.userType == 'restaurant';
+    }
+    
+    // Orders
+    match /orders/{orderId} {
+      // Allow customers to create orders
+      allow create: if request.auth != null && 
+        request.auth.uid == request.resource.data.customerId;
+      
+      // Allow reading if user is involved in the order
+      allow read: if request.auth != null && (
+        resource.data.customerId == request.auth.uid ||
+        resource.data.restaurantId == request.auth.uid ||
+        resource.data.driverId == request.auth.uid
+      );
+      
+      // Allow drivers to read available orders (where driverId is null)
+      allow read: if request.auth != null && 
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.userType == 'driver' &&
+        resource.data.driverId == null;
+      
+      // Allow writing if user is involved in the order
+      allow write: if request.auth != null && (
+        resource.data.customerId == request.auth.uid ||
+        resource.data.restaurantId == request.auth.uid ||
+        resource.data.driverId == request.auth.uid
+      );
+      
+      // Allow drivers to accept orders (update driverId field)
+      allow update: if request.auth != null && 
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.userType == 'driver' &&
+        resource.data.driverId == null &&
+        request.resource.data.driverId == request.auth.uid;
+    }
+      
+      // Driver locations collection
+      match /driver_locations/{driverId} {
+        // Allow drivers to read and write their own location
+        allow read, write: if request.auth != null && 
+          get(/databases/$(database)/documents/users/$(request.auth.uid)).data.userType == 'driver' &&
+          request.auth.uid == driverId;
+        
+        // Allow customers to read driver locations for tracking
+        allow read: if request.auth != null && 
+          get(/databases/$(database)/documents/users/$(request.auth.uid)).data.userType == 'customer';
+    }
+    
+    // Drivers
+    match /drivers/{driverId} {
+      allow read: if request.auth != null;
+      allow write: if request.auth != null && request.auth.uid == driverId;
+    }
+    
+    // User addresses
+    match /users/{userId}/addresses/{addressId} {
+      allow read, write: if request.auth != null && request.auth.uid == userId;
+    }
+  }
+}
