@@ -5,6 +5,7 @@ import 'package:shared_utils/shared_utils.dart';
 import 'package:shared_models/shared_models.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/restaurant_provider.dart';
+import 'analytics_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -82,18 +83,29 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         CircleAvatar(
                           radius: 50,
                           backgroundColor: Colors.orange,
-                          child: Text(
-                            user.name.isNotEmpty ? user.name[0].toUpperCase() : 'R',
-                            style: const TextStyle(
-                              fontSize: 32,
-                              fontWeight: FontWeight.bold,
-                              color: Colors.white,
-                            ),
-                          ),
+                          backgroundImage: restaurant?.imageUrl != null 
+                              ? NetworkImage(restaurant!.imageUrl!)
+                              : null,
+                          child: restaurant?.imageUrl == null
+                              ? Text(
+                                  restaurant?.name.isNotEmpty == true 
+                                      ? restaurant!.name[0].toUpperCase() 
+                                      : user.name.isNotEmpty 
+                                          ? user.name[0].toUpperCase() 
+                                          : 'R',
+                                  style: const TextStyle(
+                                    fontSize: 32,
+                                    fontWeight: FontWeight.bold,
+                                    color: Colors.white,
+                                  ),
+                                )
+                              : null,
                         ),
                         const SizedBox(height: 16),
                         Text(
-                          user.name,
+                          restaurant?.name.isNotEmpty == true 
+                              ? restaurant!.name 
+                              : user.name,
                           style: Theme.of(context).textTheme.headlineSmall?.copyWith(
                             fontWeight: FontWeight.bold,
                           ),
@@ -159,8 +171,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               ),
                             ],
                           ),
-                          _buildInfoRow('Rating', '${restaurant.rating.toStringAsFixed(1)} ⭐'),
-                          _buildInfoRow('Reviews', '${restaurant.reviewCount} reviews'),
                         ],
                       ),
                     ),
@@ -208,15 +218,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         trailing: const Icon(Icons.arrow_forward_ios),
                         onTap: () {
                           Navigator.of(context).pushNamed('/edit-profile');
-                        },
-                      ),
-                      const Divider(),
-                      ListTile(
-                        leading: const Icon(Icons.restaurant),
-                        title: const Text('Restaurant Settings'),
-                        trailing: const Icon(Icons.arrow_forward_ios),
-                        onTap: () {
-                          Navigator.of(context).pushNamed('/restaurant-settings');
                         },
                       ),
                       const Divider(),

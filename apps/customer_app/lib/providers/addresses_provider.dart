@@ -23,12 +23,6 @@ class AddressesProvider extends ChangeNotifier {
       // Load addresses from Firestore
       _addresses = await AddressService.getUserAddresses(userId);
       
-      // If no addresses found, add default addresses
-      if (_addresses.isEmpty) {
-        await _addDefaultAddresses(userId);
-        _addresses = await AddressService.getUserAddresses(userId);
-      }
-      
       _setLoading(false);
       notifyListeners();
     } catch (e) {
@@ -37,35 +31,6 @@ class AddressesProvider extends ChangeNotifier {
     }
   }
 
-  // Add default addresses for new users
-  Future<void> _addDefaultAddresses(String userId) async {
-    final defaultAddresses = [
-      Address(
-        id: '',
-        title: 'Home',
-        address: 'Váci utca 1, 1052 Budapest, Hungary',
-        latitude: 47.4979,
-        longitude: 19.0402,
-        isDefault: true,
-        createdAt: DateTime.now(),
-        updatedAt: DateTime.now(),
-      ),
-      Address(
-        id: '',
-        title: 'Work',
-        address: 'Andrássy út 12, 1061 Budapest, Hungary',
-        latitude: 47.5079,
-        longitude: 19.0502,
-        isDefault: false,
-        createdAt: DateTime.now(),
-        updatedAt: DateTime.now(),
-      ),
-    ];
-
-    for (final address in defaultAddresses) {
-      await AddressService.addAddress(userId, address);
-    }
-  }
 
   // Add new address
   Future<void> addAddress(String userId, Address address) async {
@@ -158,6 +123,26 @@ class AddressesProvider extends ChangeNotifier {
       return _addresses.firstWhere((addr) => addr.isDefault);
     } catch (e) {
       return _addresses.isNotEmpty ? _addresses.first : null;
+    }
+  }
+
+  // Clear hardcoded addresses
+  Future<void> clearHardcodedAddresses(String userId) async {
+    _setLoading(true);
+    _clearError();
+
+    try {
+      final success = await AddressService.clearHardcodedAddresses(userId);
+      if (success) {
+        // Reload addresses to get the updated list
+        await loadAddresses(userId);
+      } else {
+        _setError('Failed to clear hardcoded addresses');
+      }
+    } catch (e) {
+      _setError(e.toString());
+    } finally {
+      _setLoading(false);
     }
   }
 

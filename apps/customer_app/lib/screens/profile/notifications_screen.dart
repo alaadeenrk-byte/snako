@@ -54,52 +54,17 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // Notification Types
-                _buildSectionTitle('Notification Types'),
+                // Essential Notifications
+                _buildSectionTitle('Order Notifications'),
                 _buildSwitchTile(
-                  'Push Notifications',
-                  'Receive push notifications on your device',
-                  notificationProvider.pushNotifications,
-                  (value) => _updatePreference('pushNotifications', value),
-                ),
-                _buildSwitchTile(
-                  'Email Notifications',
-                  'Receive notifications via email',
-                  notificationProvider.emailNotifications,
-                  (value) => _updatePreference('emailNotifications', value),
-                ),
-                _buildSwitchTile(
-                  'SMS Notifications',
-                  'Receive notifications via SMS',
-                  notificationProvider.smsNotifications,
-                  (value) => _updatePreference('smsNotifications', value),
-                ),
-                
-                const SizedBox(height: 24),
-                
-                // Notification Categories
-                _buildSectionTitle('What to Notify Me About'),
-                _buildSwitchTile(
-                  'Order Updates',
-                  'Updates about your orders',
+                  'Order Status Updates',
+                  'Get notified when your order is confirmed, prepared, or delivered',
                   notificationProvider.orderUpdates,
                   (value) => _updatePreference('orderUpdates', value),
                 ),
                 _buildSwitchTile(
-                  'Promotions & Offers',
-                  'Special deals and promotions',
-                  notificationProvider.promotions,
-                  (value) => _updatePreference('promotions', value),
-                ),
-                _buildSwitchTile(
-                  'Restaurant Updates',
-                  'New restaurants and menu updates',
-                  notificationProvider.restaurantUpdates,
-                  (value) => _updatePreference('restaurantUpdates', value),
-                ),
-                _buildSwitchTile(
-                  'Delivery Updates',
-                  'Real-time delivery tracking',
+                  'Delivery Tracking',
+                  'Real-time updates about your delivery driver',
                   notificationProvider.deliveryUpdates,
                   (value) => _updatePreference('deliveryUpdates', value),
                 ),
@@ -116,29 +81,27 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                 
                 const SizedBox(height: 16),
                 
-                // Test Notifications
-                Row(
-                  children: [
-                    Expanded(
-                      child: OutlinedButton.icon(
-                        onPressed: () {
-                          _testNotification();
-                        },
-                        icon: const Icon(Icons.notifications),
-                        label: const Text('Test Notification'),
-                      ),
+                // Notification Info
+                Card(
+                  color: Colors.blue[50],
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Row(
+                      children: [
+                        Icon(Icons.info_outline, color: Colors.blue[700]),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Text(
+                            'Notifications help you stay updated about your orders and special offers. You can change these settings anytime.',
+                            style: TextStyle(
+                              color: Colors.blue[700],
+                              fontSize: 14,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: OutlinedButton.icon(
-                        onPressed: () {
-                          _testPromotionNotification();
-                        },
-                        icon: const Icon(Icons.local_offer),
-                        label: const Text('Test Promotion'),
-                      ),
-                    ),
-                  ],
+                  ),
                 ),
               ],
             ),
@@ -183,19 +146,9 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
 
   IconData _getNotificationIcon(String title) {
     switch (title) {
-      case 'Push Notifications':
-        return Icons.phone_android;
-      case 'Email Notifications':
-        return Icons.email;
-      case 'SMS Notifications':
-        return Icons.sms;
-      case 'Order Updates':
+      case 'Order Status Updates':
         return Icons.receipt_long;
-      case 'Promotions & Offers':
-        return Icons.local_offer;
-      case 'Restaurant Updates':
-        return Icons.restaurant;
-      case 'Delivery Updates':
+      case 'Delivery Tracking':
         return Icons.local_shipping;
       default:
         return Icons.notifications;
@@ -208,23 +161,8 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     
     if (authProvider.user != null) {
       switch (preference) {
-        case 'pushNotifications':
-          notificationProvider.updateNotificationPreferences(pushNotifications: value);
-          break;
-        case 'emailNotifications':
-          notificationProvider.updateNotificationPreferences(emailNotifications: value);
-          break;
-        case 'smsNotifications':
-          notificationProvider.updateNotificationPreferences(smsNotifications: value);
-          break;
         case 'orderUpdates':
           notificationProvider.updateNotificationPreferences(orderUpdates: value);
-          break;
-        case 'promotions':
-          notificationProvider.updateNotificationPreferences(promotions: value);
-          break;
-        case 'restaurantUpdates':
-          notificationProvider.updateNotificationPreferences(restaurantUpdates: value);
           break;
         case 'deliveryUpdates':
           notificationProvider.updateNotificationPreferences(deliveryUpdates: value);
@@ -242,56 +180,4 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     );
   }
 
-  void _testNotification() async {
-    try {
-      final notificationProvider = context.read<NotificationProvider>();
-      await notificationProvider.sendTestNotification();
-      
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Test notification sent! Check your device notifications.'),
-            backgroundColor: Colors.green,
-          ),
-        );
-      }
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Failed to send notification: $e'),
-            backgroundColor: Colors.red,
-          ),
-        );
-      }
-    }
-  }
-
-  void _testPromotionNotification() async {
-    try {
-      final notificationProvider = context.read<NotificationProvider>();
-      await notificationProvider.sendPromotionNotification(
-        title: 'Special Offer! 🎉',
-        message: 'Get 20% off your next order! Use code SAVE20 at checkout.',
-      );
-      
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Promotion notification sent! Check your device notifications.'),
-            backgroundColor: Colors.green,
-          ),
-        );
-      }
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Failed to send promotion notification: $e'),
-            backgroundColor: Colors.red,
-          ),
-        );
-      }
-    }
-  }
 }

@@ -1,15 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart' as firebase_auth;
 import 'package:shared_services/shared_services.dart';
+import 'package:shared_models/models/user.dart' as UserModel;
+// import 'package:shared_models/models/enums.dart';
 
 class AuthProvider extends ChangeNotifier {
   final AuthService _authService = AuthService();
   
-  User? _user;
+  UserModel.User? _user;
   bool _isLoading = false;
   String? _error;
 
-  User? get user => _user;
+  UserModel.User? get user => _user;
   bool get isLoading => _isLoading;
   String? get error => _error;
   bool get isAuthenticated => _user != null;
@@ -21,15 +23,24 @@ class AuthProvider extends ChangeNotifier {
   void _init() {
     _authService.authStateChanges.listen((firebase_auth.User? user) {
       if (user != null) {
-        _authService.getUserData(user.uid).then((User? userData) {
+        _authService.getUserData(user.uid).then((UserModel.User? userData) {
           _user = userData;
           notifyListeners();
+          // Load favorites when user is authenticated
+          _loadUserData();
         });
       } else {
         _user = null;
         notifyListeners();
       }
     });
+  }
+
+  void _loadUserData() {
+    if (_user != null) {
+      // This will be called by other providers that need to load user-specific data
+      // The actual loading will be handled by individual providers when they are accessed
+    }
   }
 
   Future<bool> signInWithEmailAndPassword({
@@ -43,7 +54,7 @@ class AuthProvider extends ChangeNotifier {
       final credential = await _authService.signInWithEmailAndPassword(
         email: email,
         password: password,
-        userType: UserType.customer,
+        userType: UserModel.UserType.customer,
       );
 
       if (credential?.user != null) {
@@ -55,7 +66,14 @@ class AuthProvider extends ChangeNotifier {
       _setLoading(false);
       return false;
     } catch (e) {
-      _setError(e.toString());
+      String errorMessage = e.toString();
+      if (errorMessage.contains('Firebase configuration error')) {
+        _setError('Authentication service is not properly configured. Please contact support.');
+      } else if (errorMessage.contains('API key not valid')) {
+        _setError('Authentication service is not properly configured. Please contact support.');
+      } else {
+        _setError(errorMessage);
+      }
       _setLoading(false);
       return false;
     }
@@ -76,7 +94,7 @@ class AuthProvider extends ChangeNotifier {
         password: password,
         name: name,
         phone: phone,
-        userType: UserType.customer,
+        userType: UserModel.UserType.customer,
       );
 
       if (credential?.user != null) {
@@ -88,7 +106,14 @@ class AuthProvider extends ChangeNotifier {
       _setLoading(false);
       return false;
     } catch (e) {
-      _setError(e.toString());
+      String errorMessage = e.toString();
+      if (errorMessage.contains('Firebase configuration error')) {
+        _setError('Authentication service is not properly configured. Please contact support.');
+      } else if (errorMessage.contains('API key not valid')) {
+        _setError('Authentication service is not properly configured. Please contact support.');
+      } else {
+        _setError(errorMessage);
+      }
       _setLoading(false);
       return false;
     }
@@ -100,6 +125,67 @@ class AuthProvider extends ChangeNotifier {
     _user = null;
     _setLoading(false);
     notifyListeners();
+  }
+
+  Future<void> sendPasswordResetEmail(String email) async {
+    _setLoading(true);
+    _clearError();
+
+    try {
+      await _authService.sendPasswordResetEmail(
+        email: email,
+        userType: UserModel.UserType.customer,
+      );
+    } catch (e) {
+      String errorMessage = e.toString();
+      if (errorMessage.contains('Firebase configuration error')) {
+        _setError('Authentication service is not properly configured. Please contact support.');
+      } else if (errorMessage.contains('API key not valid')) {
+        _setError('Authentication service is not properly configured. Please contact support.');
+      } else {
+        _setError(errorMessage);
+      }
+    } finally {
+      _setLoading(false);
+    }
+  }
+
+  Future<bool> verifyPasswordResetCode(String code, String email) async {
+    try {
+      return await _authService.verifyPasswordResetCode(
+        code: code,
+        email: email,
+        userType: UserModel.UserType.customer,
+      );
+    } catch (e) {
+      _setError(e.toString());
+      return false;
+    }
+  }
+
+  Future<void> confirmPasswordReset(String code, String newPassword, String email) async {
+    _setLoading(true);
+    _clearError();
+
+    try {
+      await _authService.confirmPasswordReset(
+        code: code,
+        newPassword: newPassword,
+        email: email,
+        userType: UserModel.UserType.customer,
+      );
+    } catch (e) {
+      String errorMessage = e.toString();
+      if (errorMessage.contains('Firebase configuration error')) {
+        _setError('Authentication service is not properly configured. Please contact support.');
+      } else if (errorMessage.contains('API key not valid')) {
+        _setError('Authentication service is not properly configured. Please contact support.');
+      } else {
+        _setError(errorMessage);
+      }
+    } finally {
+      _setLoading(false);
+    }
   }
 
   Future<void> updateProfile({
@@ -130,7 +216,7 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
-  Future<void> updateUser(User user) async {
+  Future<void> updateUser(UserModel.User user) async {
     _setLoading(true);
     _clearError();
 

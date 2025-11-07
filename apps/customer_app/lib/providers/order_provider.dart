@@ -3,21 +3,24 @@ import 'package:cloud_firestore/cloud_firestore.dart' as firestore;
 import 'package:provider/provider.dart';
 import 'package:shared_services/shared_services.dart';
 import 'package:shared_utils/shared_utils.dart';
+import 'package:shared_models/models/order.dart' as OrderModel;
+import 'package:shared_models/models/order_item.dart' as OrderItemModel;
+// import 'package:shared_models/models/enums.dart';
 import '../services/notification_service.dart';
 import 'auth_provider.dart';
 
 class OrderProvider extends ChangeNotifier {
   final FirestoreService _firestoreService = FirestoreService();
   
-  List<Order> _orders = [];
-  List<Order> _customerOrders = [];
-  List<OrderItem> _cartItems = [];
+  List<OrderModel.Order> _orders = [];
+  List<OrderModel.Order> _customerOrders = [];
+  List<OrderItemModel.OrderItem> _cartItems = [];
   bool _isLoading = false;
   String? _error;
 
-  List<Order> get orders => _orders;
-  List<Order> get customerOrders => _customerOrders;
-  List<OrderItem> get cartItems => _cartItems;
+  List<OrderModel.Order> get orders => _orders;
+  List<OrderModel.Order> get customerOrders => _customerOrders;
+  List<OrderItemModel.OrderItem> get cartItems => _cartItems;
   bool get isLoading => _isLoading;
   String? get error => _error;
   int get cartItemCount => _cartItems.fold(0, (sum, item) => sum + item.quantity);
@@ -49,7 +52,7 @@ class OrderProvider extends ChangeNotifier {
     }
   }
 
-  void addToCart(OrderItem item) {
+  void addToCart(OrderItemModel.OrderItem item) {
     final existingIndex = _cartItems.indexWhere(
       (cartItem) => cartItem.menuItemId == item.menuItemId,
     );
@@ -93,7 +96,7 @@ class OrderProvider extends ChangeNotifier {
     required String deliveryAddress,
     required firestore.GeoPoint deliveryLocation,
     String? specialInstructions,
-    PaymentMethod paymentMethod = PaymentMethod.card,
+    OrderModel.PaymentMethod paymentMethod = OrderModel.PaymentMethod.card,
     String? customerName,
     String? customerPhone,
     String? customerEmail,
@@ -128,7 +131,7 @@ class OrderProvider extends ChangeNotifier {
       final finalCustomerPhone = customerPhone ?? 'Not provided';
       final finalCustomerEmail = customerEmail ?? 'Not provided';
       
-      final order = Order(
+      final order = OrderModel.Order(
         id: '', // Will be set by Firestore
         customerId: customerId,
         restaurantId: restaurantId,
@@ -184,7 +187,7 @@ class OrderProvider extends ChangeNotifier {
     required String deliveryAddress,
     required firestore.GeoPoint deliveryLocation,
     String? specialInstructions,
-    PaymentMethod paymentMethod = PaymentMethod.card,
+    OrderModel.PaymentMethod paymentMethod = OrderModel.PaymentMethod.card,
     String? customerName,
     String? customerPhone,
     String? customerEmail,
@@ -202,7 +205,7 @@ class OrderProvider extends ChangeNotifier {
       }
 
       // Group cart items by restaurant
-      final Map<String, List<OrderItem>> restaurantItems = {};
+      final Map<String, List<OrderItemModel.OrderItem>> restaurantItems = {};
       for (final item in _cartItems) {
         if (!restaurantItems.containsKey(item.restaurantId)) {
           restaurantItems[item.restaurantId] = [];
@@ -231,7 +234,7 @@ class OrderProvider extends ChangeNotifier {
         // Get restaurant details for this order
         final restaurant = await _firestoreService.getRestaurant(restaurantId);
 
-        final order = Order(
+        final order = OrderModel.Order(
           id: '', // Will be set by Firestore
           customerId: customerId,
           restaurantId: restaurantId,
@@ -291,7 +294,7 @@ class OrderProvider extends ChangeNotifier {
       final order = await _firestoreService.getOrder(orderId);
       if (order != null) {
         final updatedOrder = order.copyWith(
-          status: OrderStatus.cancelled,
+          status: OrderModel.OrderStatus.cancelled,
           updatedAt: DateTime.now(),
         );
         await _firestoreService.updateOrder(updatedOrder);
@@ -303,12 +306,32 @@ class OrderProvider extends ChangeNotifier {
     }
   }
 
-  Future<Order?> getOrderById(String orderId) async {
+  Future<OrderModel.Order?> getOrderById(String orderId) async {
     try {
       return await _firestoreService.getOrder(orderId);
     } catch (e) {
       _setError(e.toString());
       return null;
+    }
+  }
+
+  /// Soft delete an order - marks it as deleted but preserves analytics data
+  Future<void> deleteOrder(String orderId) async {
+    _setLoading(true);
+    _clearError();
+
+    try {
+      await _firestoreService.deleteOrder(orderId, 'customer');
+      
+      // Remove from local lists to hide from UI
+      _customerOrders.removeWhere((order) => order.id == orderId);
+      _orders.removeWhere((order) => order.id == orderId);
+      
+      notifyListeners();
+      _setLoading(false);
+    } catch (e) {
+      _setError(e.toString());
+      _setLoading(false);
     }
   }
 

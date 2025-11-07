@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_widgets/shared_widgets.dart';
 import 'package:shared_utils/shared_utils.dart';
+import 'package:shared_services/shared_services.dart';
+import 'package:image_picker/image_picker.dart';
+import 'dart:io';
 import '../../providers/auth_provider.dart';
 
 class EditProfileScreen extends StatefulWidget {
@@ -16,6 +19,9 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   final _nameController = TextEditingController();
   final _phoneController = TextEditingController();
   final _emailController = TextEditingController();
+  final ImagePicker _imagePicker = ImagePicker();
+  File? _selectedImage;
+  bool _isUploadingImage = false;
 
   @override
   void initState() {
@@ -36,12 +42,96 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     super.dispose();
   }
 
+  Future<void> _pickImage() async {
+    try {
+      final XFile? image = await _imagePicker.pickImage(
+        source: ImageSource.gallery,
+        maxWidth: 512,
+        maxHeight: 512,
+        imageQuality: 80,
+      );
+      
+      if (image != null) {
+        setState(() {
+          _selectedImage = File(image.path);
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Error picking image: ${e.toString()}'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    }
+  }
+
+  Future<void> _uploadProfileImage() async {
+    if (_selectedImage == null) return;
+
+    setState(() {
+      _isUploadingImage = true;
+    });
+
+    try {
+      final storageService = StorageService();
+      final imageUrl = await storageService.uploadProfileImage(
+        imageFile: _selectedImage!,
+        userId: context.read<AuthProvider>().user!.id,
+      );
+
+      // Update user with new profile image URL
+      final authProvider = context.read<AuthProvider>();
+      final updatedUser = authProvider.user!.copyWith(
+        profileImageUrl: imageUrl,
+        updatedAt: DateTime.now(),
+      );
+
+      await authProvider.updateUser(updatedUser);
+
+      if (mounted) {
+        setState(() {
+          _selectedImage = null;
+          _isUploadingImage = false;
+        });
+        
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Profile picture updated successfully!'),
+            backgroundColor: Colors.green,
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _isUploadingImage = false;
+        });
+        
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Error uploading image: ${e.toString()}'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    }
+  }
+
   Future<void> _saveProfile() async {
     if (!_formKey.currentState!.validate()) return;
 
     final authProvider = Provider.of<AuthProvider>(context, listen: false);
     
     try {
+      // Upload profile image if selected
+      if (_selectedImage != null) {
+        await _uploadProfileImage();
+        if (!mounted) return;
+      }
+
       // Update user data
       final updatedUser = authProvider.user!.copyWith(
         name: _nameController.text.trim(),
@@ -97,27 +187,41 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
               Center(
                 child: Column(
                   children: [
-                    CircleAvatar(
-                      radius: 60,
-                      backgroundImage: context.read<AuthProvider>().user?.profileImageUrl != null
-                          ? NetworkImage(context.read<AuthProvider>().user!.profileImageUrl!)
-                          : null,
-                      child: context.read<AuthProvider>().user?.profileImageUrl == null
-                          ? const Icon(Icons.person, size: 60)
-                          : null,
+                    Stack(
+                      children: [
+                        CircleAvatar(
+                          radius: 60,
+                          backgroundImage: _selectedImage != null
+                              ? FileImage(_selectedImage!)
+                              : (context.read<AuthProvider>().user?.profileImageUrl != null
+                                  ? NetworkImage(context.read<AuthProvider>().user!.profileImageUrl!)
+                                  : null),
+                          child: _selectedImage == null && 
+                                 context.read<AuthProvider>().user?.profileImageUrl == null
+                              ? const Icon(Icons.person, size: 60)
+                              : null,
+                        ),
+                        if (_isUploadingImage)
+                          Positioned.fill(
+                            child: Container(
+                              decoration: BoxDecoration(
+                                color: Colors.black54,
+                                borderRadius: BorderRadius.circular(60),
+                              ),
+                              child: const Center(
+                                child: CircularProgressIndicator(
+                                  color: Colors.white,
+                                ),
+                              ),
+                            ),
+                          ),
+                      ],
                     ),
                     const SizedBox(height: 16),
                     TextButton.icon(
-                      onPressed: () {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text('Profile picture upload coming soon!'),
-                            backgroundColor: Colors.blue,
-                          ),
-                        );
-                      },
+                      onPressed: _isUploadingImage ? null : _pickImage,
                       icon: const Icon(Icons.camera_alt),
-                      label: const Text('Change Photo'),
+                      label: Text(_isUploadingImage ? 'Uploading...' : 'Change Photo'),
                     ),
                   ],
                 ),

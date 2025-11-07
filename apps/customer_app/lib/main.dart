@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_utils/shared_utils.dart';
+import 'package:shared_services/shared_services.dart';
 import 'firebase_options.dart';
 
 import 'providers/auth_provider.dart';
@@ -15,6 +16,8 @@ import 'providers/payment_methods_provider.dart';
 import 'screens/splash_screen.dart';
 import 'screens/auth/login_screen.dart';
 import 'screens/auth/register_screen.dart';
+import 'screens/auth/forgot_password_screen.dart';
+import 'screens/auth/reset_password_screen.dart';
 import 'screens/home/home_screen.dart';
 import 'screens/restaurant/restaurant_list_screen.dart';
 import 'screens/restaurant/restaurant_detail_screen.dart';
@@ -32,6 +35,8 @@ import 'screens/profile/notifications_screen.dart';
 import 'screens/profile/help_support_screen.dart';
 import 'screens/profile/about_screen.dart';
 import 'screens/payment/payment_screen.dart';
+import 'screens/payment/enhanced_payment_screen.dart';
+import 'screens/payment/add_payment_method_screen.dart';
 import 'services/notification_service.dart';
 
 void main() async {
@@ -45,6 +50,9 @@ void main() async {
     
     // Initialize notification service
     await LocalNotificationService.initialize();
+    
+    // Initialize Payment Service
+    await BasicPaymentService.initialize();
   } catch (e) {
     print('Firebase initialization failed: $e');
     // Continue without Firebase for testing
@@ -103,6 +111,14 @@ class FoodDeliveryApp extends StatelessWidget {
         routes: {
           '/login': (context) => const LoginScreen(),
           '/register': (context) => const RegisterScreen(),
+          '/forgot-password': (context) => const ForgotPasswordScreen(),
+          '/reset-password': (context) {
+            final args = ModalRoute.of(context)?.settings.arguments as Map<String, dynamic>?;
+            return ResetPasswordScreen(
+              email: args?['email'] ?? '',
+              code: args?['code'] ?? '',
+            );
+          },
           '/home': (context) => const HomeScreen(),
           '/restaurants': (context) => const RestaurantListScreen(),
           '/restaurant-detail': (context) => const RestaurantDetailScreen(),
@@ -131,19 +147,20 @@ class FoodDeliveryApp extends StatelessWidget {
           '/order-history': (context) => const OrderHistoryScreen(),
           '/favorites': (context) => const FavoritesScreen(),
           '/addresses': (context) => const AddressesScreen(),
-          '/payment-methods': (context) => const PaymentMethodsScreen(),
           '/notifications': (context) => const NotificationsScreen(),
           '/help-support': (context) => const HelpSupportScreen(),
           '/about': (context) => const AboutScreen(),
           '/payment': (context) {
             final args = ModalRoute.of(context)?.settings.arguments as Map<String, dynamic>?;
-            return PaymentScreen(
+            return EnhancedPaymentScreen(
               totalAmount: args?['totalAmount'] ?? 0.0,
               orderId: args?['orderId'] ?? '',
               onPaymentSuccess: args?['onPaymentSuccess'] ?? () {},
               onPaymentFailure: args?['onPaymentFailure'] ?? () {},
             );
           },
+          '/payment-methods': (context) => const PaymentMethodsScreen(),
+          '/add-payment-method': (context) => const AddPaymentMethodScreen(),
         },
       ),
     );

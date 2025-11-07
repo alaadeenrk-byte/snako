@@ -11,11 +11,10 @@ class AddressService {
           .collection('users')
           .doc(userId)
           .collection('addresses')
-          .orderBy('isDefault', descending: true)
           .orderBy('createdAt', descending: true)
           .get();
 
-      return snapshot.docs.map((doc) {
+      final addresses = snapshot.docs.map((doc) {
         final data = doc.data();
         return Address(
           id: doc.id,
@@ -28,6 +27,9 @@ class AddressService {
           updatedAt: (data['updatedAt'] as Timestamp).toDate(),
         );
       }).toList();
+
+      print('Found ${addresses.length} addresses for user: $userId');
+      return addresses;
     } catch (e) {
       print('Error getting user addresses: $e');
       return [];
@@ -56,6 +58,7 @@ class AddressService {
         'updatedAt': Timestamp.fromDate(address.updatedAt),
       });
 
+      print('Address added successfully with ID: ${docRef.id}');
       return docRef.id;
     } catch (e) {
       print('Error adding address: $e');
@@ -160,7 +163,6 @@ class AddressService {
           .doc(userId)
           .collection('addresses')
           .where('isDefault', isEqualTo: true)
-          .limit(1)
           .get();
 
       if (snapshot.docs.isNotEmpty) {
@@ -181,6 +183,70 @@ class AddressService {
     } catch (e) {
       print('Error getting default address: $e');
       return null;
+    }
+  }
+
+  /// Clear all hardcoded addresses (for cleanup)
+  static Future<bool> clearAllAddresses(String userId) async {
+    try {
+      final snapshot = await _firestore
+          .collection('users')
+          .doc(userId)
+          .collection('addresses')
+          .get();
+
+      final batch = _firestore.batch();
+      for (final doc in snapshot.docs) {
+        batch.delete(doc.reference);
+      }
+      await batch.commit();
+      return true;
+    } catch (e) {
+      print('Error clearing addresses: $e');
+      return false;
+    }
+  }
+
+  /// Clear hardcoded addresses only (Home, Work, University)
+  static Future<bool> clearHardcodedAddresses(String userId) async {
+    try {
+      final hardcodedTitles = ['Home', 'Work', 'University'];
+      final hardcodedAddresses = [
+        'Váci utca 1, 1052 Budapest, Hungary',
+        'Andrássy út 12, 1061 Budapest, Hungary',
+        'Egyetem tér 1-3, 1053 Budapest, Hungary'
+      ];
+
+      final snapshot = await _firestore
+          .collection('users')
+          .doc(userId)
+          .collection('addresses')
+          .get();
+
+      final batch = _firestore.batch();
+      bool hasHardcoded = false;
+      
+      for (final doc in snapshot.docs) {
+        final data = doc.data();
+        final title = data['title'] ?? '';
+        final address = data['address'] ?? '';
+        
+        // Delete if it matches hardcoded data
+        if (hardcodedTitles.contains(title) || hardcodedAddresses.contains(address)) {
+          batch.delete(doc.reference);
+          hasHardcoded = true;
+        }
+      }
+      
+      if (hasHardcoded) {
+        await batch.commit();
+        print('Cleared hardcoded addresses for user: $userId');
+      }
+      
+      return true;
+    } catch (e) {
+      print('Error clearing hardcoded addresses: $e');
+      return false;
     }
   }
 }

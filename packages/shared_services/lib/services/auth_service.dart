@@ -29,7 +29,17 @@ class AuthService {
       );
       return credential;
     } on firebase_auth.FirebaseAuthException catch (e) {
+      // Handle Firebase API key errors gracefully for testing
+      if (e.code == 'invalid-api-key' || e.message?.contains('API key not valid') == true) {
+        throw Exception('Firebase configuration error. Please check your API keys.');
+      }
       throw _handleAuthException(e);
+    } catch (e) {
+      // Handle any other Firebase errors
+      if (e.toString().contains('API key not valid') || e.toString().contains('invalid-api-key')) {
+        throw Exception('Firebase configuration error. Please check your API keys.');
+      }
+      rethrow;
     }
   }
 
@@ -75,7 +85,17 @@ class AuthService {
 
       return credential;
     } on firebase_auth.FirebaseAuthException catch (e) {
+      // Handle Firebase API key errors gracefully for testing
+      if (e.code == 'invalid-api-key' || e.message?.contains('API key not valid') == true) {
+        throw Exception('Firebase configuration error. Please check your API keys.');
+      }
       throw _handleAuthException(e);
+    } catch (e) {
+      // Handle any other Firebase errors
+      if (e.toString().contains('API key not valid') || e.toString().contains('invalid-api-key')) {
+        throw Exception('Firebase configuration error. Please check your API keys.');
+      }
+      rethrow;
     }
   }
 
@@ -91,6 +111,83 @@ class AuthService {
   // Sign out
   Future<void> signOut() async {
     await _auth.signOut();
+  }
+
+  // Send password reset email
+  Future<void> sendPasswordResetEmail({
+    required String email,
+    required UserType userType,
+  }) async {
+    try {
+      // Create app-specific email for Firebase Auth
+      final appSpecificEmail = _createAppSpecificEmail(email, userType);
+      
+      await _auth.sendPasswordResetEmail(email: appSpecificEmail);
+    } on firebase_auth.FirebaseAuthException catch (e) {
+      // Handle Firebase API key errors gracefully for testing
+      if (e.code == 'invalid-api-key' || e.message?.contains('API key not valid') == true) {
+        throw Exception('Firebase configuration error. Please check your API keys.');
+      }
+      throw _handleAuthException(e);
+    } catch (e) {
+      // Handle any other Firebase errors
+      if (e.toString().contains('API key not valid') || e.toString().contains('invalid-api-key')) {
+        throw Exception('Firebase configuration error. Please check your API keys.');
+      }
+      rethrow;
+    }
+  }
+
+  // Verify password reset code
+  Future<bool> verifyPasswordResetCode({
+    required String code,
+    required String email,
+    required UserType userType,
+  }) async {
+    try {
+      // Create app-specific email for Firebase Auth
+      final appSpecificEmail = _createAppSpecificEmail(email, userType);
+      
+      await _auth.verifyPasswordResetCode(code);
+      return true;
+    } on firebase_auth.FirebaseAuthException catch (e) {
+      if (e.code == 'invalid-action-code') {
+        return false;
+      }
+      throw _handleAuthException(e);
+    } catch (e) {
+      return false;
+    }
+  }
+
+  // Confirm password reset
+  Future<void> confirmPasswordReset({
+    required String code,
+    required String newPassword,
+    required String email,
+    required UserType userType,
+  }) async {
+    try {
+      // Create app-specific email for Firebase Auth
+      final appSpecificEmail = _createAppSpecificEmail(email, userType);
+      
+      await _auth.confirmPasswordReset(
+        code: code,
+        newPassword: newPassword,
+      );
+    } on firebase_auth.FirebaseAuthException catch (e) {
+      // Handle Firebase API key errors gracefully for testing
+      if (e.code == 'invalid-api-key' || e.message?.contains('API key not valid') == true) {
+        throw Exception('Firebase configuration error. Please check your API keys.');
+      }
+      throw _handleAuthException(e);
+    } catch (e) {
+      // Handle any other Firebase errors
+      if (e.toString().contains('API key not valid') || e.toString().contains('invalid-api-key')) {
+        throw Exception('Firebase configuration error. Please check your API keys.');
+      }
+      rethrow;
+    }
   }
 
   // Get user data from Firestore
@@ -166,6 +263,7 @@ class AuthService {
           licenseNumber: licenseNumber ?? '',
           status: DriverStatus.available, // Set as available by default
           isVerified: true, // Set as verified by default for testing
+          isActive: true, // Set as active by default
           createdAt: now,
           updatedAt: now,
         );
@@ -194,6 +292,14 @@ class AuthService {
         return 'The password provided is too weak.';
       case 'invalid-email':
         return 'The email address is not valid.';
+      case 'invalid-action-code':
+        return 'The password reset code is invalid or has expired.';
+      case 'expired-action-code':
+        return 'The password reset code has expired. Please request a new one.';
+      case 'user-disabled':
+        return 'This account has been disabled.';
+      case 'too-many-requests':
+        return 'Too many requests. Please try again later.';
       default:
         return 'An error occurred: ${e.message}';
     }

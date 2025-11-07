@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import 'package:shared_widgets/shared_widgets.dart';
 import 'package:shared_utils/shared_utils.dart';
 import 'package:shared_services/shared_services.dart';
+import 'package:shared_models/shared_models.dart';
 import 'package:image_picker/image_picker.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/restaurant_provider.dart';

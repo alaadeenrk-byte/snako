@@ -44,14 +44,53 @@ class NavigationService {
     String? endAddress,
   }) async {
     try {
-      final url = '$_googleMapsUrl$startLat,$startLng/$endLat,$endLng';
-      final uri = Uri.parse(url);
-      
-      if (await canLaunchUrl(uri)) {
-        await launchUrl(uri, mode: LaunchMode.externalApplication);
-      } else {
-        throw Exception('Could not launch Google Maps');
+      print('[Navigation] start=$startLat,$startLng end=$endLat,$endLng');
+      // 1) Try native Google Maps intent on Android
+      final androidUri = Uri.parse('google.navigation:q=$endLat,$endLng');
+      final canAndroid = await canLaunchUrl(androidUri);
+      print('[Navigation] google.navigation canLaunch=$canAndroid uri=$androidUri');
+      if (canAndroid) {
+        if (await launchUrl(androidUri, mode: LaunchMode.externalApplication)) return;
+        if (await launchUrl(androidUri, mode: LaunchMode.platformDefault)) return;
       }
+
+      // 2) Try Apple Maps scheme on iOS
+      final appleUri = Uri.parse('http://maps.apple.com/?daddr=$endLat,$endLng&dirflg=d');
+      final canApple = await canLaunchUrl(appleUri);
+      print('[Navigation] apple maps canLaunch=$canApple uri=$appleUri');
+      if (canApple) {
+        if (await launchUrl(appleUri, mode: LaunchMode.externalApplication)) return;
+        if (await launchUrl(appleUri, mode: LaunchMode.platformDefault)) return;
+      }
+
+      // 3) Try geo: URI
+      final geoUri = Uri.parse('geo:0,0?q=$endLat,$endLng');
+      final canGeo = await canLaunchUrl(geoUri);
+      print('[Navigation] geo canLaunch=$canGeo uri=$geoUri');
+      if (canGeo) {
+        if (await launchUrl(geoUri, mode: LaunchMode.externalApplication)) return;
+        if (await launchUrl(geoUri, mode: LaunchMode.platformDefault)) return;
+      }
+
+      // 4) Try Google Maps Directions API style URL
+      final webDirections = Uri.parse('https://www.google.com/maps/dir/?api=1&origin=$startLat,$startLng&destination=$endLat,$endLng&travelmode=driving');
+      final canWebDir = await canLaunchUrl(webDirections);
+      print('[Navigation] web directions canLaunch=$canWebDir uri=$webDirections');
+      if (canWebDir) {
+        if (await launchUrl(webDirections, mode: LaunchMode.externalApplication)) return;
+        if (await launchUrl(webDirections, mode: LaunchMode.platformDefault)) return;
+      }
+
+      // 5) Basic web dir URL fallback
+      final webUri = Uri.parse('$_googleMapsUrl$startLat,$startLng/$endLat,$endLng');
+      final canWeb = await canLaunchUrl(webUri);
+      print('[Navigation] web basic canLaunch=$canWeb uri=$webUri');
+      if (canWeb) {
+        if (await launchUrl(webUri, mode: LaunchMode.externalApplication)) return;
+        if (await launchUrl(webUri, mode: LaunchMode.platformDefault)) return;
+      }
+
+      throw Exception('Could not launch Google Maps');
     } catch (e) {
       print('Error opening Google Maps: $e');
       rethrow;

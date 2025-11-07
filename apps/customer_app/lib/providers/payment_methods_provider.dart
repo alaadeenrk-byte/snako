@@ -94,11 +94,47 @@ class PaymentMethodsProvider extends ChangeNotifier {
     _clearError();
 
     try {
-      // In a real app, you would load from Firestore
-      // _paymentMethods = await _firestoreService.getUserPaymentMethods(userId);
+      // Load from Firestore using PaymentMethodService
+      final paymentMethodsData = await PaymentMethodService.getUserPaymentMethods(userId);
       
-      // For now, return empty list
-      _paymentMethods = [];
+      // Convert Map data to PaymentMethod objects
+      _paymentMethods = paymentMethodsData.map((data) {
+        DateTime createdAt;
+        DateTime updatedAt;
+        
+        if (data['createdAt'] is DateTime) {
+          createdAt = data['createdAt'];
+        } else if (data['createdAt'] is int) {
+          createdAt = DateTime.fromMillisecondsSinceEpoch(data['createdAt']);
+        } else {
+          createdAt = DateTime.now();
+        }
+        
+        if (data['updatedAt'] is DateTime) {
+          updatedAt = data['updatedAt'];
+        } else if (data['updatedAt'] is int) {
+          updatedAt = DateTime.fromMillisecondsSinceEpoch(data['updatedAt']);
+        } else {
+          updatedAt = DateTime.now();
+        }
+        
+        return PaymentMethod(
+          id: data['id'] ?? '',
+          type: data['type'] ?? 'card',
+          cardNumber: data['cardNumber'] ?? '',
+          cardHolder: data['cardHolder'] ?? '',
+          expiryDate: data['expiryDate'] ?? '',
+          cvv: data['cvv'] ?? '',
+          isDefault: data['isDefault'] ?? false,
+          createdAt: createdAt,
+          updatedAt: updatedAt,
+        );
+      }).toList();
+      
+      print('Loaded ${_paymentMethods.length} payment methods from Firebase');
+      for (var pm in _paymentMethods) {
+        print('Payment Method: ${pm.cardHolder} - ${pm.cardNumber}');
+      }
       
       _setLoading(false);
       notifyListeners();
@@ -119,15 +155,42 @@ class PaymentMethodsProvider extends ChangeNotifier {
         paymentMethod = paymentMethod.copyWith(isDefault: true);
       }
 
+      // Add to local list immediately for instant UI update
       _paymentMethods.add(paymentMethod);
-      
-      // In a real app, you would save to Firestore
-      // await _firestoreService.addPaymentMethod(userId, paymentMethod);
-      
-      _setLoading(false);
       notifyListeners();
+
+      // Save to Firestore using PaymentMethodService
+      final paymentMethodData = {
+        'type': paymentMethod.type,
+        'cardNumber': paymentMethod.cardNumber,
+        'cardHolder': paymentMethod.cardHolder,
+        'expiryDate': paymentMethod.expiryDate,
+        'cvv': paymentMethod.cvv,
+        'isDefault': paymentMethod.isDefault,
+        'createdAt': paymentMethod.createdAt,
+        'updatedAt': paymentMethod.updatedAt,
+      };
+      final paymentMethodId = await PaymentMethodService.addPaymentMethod(userId, paymentMethodData);
+      
+      if (paymentMethodId != null) {
+        // Update the local payment method with the Firebase ID
+        final index = _paymentMethods.indexOf(paymentMethod);
+        if (index != -1) {
+          _paymentMethods[index] = paymentMethod.copyWith(id: paymentMethodId);
+          notifyListeners();
+        }
+      } else {
+        // Remove from local list if Firebase save failed
+        _paymentMethods.remove(paymentMethod);
+        _setError('Failed to add payment method');
+        notifyListeners();
+      }
     } catch (e) {
+      // Remove from local list if error occurred
+      _paymentMethods.remove(paymentMethod);
       _setError(e.toString());
+      notifyListeners();
+    } finally {
       _setLoading(false);
     }
   }
@@ -138,18 +201,29 @@ class PaymentMethodsProvider extends ChangeNotifier {
     _clearError();
 
     try {
-      final index = _paymentMethods.indexWhere((method) => method.id == paymentMethod.id);
-      if (index != -1) {
-        _paymentMethods[index] = paymentMethod;
-        
-        // In a real app, you would update in Firestore
-        // await _firestoreService.updatePaymentMethod(userId, paymentMethod);
-      }
+      // Update in Firestore using PaymentMethodService
+      final paymentMethodData = {
+        'id': paymentMethod.id,
+        'type': paymentMethod.type,
+        'cardNumber': paymentMethod.cardNumber,
+        'cardHolder': paymentMethod.cardHolder,
+        'expiryDate': paymentMethod.expiryDate,
+        'cvv': paymentMethod.cvv,
+        'isDefault': paymentMethod.isDefault,
+        'createdAt': paymentMethod.createdAt,
+        'updatedAt': paymentMethod.updatedAt,
+      };
+      final success = await PaymentMethodService.updatePaymentMethod(userId, paymentMethodData);
       
-      _setLoading(false);
-      notifyListeners();
+      if (success) {
+        // Reload payment methods to get the updated list
+        await loadPaymentMethods(userId);
+      } else {
+        _setError('Failed to update payment method');
+      }
     } catch (e) {
       _setError(e.toString());
+    } finally {
       _setLoading(false);
     }
   }
@@ -160,20 +234,18 @@ class PaymentMethodsProvider extends ChangeNotifier {
     _clearError();
 
     try {
-      _paymentMethods.removeWhere((method) => method.id == paymentMethodId);
+      // Delete from Firestore using PaymentMethodService
+      final success = await PaymentMethodService.deletePaymentMethod(userId, paymentMethodId);
       
-      // If we deleted the default payment method, make the first remaining one default
-      if (_paymentMethods.isNotEmpty && !_paymentMethods.any((method) => method.isDefault)) {
-        _paymentMethods[0] = _paymentMethods[0].copyWith(isDefault: true);
+      if (success) {
+        // Reload payment methods to get the updated list
+        await loadPaymentMethods(userId);
+      } else {
+        _setError('Failed to delete payment method');
       }
-      
-      // In a real app, you would delete from Firestore
-      // await _firestoreService.deletePaymentMethod(userId, paymentMethodId);
-      
-      _setLoading(false);
-      notifyListeners();
     } catch (e) {
       _setError(e.toString());
+    } finally {
       _setLoading(false);
     }
   }
@@ -184,22 +256,18 @@ class PaymentMethodsProvider extends ChangeNotifier {
     _clearError();
 
     try {
-      // Remove default from all payment methods
-      _paymentMethods = _paymentMethods.map((method) => method.copyWith(isDefault: false)).toList();
+      // Set default in Firestore using PaymentMethodService
+      final success = await PaymentMethodService.setDefaultPaymentMethod(userId, paymentMethodId);
       
-      // Set the selected payment method as default
-      final index = _paymentMethods.indexWhere((method) => method.id == paymentMethodId);
-      if (index != -1) {
-        _paymentMethods[index] = _paymentMethods[index].copyWith(isDefault: true);
+      if (success) {
+        // Reload payment methods to get the updated list
+        await loadPaymentMethods(userId);
+      } else {
+        _setError('Failed to set default payment method');
       }
-      
-      // In a real app, you would update in Firestore
-      // await _firestoreService.setDefaultPaymentMethod(userId, paymentMethodId);
-      
-      _setLoading(false);
-      notifyListeners();
     } catch (e) {
       _setError(e.toString());
+    } finally {
       _setLoading(false);
     }
   }

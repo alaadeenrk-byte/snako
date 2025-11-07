@@ -25,7 +25,7 @@ class _OrdersScreenState extends State<OrdersScreen> with SingleTickerProviderSt
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final authProvider = context.read<AuthProvider>();
       if (authProvider.user != null) {
-        context.read<OrderProvider>().loadOrders(authProvider.user!.id);
+        context.read<OrderProvider>().loadRestaurantOrders(authProvider.user!.id);
       }
     });
   }
@@ -62,7 +62,7 @@ class _OrdersScreenState extends State<OrdersScreen> with SingleTickerProviderSt
               message: orderProvider.error!,
               onRetry: () {
                 if (authProvider.user != null) {
-                  orderProvider.loadOrders(authProvider.user!.id);
+                  orderProvider.loadRestaurantOrders(authProvider.user!.id);
                 }
               },
             );
@@ -143,7 +143,19 @@ class _OrdersScreenState extends State<OrdersScreen> with SingleTickerProviderSt
                 ),
               ],
             ),
-            trailing: _buildOrderActions(order),
+            trailing: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _buildOrderActions(order),
+                // Delete button for delivered/cancelled orders
+                if (order.status == OrderStatus.delivered || order.status == OrderStatus.cancelled)
+                  IconButton(
+                    icon: const Icon(Icons.delete_outline, color: Colors.red),
+                    onPressed: () => _showDeleteConfirmation(order),
+                    tooltip: 'Delete Order',
+                  ),
+              ],
+            ),
             onTap: () {
               Navigator.of(context).pushNamed(
                 '/order-detail',
@@ -154,6 +166,113 @@ class _OrdersScreenState extends State<OrdersScreen> with SingleTickerProviderSt
         );
       },
     );
+  }
+
+  void _showDeleteConfirmation(Order order) {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Delete Order'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text('Are you sure you want to delete this order from your history?'),
+            const SizedBox(height: 8),
+            Text(
+              'Order #${order.id.substring(0, 8)}',
+              style: const TextStyle(fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: Colors.blue.withOpacity(0.1),
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: Colors.blue.withOpacity(0.3)),
+              ),
+              child: const Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Icon(Icons.info_outline, color: Colors.blue, size: 16),
+                      SizedBox(width: 8),
+                      Text(
+                        'Important:',
+                        style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                          color: Colors.blue,
+                        ),
+                      ),
+                    ],
+                  ),
+                  SizedBox(height: 4),
+                  Text(
+                    '• This order will be removed from your order history\n'
+                    '• Analytics and business data will be preserved\n'
+                    '• This action cannot be undone',
+                    style: TextStyle(fontSize: 12, color: Colors.blue),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              Navigator.of(context).pop();
+              _deleteOrder(order.id);
+            },
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.red,
+              foregroundColor: Colors.white,
+            ),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _deleteOrder(String orderId) async {
+    final orderProvider = context.read<OrderProvider>();
+    
+    try {
+      final success = await orderProvider.deleteOrder(orderId);
+      
+      if (context.mounted) {
+        if (success) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('Order #${orderId.substring(0, 8)} deleted successfully'),
+              backgroundColor: Colors.green,
+            ),
+          );
+        } else {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Failed to delete order'),
+              backgroundColor: Colors.red,
+            ),
+          );
+        }
+      }
+    } catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Failed to delete order: $e'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    }
   }
 
   Widget _buildOrderActions(Order order) {

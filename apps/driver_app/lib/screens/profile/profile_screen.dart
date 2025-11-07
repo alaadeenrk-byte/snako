@@ -134,13 +134,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       padding: const EdgeInsets.all(16),
                       child: Column(
                         children: [
-                          _buildInfoRow('Name', driver.name),
-                          _buildInfoRow('Email', driver.email),
-                          _buildInfoRow('Phone', driver.phone),
-                          _buildInfoRow('Vehicle Type', driver.vehicleType),
-                          _buildInfoRow('License Number', driver.licenseNumber),
-                          _buildInfoRow('Status', _getStatusText(driver.status)),
-                          _buildInfoRow('Member Since', Formatters.formatDate(driver.createdAt)),
+                        _buildInfoRow('Name', driver.name),
+                        _buildInfoRow('Email', driver.email ?? 'Not provided'),
+                        _buildInfoRow('Phone', driver.phone ?? 'Not provided'),
+                        _buildInfoRow('Vehicle Type', driver.vehicleType ?? 'Not provided'),
+                        _buildInfoRow('License Number', driver.licenseNumber ?? 'Not provided'),
+                        _buildInfoRow('Status', _getStatusText(driver.status)),
+                        _buildInfoRow('Member Since', Formatters.formatDate(driver.createdAt)),
                         ],
                       ),
                     ),
@@ -187,12 +187,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         title: const Text('Edit Profile'),
                         trailing: const Icon(Icons.arrow_forward_ios),
                         onTap: () {
-                          // TODO: Implement edit profile
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text('Edit profile feature coming soon'),
-                            ),
-                          );
+                          Navigator.of(context).pushNamed('/edit-profile');
                         },
                       ),
                       const Divider(),
@@ -201,12 +196,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         title: const Text('Vehicle Settings'),
                         trailing: const Icon(Icons.arrow_forward_ios),
                         onTap: () {
-                          // TODO: Implement vehicle settings
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text('Vehicle settings feature coming soon'),
-                            ),
-                          );
+                          Navigator.of(context).pushNamed('/vehicle-settings');
                         },
                       ),
                       const Divider(),
@@ -215,12 +205,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         title: const Text('Earnings'),
                         trailing: const Icon(Icons.arrow_forward_ios),
                         onTap: () {
-                          // TODO: Implement earnings
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text('Earnings feature coming soon'),
-                            ),
-                          );
+                          Navigator.of(context).pushNamed('/earnings');
                         },
                       ),
                       const Divider(),
@@ -229,12 +214,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         title: const Text('Help & Support'),
                         trailing: const Icon(Icons.arrow_forward_ios),
                         onTap: () {
-                          // TODO: Implement help
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text('Help & support feature coming soon'),
-                            ),
-                          );
+                          Navigator.of(context).pushNamed('/help-support');
                         },
                       ),
                     ],

@@ -19,7 +19,8 @@ class _AvailableOrdersScreenState extends State<AvailableOrdersScreen> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      context.read<OrderProvider>().loadAvailableOrders();
+      final orderProvider = context.read<OrderProvider>();
+      orderProvider.loadAvailableOrders();
     });
   }
 

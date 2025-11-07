@@ -6,6 +6,14 @@ export 'services/storage_service.dart';
 export 'services/earnings_service.dart';
 export 'services/navigation_service.dart';
 export 'services/location_tracking_service.dart';
-export 'services/payment_service.dart';
+export 'services/basic_payment_service.dart';
 export 'services/address_service.dart';
-export 'package:shared_models/shared_models.dart';
+export 'services/order_management_service.dart';
+export 'services/real_time_notification_service.dart';
+export 'services/order_analytics_service.dart';
+export 'services/order_timeout_service.dart';
+export 'services/money_distribution_service.dart';
+export 'services/google_maps_service.dart';
+export 'services/payment_method_service.dart';
+export 'services/directions_service.dart';
+// export 'package:shared_models/shared_models.dart'; // Temporarily disabled to avoid conflicts

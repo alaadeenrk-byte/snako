@@ -16,8 +16,12 @@ service cloud.firestore {
     // Menu items are readable by all authenticated users
     match /menuItems/{menuItemId} {
       allow read: if request.auth != null;
-      allow write: if request.auth != null && 
-        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.userType == 'restaurant';
+      allow create: if request.auth != null && 
+        (request.resource.data.restaurantId == request.auth.uid ||
+         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.userType == 'restaurant');
+      allow update, delete: if request.auth != null && 
+        (resource.data.restaurantId == request.auth.uid ||
+         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.userType == 'restaurant');
     }
     
     // Orders
@@ -38,18 +42,33 @@ service cloud.firestore {
         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.userType == 'driver' &&
         resource.data.driverId == null;
       
-      // Allow writing if user is involved in the order
-      allow write: if request.auth != null && (
-        resource.data.customerId == request.auth.uid ||
-        resource.data.restaurantId == request.auth.uid ||
-        resource.data.driverId == request.auth.uid
-      );
+      // Allow customers to update their own orders
+      allow update: if request.auth != null && 
+        resource.data.customerId == request.auth.uid;
+      
+      // Allow restaurants to update orders for their restaurant
+      allow update: if request.auth != null && 
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.userType == 'restaurant' &&
+        resource.data.restaurantId == request.auth.uid;
+      
+      // Allow drivers to update orders assigned to them
+      allow update: if request.auth != null && 
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.userType == 'driver' &&
+        resource.data.driverId == request.auth.uid;
       
       // Allow drivers to accept orders (update driverId field)
       allow update: if request.auth != null && 
         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.userType == 'driver' &&
         resource.data.driverId == null &&
         request.resource.data.driverId == request.auth.uid;
+      
+      // Allow system updates (for timeout handling, etc.)
+      allow update: if request.auth != null && 
+        request.resource.data.updatedBy == 'system';
+      
+      // Allow deletion only by customers for their own orders
+      allow delete: if request.auth != null && 
+        resource.data.customerId == request.auth.uid;
     }
       
       // Driver locations collection
@@ -68,11 +87,99 @@ service cloud.firestore {
     match /drivers/{driverId} {
       allow read: if request.auth != null;
       allow write: if request.auth != null && request.auth.uid == driverId;
+      // Allow restaurants to update driver status when assigning orders
+      allow update: if request.auth != null && 
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.userType == 'restaurant';
     }
     
     // User addresses
     match /users/{userId}/addresses/{addressId} {
       allow read, write: if request.auth != null && request.auth.uid == userId;
+    }
+    
+    // User favorites
+    match /users/{userId}/favorites/{favoriteId} {
+      allow read, write: if request.auth != null && request.auth.uid == userId;
+    }
+    
+    // User payment methods
+    match /users/{userId}/paymentMethods/{paymentMethodId} {
+      allow read, write: if request.auth != null && request.auth.uid == userId;
+    }
+    
+    // Order tracking
+    match /order_tracking/{orderId} {
+      allow read: if request.auth != null && (
+        resource.data.customerId == request.auth.uid ||
+        resource.data.restaurantId == request.auth.uid ||
+        resource.data.driverId == request.auth.uid
+      );
+      allow write: if request.auth != null;
+    }
+    
+    // Order analytics
+    match /order_analytics/{analyticsId} {
+      allow read, write: if request.auth != null;
+    }
+    
+    // Notifications
+    match /notifications/{notificationId} {
+      allow read, write: if request.auth != null && 
+        resource.data.userId == request.auth.uid;
+    }
+    
+    // Timeout events
+    match /timeout_events/{eventId} {
+      allow read, write: if request.auth != null;
+    }
+    
+    // Restaurant stats
+    match /restaurant_stats/{restaurantId} {
+      allow read: if request.auth != null;
+      allow write: if request.auth != null && 
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.userType == 'restaurant';
+    }
+    
+    // Driver stats
+    match /driver_stats/{driverId} {
+      allow read: if request.auth != null;
+      allow write: if request.auth != null && 
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.userType == 'driver';
+    }
+    
+    // Money distribution collections
+    match /driverEarnings/{driverId} {
+      allow read: if request.auth != null && request.auth.uid == driverId;
+      allow write: if request.auth != null;
+    }
+    
+    match /restaurantEarnings/{restaurantId} {
+      allow read: if request.auth != null && request.auth.uid == restaurantId;
+      allow write: if request.auth != null;
+    }
+    
+    match /platformEarnings/{platformId} {
+      allow read, write: if request.auth != null;
+    }
+    
+    match /paymentRecords/{recordId} {
+      allow read: if request.auth != null;
+      allow write: if request.auth != null;
+    }
+    
+    match /driverStats/{driverId} {
+      allow read: if request.auth != null && request.auth.uid == driverId;
+      allow write: if request.auth != null;
+    }
+    
+    match /restaurantStats/{restaurantId} {
+      allow read: if request.auth != null && request.auth.uid == restaurantId;
+      allow write: if request.auth != null;
+    }
+    
+    // Earnings collection (for money distribution)
+    match /earnings/{earningsId} {
+      allow read, write: if request.auth != null;
     }
   }
 }

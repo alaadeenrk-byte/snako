@@ -5,6 +5,7 @@ import 'package:shared_models/shared_models.dart';
 import 'package:shared_utils/shared_utils.dart';
 import '../../providers/restaurant_provider.dart';
 import '../../providers/order_provider.dart';
+import '../../widgets/restaurant_status_widget.dart';
 
 class RestaurantDetailScreen extends StatefulWidget {
   const RestaurantDetailScreen({super.key});
@@ -117,29 +118,7 @@ class _RestaurantDetailScreenState extends State<RestaurantDetailScreen> {
                               ),
                             ),
                           ),
-                          if (!restaurant.isOpen)
-                            Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                              decoration: BoxDecoration(
-                                color: Colors.red[100],
-                                borderRadius: BorderRadius.circular(16),
-                              ),
-                              child: const Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Icon(Icons.close, size: 18, color: Colors.red),
-                                  SizedBox(width: 4),
-                                  Text(
-                                    'CLOSED',
-                                    style: TextStyle(
-                                      color: Colors.red,
-                                      fontWeight: FontWeight.bold,
-                                      fontSize: 14,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
+                          RestaurantStatusWidget(restaurant: restaurant),
                         ],
                       ),
                       const SizedBox(height: 8),
@@ -164,6 +143,12 @@ class _RestaurantDetailScreenState extends State<RestaurantDetailScreen> {
                   ),
                 ),
               ),
+
+              // Closed restaurant banner
+              if (!restaurant.isOpen)
+                SliverToBoxAdapter(
+                  child: RestaurantStatusBanner(restaurant: restaurant),
+                ),
 
               // Menu Items
               SliverToBoxAdapter(
@@ -237,7 +222,7 @@ class _RestaurantDetailScreenState extends State<RestaurantDetailScreen> {
                 physics: const NeverScrollableScrollPhysics(),
                 gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                   crossAxisCount: 2,
-                  childAspectRatio: 0.8,
+                  childAspectRatio: 0.65, // Further reduced aspect ratio for more height
                   crossAxisSpacing: 8,
                   mainAxisSpacing: 8,
                 ),
@@ -256,162 +241,131 @@ class _RestaurantDetailScreenState extends State<RestaurantDetailScreen> {
 
   Widget _buildMenuItemCard(MenuItem menuItem, OrderProvider orderProvider, Restaurant restaurant) {
     return Card(
-      margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      margin: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
       elevation: 2,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
       child: InkWell(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(8),
         onTap: (menuItem.isAvailable && restaurant.isOpen)
             ? () {
-                final orderItem = OrderItem.fromMenuItem(menuItem);
-                orderProvider.addToCart(orderItem);
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text('${menuItem.name} added to cart'),
-                    backgroundColor: Colors.green,
-                    action: SnackBarAction(
-                      label: 'View Cart',
-                      textColor: Colors.white,
-                      onPressed: () {
-                        Navigator.of(context).pushNamed('/cart');
-                      },
-                    ),
-                  ),
-                );
+                // Navigate to food detail screen instead of adding to cart
+                Navigator.of(context).pushNamed('/food-detail', arguments: {
+                  'menuItemId': menuItem.id,
+                  'restaurantId': menuItem.restaurantId,
+                });
               }
             : null,
         child: Container(
-          width: 160, // Fixed width for square-like appearance
-          height: 200, // Fixed height for square-like appearance
           padding: const EdgeInsets.all(8),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min, // Use minimum space needed
             children: [
-              // Menu Item Image - Square
+              // Menu Item Image
               Container(
                 width: double.infinity,
-                height: 100,
+                height: 80, // Further reduced height
                 decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(8),
+                  borderRadius: BorderRadius.circular(6),
                   color: Colors.grey[200],
                 ),
                 child: menuItem.imageUrl != null
                     ? ClipRRect(
-                        borderRadius: BorderRadius.circular(8),
+                        borderRadius: BorderRadius.circular(6),
                         child: Image.network(
                           menuItem.imageUrl!,
                           fit: BoxFit.cover,
                         ),
                       )
-                    : const Icon(Icons.fastfood, color: Colors.grey, size: 40),
+                    : const Icon(Icons.fastfood, color: Colors.grey, size: 30),
               ),
               
-              const SizedBox(height: 8),
+              const SizedBox(height: 6),
               
-              // Menu Item Info
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      menuItem.name,
-                      style: const TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.bold,
-                      ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      menuItem.description,
-                      style: TextStyle(
-                        color: Colors.grey[600],
-                        fontSize: 12,
-                      ),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    const Spacer(),
-                    Row(
-                      children: [
-                        if (menuItem.rating > 0) ...[
-                          const Icon(Icons.star, size: 12, color: Colors.amber),
-                          const SizedBox(width: 2),
-                          Text(
-                            '${menuItem.rating.toStringAsFixed(1)}',
-                            style: const TextStyle(fontSize: 10),
-                          ),
-                          const SizedBox(width: 8),
-                        ],
-                        if (menuItem.preparationTime > 0) ...[
-                          const Icon(Icons.access_time, size: 12, color: Colors.grey),
-                          const SizedBox(width: 2),
-                          Text(
-                            '${menuItem.preparationTime} min',
-                            style: TextStyle(
-                              fontSize: 10,
-                              color: Colors.grey[600],
-                            ),
-                          ),
-                        ],
-                      ],
-                    ),
-                    if (menuItem.allergens.isNotEmpty) ...[
-                      const SizedBox(height: 4),
-                      Wrap(
-                        spacing: 4,
-                        children: menuItem.allergens.take(3).map((allergen) => Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                          decoration: BoxDecoration(
-                            color: Colors.orange[100],
-                            borderRadius: BorderRadius.circular(4),
-                          ),
-                          child: Text(
-                            allergen,
-                            style: TextStyle(
-                              fontSize: 10,
-                              color: Colors.orange[800],
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        )).toList(),
-                      ),
-                    ],
-                  ],
+              // Menu Item Name
+              Text(
+                menuItem.name,
+                style: const TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.bold,
                 ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
               ),
               
-              // Price and Add Button
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
+              const SizedBox(height: 2),
+              
+              // Description
+              Text(
+                menuItem.description,
+                style: TextStyle(
+                  color: Colors.grey[600],
+                  fontSize: 10,
+                ),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+              ),
+              
+              const SizedBox(height: 4),
+              
+              // Rating and Prep Time
+              Row(
                 children: [
-                  Text(
-                    Formatters.formatHungarianForint(menuItem.price),
-                    style: const TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.green,
+                  if (menuItem.rating > 0) ...[
+                    const Icon(Icons.star, size: 10, color: Colors.amber),
+                    const SizedBox(width: 2),
+                    Text(
+                      '${menuItem.rating.toStringAsFixed(1)}',
+                      style: const TextStyle(fontSize: 9),
+                    ),
+                    const SizedBox(width: 6),
+                  ],
+                  if (menuItem.preparationTime > 0) ...[
+                    const Icon(Icons.access_time, size: 10, color: Colors.grey),
+                    const SizedBox(width: 2),
+                    Text(
+                      '${menuItem.preparationTime}m',
+                      style: TextStyle(
+                        fontSize: 9,
+                        color: Colors.grey[600],
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+              
+              const SizedBox(height: 6),
+              
+              // Price and Action Button
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Expanded(
+                    child: Text(
+                      Formatters.formatHungarianForint(menuItem.price),
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.green,
+                      ),
+                      overflow: TextOverflow.ellipsis,
                     ),
                   ),
-                  const SizedBox(height: 8),
                   if (menuItem.isAvailable && restaurant.isOpen)
                     Container(
                       decoration: BoxDecoration(
                         color: Colors.blue,
-                        borderRadius: BorderRadius.circular(20),
+                        borderRadius: BorderRadius.circular(12),
                       ),
                       child: IconButton(
-                        icon: const Icon(Icons.add, color: Colors.white),
+                        iconSize: 12,
+                        padding: const EdgeInsets.all(3),
+                        icon: const Icon(Icons.visibility, color: Colors.white),
                         onPressed: () {
-                          final orderItem = OrderItem.fromMenuItem(menuItem);
-                          orderProvider.addToCart(orderItem);
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              content: Text('${menuItem.name} added to cart'),
-                              backgroundColor: Colors.green,
-                            ),
-                          );
+                          Navigator.of(context).pushNamed('/food-detail', arguments: {
+                            'menuItemId': menuItem.id,
+                            'restaurantId': menuItem.restaurantId,
+                          });
                         },
                       ),
                     )
@@ -419,25 +373,27 @@ class _RestaurantDetailScreenState extends State<RestaurantDetailScreen> {
                     Container(
                       decoration: BoxDecoration(
                         color: Colors.grey,
-                        borderRadius: BorderRadius.circular(20),
+                        borderRadius: BorderRadius.circular(12),
                       ),
                       child: const IconButton(
+                        iconSize: 12,
+                        padding: EdgeInsets.all(3),
                         icon: Icon(Icons.close, color: Colors.white),
                         onPressed: null,
                       ),
                     )
                   else
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
                       decoration: BoxDecoration(
                         color: Colors.red[100],
-                        borderRadius: BorderRadius.circular(20),
+                        borderRadius: BorderRadius.circular(8),
                       ),
                       child: const Text(
                         'Unavailable',
                         style: TextStyle(
                           color: Colors.red,
-                          fontSize: 12,
+                          fontSize: 8,
                           fontWeight: FontWeight.bold,
                         ),
                       ),

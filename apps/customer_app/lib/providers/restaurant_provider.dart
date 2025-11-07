@@ -1,25 +1,27 @@
 import 'package:flutter/foundation.dart';
 import 'package:shared_services/shared_services.dart';
+import 'package:shared_models/models/restaurant.dart' as RestaurantModel;
+import 'package:shared_models/models/menu_item.dart' as MenuItemModel;
 
 class RestaurantProvider with ChangeNotifier {
   final FirestoreService _firestoreService = FirestoreService();
   
-  List<Restaurant> _restaurants = [];
-  List<Restaurant> _filteredRestaurants = [];
-  List<MenuItem> _menuItems = [];
-  List<MenuItem> _allMenuItems = [];
-  List<MenuItem> _categoryMenuItems = [];
+  List<RestaurantModel.Restaurant> _restaurants = [];
+  List<RestaurantModel.Restaurant> _filteredRestaurants = [];
+  List<MenuItemModel.MenuItem> _menuItems = [];
+  List<MenuItemModel.MenuItem> _allMenuItems = [];
+  List<MenuItemModel.MenuItem> _categoryMenuItems = [];
   String _currentCategory = '';
-  Map<String, List<MenuItem>> _categoryCache = {};
-  Restaurant? _selectedRestaurant;
+  Map<String, List<MenuItemModel.MenuItem>> _categoryCache = {};
+  RestaurantModel.Restaurant? _selectedRestaurant;
   bool _isLoading = false;
   String? _error;
 
-  List<Restaurant> get restaurants => _filteredRestaurants.isNotEmpty ? _filteredRestaurants : _restaurants;
-  List<MenuItem> get menuItems => _menuItems;
-  List<MenuItem> get allMenuItems => _allMenuItems;
-  List<MenuItem> get categoryMenuItems => _categoryMenuItems;
-  Restaurant? get selectedRestaurant => _selectedRestaurant;
+  List<RestaurantModel.Restaurant> get restaurants => _filteredRestaurants.isNotEmpty ? _filteredRestaurants : _restaurants;
+  List<MenuItemModel.MenuItem> get menuItems => _menuItems;
+  List<MenuItemModel.MenuItem> get allMenuItems => _allMenuItems;
+  List<MenuItemModel.MenuItem> get categoryMenuItems => _categoryMenuItems;
+  RestaurantModel.Restaurant? get selectedRestaurant => _selectedRestaurant;
   bool get isLoading => _isLoading;
   String? get error => _error;
 
@@ -40,7 +42,35 @@ class RestaurantProvider with ChangeNotifier {
     }
   }
 
-  Future<Restaurant?> getRestaurant(String restaurantId) async {
+  // Load all restaurants including closed ones
+  Future<void> loadAllRestaurants() async {
+    _isLoading = true;
+    _error = null;
+    notifyListeners();
+
+    try {
+      _restaurants = await _firestoreService.getAllRestaurants();
+      _error = null;
+    } catch (e) {
+      _error = e.toString();
+      _restaurants = [];
+    } finally {
+      _isLoading = false;
+      notifyListeners();
+    }
+  }
+
+  // Get only open restaurants
+  List<RestaurantModel.Restaurant> get openRestaurants {
+    return _restaurants.where((restaurant) => restaurant.isOpen).toList();
+  }
+
+  // Get only closed restaurants
+  List<RestaurantModel.Restaurant> get closedRestaurants {
+    return _restaurants.where((restaurant) => !restaurant.isOpen).toList();
+  }
+
+  Future<RestaurantModel.Restaurant?> getRestaurant(String restaurantId) async {
     try {
       return await _firestoreService.getRestaurant(restaurantId);
     } catch (e) {
@@ -50,7 +80,7 @@ class RestaurantProvider with ChangeNotifier {
     }
   }
 
-  Future<List<MenuItem>> getRestaurantMenu(String restaurantId) async {
+  Future<List<MenuItemModel.MenuItem>> getRestaurantMenu(String restaurantId) async {
     try {
       _menuItems = await _firestoreService.getMenuItems(restaurantId);
       notifyListeners();
@@ -128,14 +158,14 @@ class RestaurantProvider with ChangeNotifier {
   }
 
   // Get menu items for a specific category (from cache or load)
-  List<MenuItem> getMenuItemsForCategory(String category) {
+  List<MenuItemModel.MenuItem> getMenuItemsForCategory(String category) {
     if (_categoryCache.containsKey(category)) {
       return _categoryCache[category]!;
     }
     return [];
   }
 
-  List<Restaurant> searchRestaurants(String query) {
+  List<RestaurantModel.Restaurant> searchRestaurants(String query) {
     if (query.isEmpty) {
       _filteredRestaurants = [];
     } else {

@@ -41,6 +41,19 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> with SingleTickerProvid
     return Scaffold(
       appBar: AppBar(
         title: const Text('My Orders'),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.refresh),
+            onPressed: () {
+              final authProvider = context.read<AuthProvider>();
+              if (authProvider.user != null) {
+                print('🔄 Refreshing driver orders...');
+                context.read<OrderProvider>().loadMyOrders(authProvider.user!.id);
+              }
+            },
+            tooltip: 'Refresh Orders',
+          ),
+        ],
         bottom: TabBar(
           controller: _tabController,
           tabs: const [
@@ -67,13 +80,39 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> with SingleTickerProvid
             );
           }
 
-          return TabBarView(
-            controller: _tabController,
-            children: [
-              _buildOrdersList(orderProvider.activeOrders),
-              _buildOrdersList(orderProvider.completedOrders),
-              _buildOrdersList(orderProvider.myOrders),
-            ],
+          // Debug information
+          print('=== DRIVER APP DEBUG ===');
+          print('Driver ID: ${authProvider.user?.id}');
+          print('Driver User Type: ${authProvider.user?.userType}');
+          print('Driver Email: ${authProvider.user?.email}');
+          print('Driver Name: ${authProvider.user?.name}');
+          print('Is Authenticated: ${authProvider.isAuthenticated}');
+          print('Total orders: ${orderProvider.myOrders.length}');
+          print('Active orders: ${orderProvider.activeOrders.length}');
+          print('Completed orders: ${orderProvider.completedOrders.length}');
+          print('Is Loading: ${orderProvider.isLoading}');
+          print('Error: ${orderProvider.error}');
+          for (final order in orderProvider.myOrders) {
+            print('Order ${order.id.substring(0, 8)}: status=${order.status.name}, driverId=${order.driverId}');
+          }
+          print('=======================');
+
+          return RefreshIndicator(
+            onRefresh: () async {
+              final authProvider = context.read<AuthProvider>();
+              if (authProvider.user != null) {
+                print('Pull-to-refresh: Loading driver orders...');
+                context.read<OrderProvider>().loadMyOrders(authProvider.user!.id);
+              }
+            },
+            child: TabBarView(
+              controller: _tabController,
+              children: [
+                _buildOrdersList(orderProvider.activeOrders),
+                _buildOrdersList(orderProvider.completedOrders),
+                _buildOrdersList(orderProvider.myOrders),
+              ],
+            ),
           );
         },
       ),
@@ -137,6 +176,13 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> with SingleTickerProvid
                     tooltip: 'Navigate',
                   ),
                 _buildOrderActions(order),
+                // Delete button for delivered/cancelled orders
+                if (order.status == OrderStatus.delivered || order.status == OrderStatus.cancelled)
+                  IconButton(
+                    icon: const Icon(Icons.delete_outline, color: Colors.red),
+                    onPressed: () => _showDeleteConfirmation(order),
+                    tooltip: 'Delete Order',
+                  ),
               ],
             ),
             onTap: () {
@@ -153,6 +199,15 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> with SingleTickerProvid
 
   Widget _buildOrderActions(Order order) {
     switch (order.status) {
+      case OrderStatus.confirmed:
+        return ElevatedButton(
+          onPressed: () => _pickupOrder(order.id),
+          style: ElevatedButton.styleFrom(
+            backgroundColor: Colors.orange,
+            foregroundColor: Colors.white,
+          ),
+          child: const Text('Pickup'),
+        );
       case OrderStatus.ready:
         return ElevatedButton(
           onPressed: () => _pickupOrder(order.id),
@@ -203,12 +258,110 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> with SingleTickerProvid
     );
   }
 
+  void _showDeleteConfirmation(Order order) {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Delete Order'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text('Are you sure you want to delete this order from your history?'),
+            const SizedBox(height: 8),
+            Text(
+              'Order #${order.id.substring(0, 8)}',
+              style: const TextStyle(fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: Colors.blue.withOpacity(0.1),
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: Colors.blue.withOpacity(0.3)),
+              ),
+              child: const Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Icon(Icons.info_outline, color: Colors.blue, size: 16),
+                      SizedBox(width: 8),
+                      Text(
+                        'Important:',
+                        style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                          color: Colors.blue,
+                        ),
+                      ),
+                    ],
+                  ),
+                  SizedBox(height: 4),
+                  Text(
+                    '• This order will be removed from your order history\n'
+                    '• Analytics and earnings data will be preserved\n'
+                    '• This action cannot be undone',
+                    style: TextStyle(fontSize: 12, color: Colors.blue),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              Navigator.of(context).pop();
+              _deleteOrder(order.id);
+            },
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.red,
+              foregroundColor: Colors.white,
+            ),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _deleteOrder(String orderId) async {
+    final orderProvider = context.read<OrderProvider>();
+    
+    try {
+      await orderProvider.deleteOrder(orderId);
+      
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Order #${orderId.substring(0, 8)} deleted successfully'),
+            backgroundColor: Colors.green,
+          ),
+        );
+      }
+    } catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Failed to delete order: $e'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    }
+  }
+
   Color _getStatusColor(OrderStatus status) {
     switch (status) {
       case OrderStatus.pending:
         return Colors.orange;
       case OrderStatus.confirmed:
-        return Colors.blue;
+        return Colors.deepOrange;
       case OrderStatus.preparing:
         return Colors.purple;
       case OrderStatus.ready:
@@ -228,7 +381,7 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> with SingleTickerProvid
       case OrderStatus.pending:
         return Icons.pending;
       case OrderStatus.confirmed:
-        return Icons.check_circle_outline;
+        return Icons.person_add;
       case OrderStatus.preparing:
         return Icons.restaurant;
       case OrderStatus.ready:

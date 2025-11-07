@@ -105,27 +105,9 @@ class PaymentService {
       // Simulate API call
       await Future.delayed(const Duration(seconds: 1));
       
-      // Return mock payment methods
-      return [
-        PaymentMethodInfo(
-          id: 'pm_1',
-          type: 'card',
-          last4: '4242',
-          brand: 'visa',
-          expiryMonth: 12,
-          expiryYear: 2025,
-          isDefault: true,
-        ),
-        PaymentMethodInfo(
-          id: 'pm_2',
-          type: 'card',
-          last4: '5555',
-          brand: 'mastercard',
-          expiryMonth: 8,
-          expiryYear: 2026,
-          isDefault: false,
-        ),
-      ];
+      // Return empty list - no hardcoded payment methods
+      // Users must add their own payment methods
+      return [];
     } catch (e) {
       return [];
     }

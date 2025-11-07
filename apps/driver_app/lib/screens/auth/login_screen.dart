@@ -37,12 +37,18 @@ class _LoginScreenState extends State<LoginScreen> {
     if (success && mounted) {
       Navigator.of(context).pushReplacementNamed('/home');
     } else if (mounted) {
+      final errorMessage = authProvider.error ?? 'Login failed';
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(authProvider.error ?? 'Login failed'),
+          content: Text(errorMessage),
           backgroundColor: Colors.red,
+          duration: const Duration(seconds: 5),
         ),
       );
+      
+      // Log detailed error for debugging
+      print('[LoginScreen] Login failed: $errorMessage');
+      print('[LoginScreen] Email used: ${_emailController.text.trim()}');
     }
   }
 
@@ -96,6 +102,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   decoration: const InputDecoration(
                     labelText: 'Email',
                     prefixIcon: Icon(Icons.email),
+                    helperText: 'Use the email you registered with',
                   ),
                   validator: Validators.validateEmail,
                 ),

@@ -8,6 +8,8 @@ class FavoritesProvider extends ChangeNotifier {
   List<MenuItem> _favorites = [];
   bool _isLoading = false;
   String? _error;
+  String? _currentUserId;
+  bool _hasLoaded = false;
 
   List<MenuItem> get favorites => _favorites;
   bool get isLoading => _isLoading;
@@ -19,17 +21,24 @@ class FavoritesProvider extends ChangeNotifier {
     _clearError();
 
     try {
-      // In a real app, you would load from Firestore
-      // _favorites = await _firestoreService.getUserFavorites(userId);
+      // Load from Firestore
+      final favoritesData = await _firestoreService.getUserFavorites(userId);
+      _favorites = favoritesData.map((data) => MenuItem.fromMap(data)).toList();
       
-      // For now, return empty list
-      _favorites = [];
-      
+      _currentUserId = userId;
+      _hasLoaded = true;
       _setLoading(false);
       notifyListeners();
     } catch (e) {
       _setError(e.toString());
       _setLoading(false);
+    }
+  }
+
+  // Auto-load favorites when user changes
+  Future<void> loadFavoritesIfNeeded(String userId) async {
+    if (userId != _currentUserId || !_hasLoaded) {
+      await loadFavorites(userId);
     }
   }
 
@@ -43,8 +52,8 @@ class FavoritesProvider extends ChangeNotifier {
       if (!_favorites.any((item) => item.id == menuItem.id)) {
         _favorites.add(menuItem);
         
-        // In a real app, you would save to Firestore
-        // await _firestoreService.addToFavorites(userId, menuItem);
+        // Save to Firestore
+        await _firestoreService.addToFavorites(userId, menuItem);
         
         notifyListeners();
       }
@@ -64,8 +73,8 @@ class FavoritesProvider extends ChangeNotifier {
     try {
       _favorites.removeWhere((item) => item.id == menuItemId);
       
-      // In a real app, you would remove from Firestore
-      // await _firestoreService.removeFromFavorites(userId, menuItemId);
+      // Remove from Firestore
+      await _firestoreService.removeFromFavorites(userId, menuItemId);
       
       _setLoading(false);
       notifyListeners();

@@ -7,7 +7,7 @@ import '../../providers/order_provider.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/addresses_provider.dart';
 import '../../providers/restaurant_provider.dart';
-import '../payment/payment_screen.dart';
+import '../payment/enhanced_payment_screen.dart';
 
 class CartScreen extends StatelessWidget {
   const CartScreen({super.key});
@@ -249,16 +249,16 @@ class CartScreen extends StatelessWidget {
                 print('Order creation result: $orderIds');
                 
                 if (orderIds.isNotEmpty) {
-                  // Navigate to payment screen
+                  // Navigate to enhanced payment screen with Stripe
                   Navigator.of(context).push(
                     MaterialPageRoute(
-                      builder: (context) => PaymentScreen(
+                      builder: (context) => EnhancedPaymentScreen(
                         totalAmount: totalAmount,
                         orderId: orderIds.first,
                         onPaymentSuccess: () {
                           ScaffoldMessenger.of(context).showSnackBar(
                             SnackBar(
-                              content: Text('✅ Payment successful! ${orderIds.length} order(s) confirmed.'),
+                              content: Text('Payment successful! ${orderIds.length} order(s) confirmed.'),
                               backgroundColor: Colors.green,
                               duration: const Duration(seconds: 4),
                             ),
@@ -268,7 +268,7 @@ class CartScreen extends StatelessWidget {
                         onPaymentFailure: () {
                           ScaffoldMessenger.of(context).showSnackBar(
                             const SnackBar(
-                              content: Text('❌ Payment failed. Please try again.'),
+                              content: Text('Payment failed. Please try again.'),
                               backgroundColor: Colors.red,
                               duration: Duration(seconds: 4),
                             ),
@@ -281,7 +281,7 @@ class CartScreen extends StatelessWidget {
                   print('Order creation failed: ${orderProvider.error}');
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(
-                      content: Text('❌ Failed to create order: ${orderProvider.error ?? "Unknown error"}'),
+                      content: Text('Failed to create order: ${orderProvider.error ?? "Unknown error"}'),
                       backgroundColor: Colors.red,
                       duration: const Duration(seconds: 5),
                     ),
@@ -291,7 +291,7 @@ class CartScreen extends StatelessWidget {
                 print('Exception during order creation: $e');
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(
-                    content: Text('❌ Error: $e'),
+                    content: Text('Error: $e'),
                     backgroundColor: Colors.red,
                     duration: const Duration(seconds: 5),
                   ),

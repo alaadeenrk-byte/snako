@@ -6,9 +6,11 @@ import 'package:shared_models/shared_models.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/restaurant_provider.dart';
 import '../../providers/order_provider.dart';
+import '../../providers/menu_provider.dart';
 import '../menu/menu_screen.dart';
-import '../orders/orders_screen.dart';
+import '../orders/simplified_order_management.dart';
 import '../profile/profile_screen.dart';
+import 'simplified_dashboard.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -23,7 +25,7 @@ class _HomeScreenState extends State<HomeScreen> {
   final List<Widget> _screens = [
     const HomeTab(),
     const MenuScreen(),
-    const OrdersScreen(),
+    const SimplifiedOrderManagement(),
     const ProfileScreen(),
   ];
 
@@ -77,7 +79,8 @@ class _HomeTabState extends State<HomeTab> {
       final authProvider = context.read<AuthProvider>();
       if (authProvider.user != null) {
         context.read<RestaurantProvider>().loadRestaurant(authProvider.user!.id);
-        context.read<OrderProvider>().loadOrders(authProvider.user!.id);
+        context.read<OrderProvider>().loadRestaurantOrders(authProvider.user!.id);
+        context.read<MenuProvider>().loadMenuItems(authProvider.user!.id);
       }
     });
   }
@@ -104,9 +107,9 @@ class _HomeTabState extends State<HomeTab> {
           ),
         ],
       ),
-      body: Consumer3<AuthProvider, RestaurantProvider, OrderProvider>(
-        builder: (context, authProvider, restaurantProvider, orderProvider, child) {
-          if (restaurantProvider.isLoading) {
+      body: Consumer4<AuthProvider, RestaurantProvider, OrderProvider, MenuProvider>(
+        builder: (context, authProvider, restaurantProvider, orderProvider, menuProvider, child) {
+          if (restaurantProvider.isLoading || orderProvider.isLoading) {
             return const LoadingWidget(message: 'Loading restaurant data...');
           }
 
@@ -116,6 +119,17 @@ class _HomeTabState extends State<HomeTab> {
               onRetry: () {
                 if (authProvider.user != null) {
                   restaurantProvider.loadRestaurant(authProvider.user!.id);
+                }
+              },
+            );
+          }
+
+          if (orderProvider.error != null) {
+            return CustomErrorWidget(
+              message: 'Error loading orders: ${orderProvider.error!}',
+              onRetry: () {
+                if (authProvider.user != null) {
+                  orderProvider.loadRestaurantOrders(authProvider.user!.id);
                 }
               },
             );
@@ -190,9 +204,9 @@ class _HomeTabState extends State<HomeTab> {
                 ),
                 const SizedBox(height: 16),
 
-                // Quick Stats
+                // Simple Stats
                 Text(
-                  'Quick Stats',
+                  'Overview',
                   style: Theme.of(context).textTheme.headlineSmall?.copyWith(
                     fontWeight: FontWeight.bold,
                   ),
@@ -202,39 +216,17 @@ class _HomeTabState extends State<HomeTab> {
                   children: [
                     Expanded(
                       child: _StatCard(
-                        title: 'Pending Orders',
-                        value: '${orderProvider.pendingOrders.length}',
-                        icon: Icons.pending,
-                        color: Colors.orange,
-                      ),
-                    ),
-                    const SizedBox(width: 16),
-                    Expanded(
-                      child: _StatCard(
-                        title: 'Preparing',
-                        value: '${orderProvider.preparingOrders.length}',
-                        icon: Icons.restaurant,
+                        title: 'Total Orders',
+                        value: '${orderProvider.orders.length}',
+                        icon: Icons.shopping_bag,
                         color: Colors.blue,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 16),
-                Row(
-                  children: [
-                    Expanded(
-                      child: _StatCard(
-                        title: 'Ready',
-                        value: '${orderProvider.readyOrders.length}',
-                        icon: Icons.check_circle,
-                        color: Colors.green,
                       ),
                     ),
                     const SizedBox(width: 16),
                     Expanded(
                       child: _StatCard(
                         title: 'Menu Items',
-                        value: '${restaurant.menuItems?.length ?? 0}',
+                        value: '${menuProvider.menuItems.length}',
                         icon: Icons.restaurant_menu,
                         color: Colors.purple,
                       ),

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_widgets/shared_widgets.dart';
 import 'package:shared_utils/shared_utils.dart';
+import 'package:shared_services/shared_services.dart';
 import '../../providers/payment_methods_provider.dart';
 import '../../providers/auth_provider.dart';
 
@@ -16,12 +17,32 @@ class _PaymentMethodsScreenState extends State<PaymentMethodsScreen> {
   @override
   void initState() {
     super.initState();
+    print('PaymentMethodsScreen: initState called');
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      final authProvider = context.read<AuthProvider>();
-      if (authProvider.user != null) {
-        context.read<PaymentMethodsProvider>().loadPaymentMethods(authProvider.user!.id);
-      }
+      _loadPaymentMethods();
     });
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Refresh payment methods when screen becomes visible
+    _loadPaymentMethods();
+  }
+
+  void _loadPaymentMethods() {
+    final authProvider = context.read<AuthProvider>();
+    print('PaymentMethodsScreen: Loading payment methods for user: ${authProvider.user?.id}');
+    if (authProvider.user != null) {
+      context.read<PaymentMethodsProvider>().loadPaymentMethods(authProvider.user!.id);
+    }
+  }
+
+  @override
+  void didUpdateWidget(PaymentMethodsScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // Reload when widget updates
+    _loadPaymentMethods();
   }
 
   @override
@@ -32,54 +53,73 @@ class _PaymentMethodsScreenState extends State<PaymentMethodsScreen> {
         centerTitle: true,
         actions: [
           IconButton(
+            icon: const Icon(Icons.refresh),
+            onPressed: () {
+              _loadPaymentMethods();
+            },
+          ),
+          IconButton(
             icon: const Icon(Icons.add),
             onPressed: () {
-              _showAddPaymentMethodDialog();
+              Navigator.pushNamed(context, '/add-payment-method');
             },
           ),
         ],
       ),
-      body: Consumer<PaymentMethodsProvider>(
-        builder: (context, paymentMethodsProvider, child) {
-          if (paymentMethodsProvider.isLoading) {
-            return const LoadingWidget(message: 'Loading payment methods...');
-          }
+      body: RefreshIndicator(
+        onRefresh: () async {
+          _loadPaymentMethods();
+        },
+        child: Consumer<PaymentMethodsProvider>(
+          builder: (context, paymentMethodsProvider, child) {
+            print('=== PaymentMethodsScreen Consumer Builder ===');
+            print('isLoading: ${paymentMethodsProvider.isLoading}');
+            print('error: ${paymentMethodsProvider.error}');
+            print('paymentMethods count: ${paymentMethodsProvider.paymentMethods.length}');
+            
+            if (paymentMethodsProvider.isLoading) {
+              print('Showing loading widget');
+              return const LoadingWidget(message: 'Loading payment methods...');
+            }
 
-          if (paymentMethodsProvider.error != null) {
-            return CustomErrorWidget(
-              message: paymentMethodsProvider.error!,
-              onRetry: () {
-                final authProvider = context.read<AuthProvider>();
-                if (authProvider.user != null) {
-                  paymentMethodsProvider.loadPaymentMethods(authProvider.user!.id);
-                }
+            if (paymentMethodsProvider.error != null) {
+              print('Showing error widget: ${paymentMethodsProvider.error}');
+              return CustomErrorWidget(
+                message: paymentMethodsProvider.error!,
+                onRetry: () {
+                  _loadPaymentMethods();
+                },
+              );
+            }
+
+            final paymentMethods = paymentMethodsProvider.paymentMethods;
+            print('Final paymentMethods count: ${paymentMethods.length}');
+
+            if (paymentMethods.isEmpty) {
+              print('Showing empty state widget');
+              return const EmptyStateWidget(
+                title: 'No payment methods',
+                message: 'Add a payment method to get started',
+                icon: Icons.payment,
+              );
+            }
+
+            print('Showing payment methods list with ${paymentMethods.length} items');
+
+            return ListView.builder(
+              padding: const EdgeInsets.all(16),
+              itemCount: paymentMethods.length,
+              itemBuilder: (context, index) {
+                final paymentMethod = paymentMethods[index];
+                return _buildPaymentMethodCard(paymentMethod);
               },
             );
-          }
-
-          final paymentMethods = paymentMethodsProvider.paymentMethods;
-
-          if (paymentMethods.isEmpty) {
-            return const EmptyStateWidget(
-              title: 'No payment methods',
-              message: 'Add a payment method to get started',
-              icon: Icons.payment,
-            );
-          }
-
-          return ListView.builder(
-            padding: const EdgeInsets.all(16),
-            itemCount: paymentMethods.length,
-            itemBuilder: (context, index) {
-              final paymentMethod = paymentMethods[index];
-              return _buildPaymentMethodCard(paymentMethod);
-            },
-          );
-        },
+          },
+        ),
       ),
       floatingActionButton: FloatingActionButton(
         onPressed: () {
-          _showAddPaymentMethodDialog();
+          Navigator.pushNamed(context, '/add-payment-method');
         },
         child: const Icon(Icons.add),
       ),
@@ -183,114 +223,6 @@ class _PaymentMethodsScreenState extends State<PaymentMethodsScreen> {
     );
   }
 
-  void _showAddPaymentMethodDialog() {
-    final cardNumberController = TextEditingController();
-    final cardHolderController = TextEditingController();
-    final expiryDateController = TextEditingController();
-    final cvvController = TextEditingController();
-
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Add Payment Method'),
-        content: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextField(
-                controller: cardNumberController,
-                decoration: const InputDecoration(
-                  labelText: 'Card Number',
-                  hintText: '1234 5678 9012 3456',
-                  border: OutlineInputBorder(),
-                ),
-                keyboardType: TextInputType.number,
-              ),
-              const SizedBox(height: 16),
-              TextField(
-                controller: cardHolderController,
-                decoration: const InputDecoration(
-                  labelText: 'Card Holder Name',
-                  border: OutlineInputBorder(),
-                ),
-                textCapitalization: TextCapitalization.words,
-              ),
-              const SizedBox(height: 16),
-              Row(
-                children: [
-                  Expanded(
-                    child: TextField(
-                      controller: expiryDateController,
-                      decoration: const InputDecoration(
-                        labelText: 'Expiry Date',
-                        hintText: 'MM/YY',
-                        border: OutlineInputBorder(),
-                      ),
-                      keyboardType: TextInputType.number,
-                    ),
-                  ),
-                  const SizedBox(width: 16),
-                  Expanded(
-                    child: TextField(
-                      controller: cvvController,
-                      decoration: const InputDecoration(
-                        labelText: 'CVV',
-                        hintText: '123',
-                        border: OutlineInputBorder(),
-                      ),
-                      keyboardType: TextInputType.number,
-                      obscureText: true,
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Cancel'),
-          ),
-          TextButton(
-            onPressed: () {
-              if (cardNumberController.text.isNotEmpty && 
-                  cardHolderController.text.isNotEmpty &&
-                  expiryDateController.text.isNotEmpty &&
-                  cvvController.text.isNotEmpty) {
-                final paymentMethodsProvider = context.read<PaymentMethodsProvider>();
-                final authProvider = context.read<AuthProvider>();
-                
-                if (authProvider.user != null) {
-                  final paymentMethod = PaymentMethod(
-                    id: DateTime.now().millisecondsSinceEpoch.toString(),
-                    type: 'card',
-                    cardNumber: '**** **** **** ${cardNumberController.text.substring(cardNumberController.text.length - 4)}',
-                    cardHolder: cardHolderController.text,
-                    expiryDate: expiryDateController.text,
-                    cvv: cvvController.text,
-                    isDefault: paymentMethodsProvider.paymentMethods.isEmpty,
-                    createdAt: DateTime.now(),
-                    updatedAt: DateTime.now(),
-                  );
-                  
-                  paymentMethodsProvider.addPaymentMethod(authProvider.user!.id, paymentMethod);
-                  Navigator.of(context).pop();
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('Payment method added successfully!'),
-                      backgroundColor: Colors.green,
-                    ),
-                  );
-                }
-              }
-            },
-            child: const Text('Add'),
-          ),
-        ],
-      ),
-    );
-  }
 
   void _editPaymentMethod(PaymentMethod paymentMethod) {
     ScaffoldMessenger.of(context).showSnackBar(

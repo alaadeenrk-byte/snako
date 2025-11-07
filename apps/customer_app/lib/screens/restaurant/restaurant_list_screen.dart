@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import 'package:shared_widgets/shared_widgets.dart';
 import 'package:shared_utils/shared_utils.dart';
 import '../../providers/restaurant_provider.dart';
+import '../../widgets/restaurant_status_widget.dart';
 
 class RestaurantListScreen extends StatefulWidget {
   const RestaurantListScreen({super.key});
@@ -14,6 +15,14 @@ class RestaurantListScreen extends StatefulWidget {
 class _RestaurantListScreenState extends State<RestaurantListScreen> {
   final TextEditingController _searchController = TextEditingController();
   String _sortBy = 'rating'; // Default sort by rating
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      context.read<RestaurantProvider>().loadAllRestaurants();
+    });
+  }
 
   @override
   void dispose() {
@@ -148,7 +157,7 @@ class _RestaurantListScreenState extends State<RestaurantListScreen> {
                   return CustomErrorWidget(
                     message: restaurantProvider.error!,
                     onRetry: () {
-                      restaurantProvider.loadRestaurants();
+                      restaurantProvider.loadAllRestaurants();
                     },
                   );
                 }
@@ -184,162 +193,14 @@ class _RestaurantListScreenState extends State<RestaurantListScreen> {
   }
 
   Widget _buildRestaurantCard(restaurant) {
-    return Card(
-      margin: const EdgeInsets.only(bottom: 16),
-      elevation: 4,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(16),
-        onTap: () {
-          Navigator.of(context).pushNamed(
-            '/restaurant-detail',
-            arguments: restaurant.id,
-          );
-        },
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Restaurant Image
-            Container(
-              width: double.infinity,
-              height: 150,
-              decoration: BoxDecoration(
-                borderRadius: const BorderRadius.only(
-                  topLeft: Radius.circular(16),
-                  topRight: Radius.circular(16),
-                ),
-                color: Colors.grey[200],
-              ),
-              child: restaurant.imageUrl != null && restaurant.imageUrl!.isNotEmpty
-                  ? ClipRRect(
-                      borderRadius: const BorderRadius.only(
-                        topLeft: Radius.circular(16),
-                        topRight: Radius.circular(16),
-                      ),
-                      child: Image.network(
-                        restaurant.imageUrl!,
-                        fit: BoxFit.cover,
-                        errorBuilder: (context, error, stackTrace) {
-                          return const Icon(Icons.restaurant, size: 60, color: Colors.grey);
-                        },
-                      ),
-                    )
-                  : const Icon(Icons.restaurant, size: 60, color: Colors.grey),
-            ),
-            
-            // Restaurant Info
-            Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    restaurant.name,
-                    style: const TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    restaurant.description,
-                    style: TextStyle(
-                      color: Colors.grey[600],
-                      fontSize: 14,
-                    ),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  const SizedBox(height: 12),
-                  
-                  // Rating and Delivery Time
-                  Row(
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                        decoration: BoxDecoration(
-                          color: Colors.amber[100],
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const Icon(Icons.star, size: 16, color: Colors.amber),
-                            const SizedBox(width: 4),
-                            Text(
-                              '${restaurant.rating.toStringAsFixed(1)}',
-                              style: const TextStyle(
-                                fontWeight: FontWeight.bold,
-                                fontSize: 12,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                        decoration: BoxDecoration(
-                          color: Colors.blue[100],
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const Icon(Icons.access_time, size: 16, color: Colors.blue),
-                            const SizedBox(width: 4),
-                            Text(
-                              '${restaurant.estimatedDeliveryTime} min',
-                              style: const TextStyle(
-                                fontWeight: FontWeight.bold,
-                                fontSize: 12,
-                                color: Colors.blue,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const Spacer(),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                        decoration: BoxDecoration(
-                          color: restaurant.isOpen ? Colors.green[100] : Colors.red[100],
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Text(
-                          restaurant.isOpen ? 'Open' : 'Closed',
-                          style: TextStyle(
-                            color: restaurant.isOpen ? Colors.green[800] : Colors.red[800],
-                            fontSize: 12,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-                  
-                  // Delivery Fee
-                  Row(
-                    children: [
-                      const Icon(Icons.delivery_dining, size: 16, color: Colors.green),
-                      const SizedBox(width: 4),
-                      Text(
-                        '${Formatters.formatHungarianForint(restaurant.deliveryFee)} delivery',
-                        style: const TextStyle(
-                          fontWeight: FontWeight.bold,
-                          color: Colors.green,
-                          fontSize: 14,
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
+    return RestaurantCardWithStatus(
+      restaurant: restaurant,
+      onTap: restaurant.isOpen ? () {
+        Navigator.of(context).pushNamed(
+          '/restaurant-detail',
+          arguments: restaurant.id,
+        );
+      } : null,
     );
   }
 

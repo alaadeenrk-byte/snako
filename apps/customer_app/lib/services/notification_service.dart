@@ -127,8 +127,11 @@ class LocalNotificationService {
     }
   }
 
-  // Send test notification
-  static Future<void> sendTestNotification() async {
+  // Send order confirmation notification
+  static Future<void> sendOrderConfirmationNotification({
+    required String orderId,
+    required String restaurantName,
+  }) async {
     const androidDetails = AndroidNotificationDetails(
       'food_delivery_channel',
       'Food Delivery Notifications',
@@ -150,11 +153,11 @@ class LocalNotificationService {
     );
 
     await _localNotifications.show(
-      DateTime.now().millisecondsSinceEpoch.remainder(100000),
-      'Test Notification',
-      'This is a real notification from your food delivery app!',
+      orderId.hashCode,
+      'Order Confirmed! ',
+      'Your order from $restaurantName has been confirmed and is being prepared.',
       notificationDetails,
-      payload: 'test_notification',
+      payload: 'order_confirmed_$orderId',
     );
   }
 
@@ -214,10 +217,35 @@ class LocalNotificationService {
       iOS: iosDetails,
     );
 
+    String title = 'Order Update';
+    String body = message;
+    
+    // Customize notification based on status
+    switch (status.toLowerCase()) {
+      case 'confirmed':
+        title = 'Order Confirmed! ';
+        break;
+      case 'preparing':
+        title = 'Order Being Prepared 👨‍🍳';
+        break;
+      case 'ready':
+        title = 'Order Ready for Pickup! 📦';
+        break;
+      case 'picked_up':
+        title = 'Order Picked Up! 🚗';
+        break;
+      case 'delivered':
+        title = 'Order Delivered! ';
+        break;
+      case 'delivery':
+        title = 'Delivery Update 🚚';
+        break;
+    }
+
     await _localNotifications.show(
       orderId.hashCode,
-      'Order Update',
-      message,
+      title,
+      body,
       notificationDetails,
       payload: 'order_update_$orderId',
     );
@@ -254,6 +282,41 @@ class LocalNotificationService {
       message,
       notificationDetails,
       payload: 'promotion',
+    );
+  }
+
+  // Send delivery tracking notification
+  static Future<void> sendDeliveryTrackingNotification({
+    required String orderId,
+    required String driverName,
+    required String estimatedTime,
+  }) async {
+    const androidDetails = AndroidNotificationDetails(
+      'food_delivery_channel',
+      'Food Delivery Notifications',
+      channelDescription: 'Notifications for food delivery app',
+      importance: Importance.high,
+      priority: Priority.high,
+      icon: '@mipmap/ic_launcher',
+    );
+
+    const iosDetails = DarwinNotificationDetails(
+      presentAlert: true,
+      presentBadge: true,
+      presentSound: true,
+    );
+
+    const notificationDetails = NotificationDetails(
+      android: androidDetails,
+      iOS: iosDetails,
+    );
+
+    await _localNotifications.show(
+      orderId.hashCode,
+      'Delivery Update 🚚',
+      '$driverName is on the way! Estimated delivery: $estimatedTime',
+      notificationDetails,
+      payload: 'delivery_tracking_$orderId',
     );
   }
 }

@@ -5,6 +5,7 @@ class OrderItem {
   final String restaurantId;
   final String name;
   final double price;
+  final double deliveryFee; // Dynamic delivery fee from menu item
   final int quantity;
   final String? specialInstructions;
   final List<String> customizations;
@@ -14,6 +15,7 @@ class OrderItem {
     required this.restaurantId,
     required this.name,
     required this.price,
+    this.deliveryFee = 0.0,
     required this.quantity,
     this.specialInstructions,
     this.customizations = const [],
@@ -25,6 +27,7 @@ class OrderItem {
       restaurantId: menuItem.restaurantId,
       name: menuItem.name,
       price: menuItem.price,
+      deliveryFee: menuItem.deliveryFee,
       quantity: quantity,
     );
   }
@@ -35,6 +38,7 @@ class OrderItem {
       restaurantId: map['restaurantId'] ?? '',
       name: map['name'] ?? '',
       price: (map['price'] ?? 0.0).toDouble(),
+      deliveryFee: (map['deliveryFee'] ?? 0.0).toDouble(),
       quantity: map['quantity'] ?? 1,
       specialInstructions: map['specialInstructions'],
       customizations: List<String>.from(map['customizations'] ?? []),
@@ -47,6 +51,7 @@ class OrderItem {
       'restaurantId': restaurantId,
       'name': name,
       'price': price,
+      'deliveryFee': deliveryFee,
       'quantity': quantity,
       'specialInstructions': specialInstructions,
       'customizations': customizations,
@@ -54,12 +59,14 @@ class OrderItem {
   }
 
   double get totalPrice => price * quantity;
+  double get totalDeliveryFee => deliveryFee * quantity;
 
   OrderItem copyWith({
     String? menuItemId,
     String? restaurantId,
     String? name,
     double? price,
+    double? deliveryFee,
     int? quantity,
     String? specialInstructions,
     List<String>? customizations,
@@ -69,6 +76,7 @@ class OrderItem {
       restaurantId: restaurantId ?? this.restaurantId,
       name: name ?? this.name,
       price: price ?? this.price,
+      deliveryFee: deliveryFee ?? this.deliveryFee,
       quantity: quantity ?? this.quantity,
       specialInstructions: specialInstructions ?? this.specialInstructions,
       customizations: customizations ?? this.customizations,

@@ -6,6 +6,7 @@ class MenuItem {
   final String name;
   final String description;
   final double price;
+  final double deliveryFee; // Dynamic delivery fee per menu item
   final String? imageUrl;
   final List<String> categories;
   final bool isAvailable;
@@ -22,6 +23,7 @@ class MenuItem {
     required this.name,
     required this.description,
     required this.price,
+    this.deliveryFee = 0.0, // Default to 0, restaurant can set per item
     this.imageUrl,
     this.categories = const [],
     this.isAvailable = true,
@@ -41,6 +43,7 @@ class MenuItem {
       name: data['name'] ?? '',
       description: data['description'] ?? '',
       price: (data['price'] ?? 0.0).toDouble(),
+      deliveryFee: (data['deliveryFee'] ?? 0.0).toDouble(),
       imageUrl: data['imageUrl'],
       categories: List<String>.from(data['categories'] ?? []),
       isAvailable: data['isAvailable'] ?? true,
@@ -59,6 +62,7 @@ class MenuItem {
       'name': name,
       'description': description,
       'price': price,
+      'deliveryFee': deliveryFee,
       'imageUrl': imageUrl,
       'categories': categories,
       'isAvailable': isAvailable,
@@ -82,6 +86,7 @@ class MenuItem {
       name: map['name'] ?? '',
       description: map['description'] ?? '',
       price: (map['price'] ?? 0.0).toDouble(),
+      deliveryFee: (map['deliveryFee'] ?? 0.0).toDouble(),
       imageUrl: map['imageUrl'],
       categories: List<String>.from(map['categories'] ?? []),
       isAvailable: map['isAvailable'] ?? true,
@@ -107,6 +112,7 @@ class MenuItem {
     String? name,
     String? description,
     double? price,
+    double? deliveryFee,
     String? imageUrl,
     List<String>? categories,
     bool? isAvailable,
@@ -123,6 +129,7 @@ class MenuItem {
       name: name ?? this.name,
       description: description ?? this.description,
       price: price ?? this.price,
+      deliveryFee: deliveryFee ?? this.deliveryFee,
       imageUrl: imageUrl ?? this.imageUrl,
       categories: categories ?? this.categories,
       isAvailable: isAvailable ?? this.isAvailable,

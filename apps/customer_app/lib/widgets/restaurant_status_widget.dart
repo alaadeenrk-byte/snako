@@ -1,0 +1,332 @@
+import 'package:flutter/material.dart';
+import 'package:shared_models/shared_models.dart';
+
+class RestaurantStatusWidget extends StatelessWidget {
+  final Restaurant restaurant;
+  final bool showDetailedInfo;
+  
+  const RestaurantStatusWidget({
+    super.key,
+    required this.restaurant,
+    this.showDetailedInfo = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    if (restaurant.isOpen) {
+      return _buildOpenStatus();
+    } else {
+      return _buildClosedStatus();
+    }
+  }
+
+  Widget _buildOpenStatus() {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      decoration: BoxDecoration(
+        color: Colors.green.shade100,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: Colors.green.shade300),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            Icons.check_circle,
+            size: 16,
+            color: Colors.green.shade700,
+          ),
+          const SizedBox(width: 4),
+          Text(
+            'Open',
+            style: TextStyle(
+              color: Colors.green.shade700,
+              fontWeight: FontWeight.w500,
+              fontSize: 12,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildClosedStatus() {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      decoration: BoxDecoration(
+        color: Colors.red.shade100,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: Colors.red.shade300),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            Icons.cancel,
+            size: 16,
+            color: Colors.red.shade700,
+          ),
+          const SizedBox(width: 4),
+          Text(
+            'Closed',
+            style: TextStyle(
+              color: Colors.red.shade700,
+              fontWeight: FontWeight.w500,
+              fontSize: 12,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class RestaurantStatusBanner extends StatelessWidget {
+  final Restaurant restaurant;
+  
+  const RestaurantStatusBanner({
+    super.key,
+    required this.restaurant,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    if (restaurant.isOpen) {
+      return const SizedBox.shrink();
+    }
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: Colors.red.shade50,
+        border: Border(
+          top: BorderSide(color: Colors.red.shade200),
+          bottom: BorderSide(color: Colors.red.shade200),
+        ),
+      ),
+      child: Row(
+        children: [
+          Icon(
+            Icons.restaurant_menu,
+            color: Colors.red.shade700,
+            size: 20,
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Restaurant is currently closed',
+                  style: TextStyle(
+                    color: Colors.red.shade700,
+                    fontWeight: FontWeight.bold,
+                    fontSize: 14,
+                  ),
+                ),
+                Text(
+                  'This restaurant is not accepting orders at the moment',
+                  style: TextStyle(
+                    color: Colors.red.shade600,
+                    fontSize: 12,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class RestaurantCardWithStatus extends StatelessWidget {
+  final Restaurant restaurant;
+  final VoidCallback? onTap;
+  final Widget? trailing;
+  
+  const RestaurantCardWithStatus({
+    super.key,
+    required this.restaurant,
+    this.onTap,
+    this.trailing,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      margin: const EdgeInsets.only(bottom: 12),
+      child: InkWell(
+        onTap: restaurant.isOpen ? onTap : null,
+        borderRadius: BorderRadius.circular(8),
+        child: Opacity(
+          opacity: restaurant.isOpen ? 1.0 : 0.6,
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // Restaurant header with status
+                Row(
+                  children: [
+                    // Restaurant image
+                    Container(
+                      width: 60,
+                      height: 60,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(8),
+                        color: Colors.grey.shade200,
+                      ),
+                      child: restaurant.imageUrl != null
+                          ? ClipRRect(
+                              borderRadius: BorderRadius.circular(8),
+                              child: Image.network(
+                                restaurant.imageUrl!,
+                                fit: BoxFit.cover,
+                                errorBuilder: (context, error, stackTrace) {
+                                  return const Icon(Icons.restaurant, size: 30);
+                                },
+                              ),
+                            )
+                          : const Icon(Icons.restaurant, size: 30),
+                    ),
+                    const SizedBox(width: 12),
+                    
+                    // Restaurant info
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            restaurant.name,
+                            style: const TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            restaurant.description,
+                            style: TextStyle(
+                              color: Colors.grey.shade600,
+                              fontSize: 14,
+                            ),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          const SizedBox(height: 4),
+                          Row(
+                            children: [
+                              Icon(
+                                Icons.star,
+                                size: 14,
+                                color: Colors.amber.shade600,
+                              ),
+                              const SizedBox(width: 4),
+                              Text(
+                                '${restaurant.rating.toStringAsFixed(1)} (${restaurant.reviewCount})',
+                                style: TextStyle(
+                                  color: Colors.grey.shade600,
+                                  fontSize: 12,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                    
+                    // Status indicator
+                    RestaurantStatusWidget(restaurant: restaurant),
+                  ],
+                ),
+                
+                // Closed restaurant message
+                if (!restaurant.isOpen) ...[
+                  const SizedBox(height: 12),
+                  Container(
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(
+                      color: Colors.red.shade50,
+                      borderRadius: BorderRadius.circular(6),
+                      border: Border.all(color: Colors.red.shade200),
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(
+                          Icons.info_outline,
+                          size: 16,
+                          color: Colors.red.shade700,
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            'This restaurant is currently closed and not accepting orders',
+                            style: TextStyle(
+                              color: Colors.red.shade700,
+                              fontSize: 12,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+                
+                // Restaurant details
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Expanded(
+                      child: _buildDetailItem(
+                        Icons.access_time,
+                        '${restaurant.estimatedDeliveryTime} min',
+                        Colors.blue,
+                      ),
+                    ),
+                    Expanded(
+                      child: _buildDetailItem(
+                        Icons.local_shipping,
+                        '${restaurant.deliveryFee.toStringAsFixed(0)} Ft',
+                        Colors.green,
+                      ),
+                    ),
+                    if (trailing != null) ...[
+                      const SizedBox(width: 8),
+                      trailing!,
+                    ],
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildDetailItem(IconData icon, String text, Color color) {
+    return Row(
+      children: [
+        Icon(icon, size: 16, color: color),
+        const SizedBox(width: 4),
+        Text(
+          text,
+          style: TextStyle(
+            color: Colors.grey.shade600,
+            fontSize: 12,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+
+
+
+
+
+
+

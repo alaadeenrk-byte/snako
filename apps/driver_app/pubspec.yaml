@@ -24,6 +24,7 @@ dependencies:
   
   # UI
   google_maps_flutter: ^2.5.0
+  flutter_polyline_points: ^2.0.0
   geolocator: ^10.1.0
   geocoding: ^2.1.1
   
@@ -31,6 +32,7 @@ dependencies:
   intl: ^0.19.0
   image_picker: ^1.0.4
   cached_network_image: ^3.3.0
+  http: ^1.1.0
   
   # Local packages
   shared_models:
@@ -41,6 +43,8 @@ dependencies:
     path: ../../packages/shared_utils
   shared_widgets:
     path: ../../packages/shared_widgets
+  flutter_background_service: ^5.0.6
+  flutter_local_notifications: ^17.1.2
 
 dev_dependencies:
   flutter_test:

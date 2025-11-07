@@ -60,6 +60,37 @@ class FirestoreService {
     }
   }
 
+  // Get all restaurants (including closed ones) for admin purposes
+  Future<List<models.Restaurant>> getAllRestaurants() async {
+    try {
+      final snapshot = await _firestore
+          .collection('restaurants')
+          .get();
+      
+      return snapshot.docs
+          .map((doc) => models.Restaurant.fromFirestore(doc))
+          .toList();
+    } catch (e) {
+      throw Exception('Failed to get all restaurants: $e');
+    }
+  }
+
+  // Get restaurants with status filter
+  Future<List<models.Restaurant>> getRestaurantsByStatus(bool isOpen) async {
+    try {
+      final snapshot = await _firestore
+          .collection('restaurants')
+          .where('isOpen', isEqualTo: isOpen)
+          .get();
+      
+      return snapshot.docs
+          .map((doc) => models.Restaurant.fromFirestore(doc))
+          .toList();
+    } catch (e) {
+      throw Exception('Failed to get restaurants by status: $e');
+    }
+  }
+
   Future<models.Restaurant?> getRestaurant(String id) async {
     try {
       final doc = await _firestore.collection('restaurants').doc(id).get();
@@ -260,6 +291,7 @@ class FirestoreService {
         .snapshots()
         .map((snapshot) => snapshot.docs
             .map((doc) => models.Order.fromFirestore(doc))
+            .where((order) => !(order.specialInstructions?.contains('[DELETED BY CUSTOMER]') ?? false))
             .toList());
   }
 
@@ -271,6 +303,7 @@ class FirestoreService {
         .snapshots()
         .map((snapshot) => snapshot.docs
             .map((doc) => models.Order.fromFirestore(doc))
+            .where((order) => !(order.specialInstructions?.contains('[DELETED BY RESTAURANT]') ?? false))
             .toList());
   }
 
@@ -282,13 +315,16 @@ class FirestoreService {
         .snapshots()
         .map((snapshot) => snapshot.docs
             .map((doc) => models.Order.fromFirestore(doc))
+            .where((order) => !(order.specialInstructions?.contains('[DELETED BY DRIVER]') ?? false))
             .toList());
   }
 
   Stream<List<models.Order>> getAvailableOrders() {
+    // Consider orders available if unassigned and in any of these statuses
+    final List<String> availableStatuses = ['confirmed', 'ready', 'preparing'];
     return _firestore
         .collection('orders')
-        .where('status', isEqualTo: 'confirmed')
+        .where('status', whereIn: availableStatuses)
         .where('driverId', isNull: true)
         .orderBy('createdAt', descending: true)
         .snapshots()
@@ -300,24 +336,16 @@ class FirestoreService {
   // Driver operations
   Future<List<models.Driver>> getAvailableDrivers() async {
     try {
-      // Get all drivers and filter them in the app
-      // This is more flexible and doesn't require specific status/verification
+      // Get drivers who are currently active and available
       final snapshot = await _firestore
           .collection('drivers')
+          .where('isActive', isEqualTo: true)
+          .where('status', isEqualTo: 'available')
           .get();
       
-      final drivers = snapshot.docs
+      return snapshot.docs
           .map((doc) => models.Driver.fromFirestore(doc))
           .toList();
-      
-      // Filter for available drivers (status = available OR offline with basic info)
-      return drivers.where((driver) {
-        // Include drivers that are available OR offline but have basic info filled
-        return (driver.status == models.DriverStatus.available) ||
-               (driver.status == models.DriverStatus.offline && 
-                driver.name.isNotEmpty && 
-                driver.phone.isNotEmpty);
-      }).toList();
     } catch (e) {
       throw Exception('Failed to get available drivers: $e');
     }
@@ -346,17 +374,178 @@ class FirestoreService {
   // Driver assignment
   Future<void> assignDriverToOrder(String orderId, String driverId) async {
     try {
+      // Get current order to check status
+      final orderDoc = await _firestore.collection('orders').doc(orderId).get();
+      if (!orderDoc.exists) {
+        throw Exception('Order not found');
+      }
+      
+      final orderData = orderDoc.data() as Map<String, dynamic>;
+      final currentStatus = orderData['status'] as String;
+      
+      // Allow assignment from pending/confirmed/ready/preparing. If pending, move to confirmed.
+      final bool shouldConfirmOnAssign = currentStatus == 'pending';
+      final bool canAssign = currentStatus == 'pending' || currentStatus == 'confirmed' || currentStatus == 'ready' || currentStatus == 'preparing';
+      if (!canAssign) {
+        throw Exception('Cannot assign driver to order with status: $currentStatus');
+      }
+
+      final Map<String, dynamic> updateData = {
+        'driverId': driverId,
+        'updatedAt': Timestamp.fromDate(DateTime.now()),
+        'updatedBy': 'restaurant',
+      };
+      if (shouldConfirmOnAssign) {
+        updateData['status'] = 'confirmed';
+      }
+
       await _firestore
           .collection('orders')
           .doc(orderId)
-          .update({
-        'driverId': driverId,
-        'status': 'confirmed',
-        'updatedAt': Timestamp.fromDate(DateTime.now()),
-      });
+          .update(updateData);
+      
+      // Update driver status to busy only if driver is active and not offline
+      final driverSnap = await _firestore.collection('drivers').doc(driverId).get();
+      if (driverSnap.exists) {
+        final data = driverSnap.data() as Map<String, dynamic>;
+        final isActive = (data['isActive'] as bool?) ?? true;
+        final currentDriverStatus = (data['status'] as String?) ?? 'available';
+        if (isActive && currentDriverStatus != 'offline') {
+          await _firestore.collection('drivers').doc(driverId).update({
+            'status': 'busy',
+            'updatedAt': Timestamp.fromDate(DateTime.now()),
+          });
+        }
+      }
     } catch (e) {
       throw Exception('Failed to assign driver to order: $e');
     }
   }
+
+  // Driver pickup order
+  Future<void> driverPickupOrder(String orderId, String driverId) async {
+    try {
+      await _firestore
+          .collection('orders')
+          .doc(orderId)
+          .update({
+        'status': 'pickedUp',
+        'updatedAt': Timestamp.fromDate(DateTime.now()),
+        'updatedBy': 'driver',
+      });
+    } catch (e) {
+      throw Exception('Failed to mark order as picked up: $e');
+    }
+  }
+
+  // Driver deliver order
+  Future<void> driverDeliverOrder(String orderId, String driverId) async {
+    try {
+      await _firestore
+          .collection('orders')
+          .doc(orderId)
+          .update({
+        'status': 'delivered',
+        'actualDeliveryTime': Timestamp.fromDate(DateTime.now()),
+        'updatedAt': Timestamp.fromDate(DateTime.now()),
+        'updatedBy': 'driver',
+      });
+      
+      // Update driver status back to available
+      await _firestore.collection('drivers').doc(driverId).update({
+        'status': 'available',
+        'updatedAt': Timestamp.fromDate(DateTime.now()),
+      });
+    } catch (e) {
+      throw Exception('Failed to mark order as delivered: $e');
+    }
+  }
+
+  // Favorites operations
+  Future<List<Map<String, dynamic>>> getUserFavorites(String userId) async {
+    try {
+      final snapshot = await _firestore
+          .collection('users')
+          .doc(userId)
+          .collection('favorites')
+          .orderBy('createdAt', descending: true)
+          .get();
+      
+      return snapshot.docs.map((doc) => {
+        'id': doc.id,
+        ...doc.data(),
+      }).toList();
+    } catch (e) {
+      throw Exception('Failed to get user favorites: $e');
+    }
+  }
+
+  Future<void> addToFavorites(String userId, models.MenuItem menuItem) async {
+    try {
+      await _firestore
+          .collection('users')
+          .doc(userId)
+          .collection('favorites')
+          .doc(menuItem.id)
+          .set({
+        'id': menuItem.id,
+        'name': menuItem.name,
+        'description': menuItem.description,
+        'price': menuItem.price,
+        'imageUrl': menuItem.imageUrl,
+        'rating': menuItem.rating,
+        'preparationTime': menuItem.preparationTime,
+        'isAvailable': menuItem.isAvailable,
+        'allergens': menuItem.allergens,
+        'categories': menuItem.categories,
+        'restaurantId': menuItem.restaurantId,
+        'createdAt': Timestamp.fromDate(DateTime.now()),
+      });
+    } catch (e) {
+      throw Exception('Failed to add to favorites: $e');
+    }
+  }
+
+  Future<void> removeFromFavorites(String userId, String menuItemId) async {
+    try {
+      await _firestore
+          .collection('users')
+          .doc(userId)
+          .collection('favorites')
+          .doc(menuItemId)
+          .delete();
+    } catch (e) {
+      throw Exception('Failed to remove from favorites: $e');
+    }
+  }
+
+  /// Soft delete an order - marks it as deleted but preserves data for analytics
+  /// deletedBy should be one of: 'customer', 'restaurant', 'driver'
+  Future<void> deleteOrder(String orderId, String deletedBy) async {
+    try {
+      final order = await getOrder(orderId);
+      if (order == null) {
+        throw Exception('Order not found');
+      }
+
+      // Add deletion marker to specialInstructions without removing existing data
+      final deletionMarker = '[DELETED BY ${deletedBy.toUpperCase()}]';
+      final updatedInstructions = order.specialInstructions != null
+          ? '${order.specialInstructions}\n$deletionMarker'
+          : deletionMarker;
+
+      // Update order with deletion marker (soft delete - order remains in database for analytics)
+      await _firestore
+          .collection('orders')
+          .doc(orderId)
+          .update({
+        'specialInstructions': updatedInstructions,
+        'updatedAt': Timestamp.fromDate(DateTime.now()),
+      });
+    } catch (e) {
+      throw Exception('Failed to delete order: $e');
+    }
+  }
+
 }
 

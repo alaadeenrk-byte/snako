@@ -30,7 +30,7 @@ class MenuProvider extends ChangeNotifier {
     }
   }
 
-  Future<void> addMenuItem(MenuItem menuItem) async {
+  Future<bool> addMenuItem(MenuItem menuItem) async {
     try {
       _isLoading = true;
       _error = null;
@@ -39,10 +39,14 @@ class MenuProvider extends ChangeNotifier {
       await _firestoreService.addMenuItem(menuItem);
       // Reload menu items to avoid duplicates
       await loadMenuItems(menuItem.restaurantId);
+      _isLoading = false;
+      notifyListeners();
+      return true;
     } catch (e) {
       _error = e.toString();
       _isLoading = false;
       notifyListeners();
+      return false;
     }
   }
 

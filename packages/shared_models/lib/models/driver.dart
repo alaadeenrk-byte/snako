@@ -20,6 +20,7 @@ class Driver {
   final double rating;
   final int totalDeliveries;
   final bool isVerified;
+  final bool isActive;
   final DateTime createdAt;
   final DateTime updatedAt;
 
@@ -36,6 +37,7 @@ class Driver {
     this.rating = 0.0,
     this.totalDeliveries = 0,
     this.isVerified = false,
+    this.isActive = true,
     required this.createdAt,
     required this.updatedAt,
   });
@@ -58,6 +60,7 @@ class Driver {
       rating: (data['rating'] ?? 0.0).toDouble(),
       totalDeliveries: data['totalDeliveries'] ?? 0,
       isVerified: data['isVerified'] ?? false,
+      isActive: data['isActive'] ?? true,
       createdAt: (data['createdAt'] as Timestamp).toDate(),
       updatedAt: (data['updatedAt'] as Timestamp).toDate(),
     );
@@ -76,6 +79,7 @@ class Driver {
       'rating': rating,
       'totalDeliveries': totalDeliveries,
       'isVerified': isVerified,
+      'isActive': isActive,
       'createdAt': Timestamp.fromDate(createdAt),
       'updatedAt': Timestamp.fromDate(updatedAt),
     };
@@ -94,6 +98,7 @@ class Driver {
     double? rating,
     int? totalDeliveries,
     bool? isVerified,
+    bool? isActive,
     DateTime? createdAt,
     DateTime? updatedAt,
   }) {
@@ -110,11 +115,19 @@ class Driver {
       rating: rating ?? this.rating,
       totalDeliveries: totalDeliveries ?? this.totalDeliveries,
       isVerified: isVerified ?? this.isVerified,
+      isActive: isActive ?? this.isActive,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
     );
   }
 }
+
+
+
+
+
+
+
 
 
 

@@ -13,20 +13,73 @@ class OrderProvider extends ChangeNotifier {
   bool get isLoading => _isLoading;
   String? get error => _error;
 
-  Future<void> loadOrders(String restaurantId) async {
+  void loadRestaurantOrders(String restaurantId) {
+    try {
+      print('🔄 Loading restaurant orders for restaurantId: $restaurantId');
+      _isLoading = true;
+      _error = null;
+      notifyListeners();
+
+      _firestoreService.getRestaurantOrders(restaurantId).listen(
+        (orders) {
+          print('📦 Received ${orders.length} orders for restaurant $restaurantId');
+          for (final order in orders) {
+            print('   - Order ${order.id.substring(0, 8)}: status=${order.status.name}, customerId=${order.customerId}');
+          }
+          _orders = orders;
+          _isLoading = false;
+          notifyListeners();
+        },
+        onError: (e) {
+          print('Error loading restaurant orders: $e');
+          _error = e.toString();
+          _isLoading = false;
+          notifyListeners();
+        },
+      );
+    } catch (e) {
+      print('Exception loading restaurant orders: $e');
+      _error = e.toString();
+      _isLoading = false;
+      notifyListeners();
+    }
+  }
+
+  Future<List<Driver>> getAvailableDrivers() async {
+    try {
+      return await _firestoreService.getAvailableDrivers();
+    } catch (e) {
+      // Don't call notifyListeners() here as it might be called during build
+      print('Error getting available drivers: $e');
+      return [];
+    }
+  }
+
+  Future<void> assignDriverToOrder(String orderId, String driverId) async {
     try {
       _isLoading = true;
       _error = null;
       notifyListeners();
 
-      final ordersStream = _firestoreService.getRestaurantOrders(restaurantId);
-      _orders = await ordersStream.first;
+      await _firestoreService.assignDriverToOrder(orderId, driverId);
+
+      final index = _orders.indexWhere((order) => order.id == orderId);
+      if (index != -1) {
+        // Update the order with the new status from the service
+        _orders[index] = _orders[index].copyWith(
+          driverId: driverId,
+          status: OrderStatus.confirmed, // The service will set the appropriate status
+          updatedAt: DateTime.now(),
+        );
+      }
+      
       _isLoading = false;
       notifyListeners();
     } catch (e) {
       _error = e.toString();
       _isLoading = false;
       notifyListeners();
+      print('Error assigning driver: $e');
     }
   }
 
@@ -71,6 +124,52 @@ class OrderProvider extends ChangeNotifier {
     await updateOrderStatus(orderId, OrderStatus.cancelled);
   }
 
+  Future<bool> deleteOrder(String orderId) async {
+    try {
+      _isLoading = true;
+      _error = null;
+      notifyListeners();
+
+      await _firestoreService.deleteOrder(orderId, 'restaurant');
+      
+      // Remove from local list
+      _orders.removeWhere((order) => order.id == orderId);
+      
+      _isLoading = false;
+      notifyListeners();
+      return true;
+    } catch (e) {
+      _error = e.toString();
+      _isLoading = false;
+      notifyListeners();
+      return false;
+    }
+  }
+
+  Future<bool> deleteMultipleOrders(List<String> orderIds) async {
+    try {
+      _isLoading = true;
+      _error = null;
+      notifyListeners();
+
+      for (String orderId in orderIds) {
+        await _firestoreService.deleteOrder(orderId, 'restaurant');
+      }
+      
+      // Remove from local list
+      _orders.removeWhere((order) => orderIds.contains(order.id));
+      
+      _isLoading = false;
+      notifyListeners();
+      return true;
+    } catch (e) {
+      _error = e.toString();
+      _isLoading = false;
+      notifyListeners();
+      return false;
+    }
+  }
+
   List<Order> get pendingOrders => _orders.where((order) => order.status == OrderStatus.pending).toList();
   List<Order> get confirmedOrders => _orders.where((order) => order.status == OrderStatus.confirmed).toList();
   List<Order> get preparingOrders => _orders.where((order) => order.status == OrderStatus.preparing).toList();
@@ -81,44 +180,6 @@ class OrderProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  // Driver assignment methods
-  Future<List<Driver>> getAvailableDrivers() async {
-    try {
-      return await _firestoreService.getAvailableDrivers();
-    } catch (e) {
-      _error = e.toString();
-      notifyListeners();
-      return [];
-    }
-  }
-
-  Future<void> assignDriverToOrder(String orderId, String driverId) async {
-    try {
-      _isLoading = true;
-      _error = null;
-      notifyListeners();
-
-      await _firestoreService.assignDriverToOrder(orderId, driverId);
-      
-      // Update local order
-      final orderIndex = _orders.indexWhere((order) => order.id == orderId);
-      if (orderIndex != -1) {
-        _orders[orderIndex] = _orders[orderIndex].copyWith(
-          driverId: driverId,
-          status: OrderStatus.confirmed,
-          updatedAt: DateTime.now(),
-        );
-      }
-
-      _isLoading = false;
-      notifyListeners();
-    } catch (e) {
-      _error = e.toString();
-      _isLoading = false;
-      notifyListeners();
-      rethrow;
-    }
-  }
 }
 
 

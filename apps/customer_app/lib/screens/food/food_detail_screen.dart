@@ -5,6 +5,8 @@ import 'package:shared_utils/shared_utils.dart';
 import 'package:shared_models/shared_models.dart';
 import '../../providers/order_provider.dart';
 import '../../providers/restaurant_provider.dart';
+import '../../providers/favorites_provider.dart';
+import '../../providers/auth_provider.dart';
 
 class FoodDetailScreen extends StatefulWidget {
   final String menuItemId;
@@ -26,6 +28,7 @@ class _FoodDetailScreenState extends State<FoodDetailScreen> {
   bool _isLoading = true;
   String? _error;
   int _quantity = 1;
+  bool _isFavorite = false;
 
   @override
   void initState() {
@@ -50,6 +53,10 @@ class _FoodDetailScreenState extends State<FoodDetailScreen> {
         (item) => item.id == widget.menuItemId,
         orElse: () => throw Exception('Menu item not found'),
       );
+
+      // Check if item is in favorites
+      final favoritesProvider = context.read<FavoritesProvider>();
+      _isFavorite = await favoritesProvider.isFavorite(_menuItem!.id);
 
       setState(() {
         _isLoading = false;
@@ -88,6 +95,30 @@ class _FoodDetailScreenState extends State<FoodDetailScreen> {
     }
   }
 
+  void _toggleFavorite() async {
+    if (_menuItem != null) {
+      final favoritesProvider = context.read<FavoritesProvider>();
+      final authProvider = context.read<AuthProvider>();
+      
+      if (_isFavorite) {
+        await favoritesProvider.removeFromFavorites(authProvider.user!.id, _menuItem!.id);
+      } else {
+        await favoritesProvider.addToFavorites(authProvider.user!.id, _menuItem!);
+      }
+      
+      setState(() {
+        _isFavorite = !_isFavorite;
+      });
+      
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(_isFavorite ? 'Added to favorites' : 'Removed from favorites'),
+          backgroundColor: _isFavorite ? Colors.green : Colors.orange,
+        ),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     if (_isLoading) {
@@ -120,6 +151,11 @@ class _FoodDetailScreenState extends State<FoodDetailScreen> {
       appBar: AppBar(
         title: Text(_menuItem!.name),
         actions: [
+          IconButton(
+            icon: Icon(_isFavorite ? Icons.favorite : Icons.favorite_border),
+            color: _isFavorite ? Colors.red : null,
+            onPressed: _toggleFavorite,
+          ),
           IconButton(
             icon: const Icon(Icons.shopping_cart),
             onPressed: () {

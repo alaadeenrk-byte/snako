@@ -1,16 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:shared_services/shared_services.dart';
-import 'package:shared_models/shared_models.dart';
+import '../services/background_tracking_service.dart';
+import 'package:shared_models/shared_models.dart' as models;
 
 class DriverProvider extends ChangeNotifier {
   final FirestoreService _firestoreService = FirestoreService();
 
-  Driver? _driver;
+  models.Driver? _driver;
   bool _isLoading = false;
   String? _error;
 
-  Driver? get driver => _driver;
+  models.Driver? get driver => _driver;
   bool get isLoading => _isLoading;
   String? get error => _error;
 
@@ -25,8 +26,8 @@ class DriverProvider extends ChangeNotifier {
         _driver = driver;
         
         // Set driver as available when they sign in
-        if (driver.status == DriverStatus.offline) {
-          await updateDriverStatus(DriverStatus.available);
+        if (driver.status == models.DriverStatus.offline) {
+          await updateDriverStatus(models.DriverStatus.available);
         }
         
         // Update driver location to current location
@@ -42,7 +43,7 @@ class DriverProvider extends ChangeNotifier {
     }
   }
 
-  Future<void> updateDriver(Driver driver) async {
+  Future<void> updateDriver(models.Driver driver) async {
     try {
       _isLoading = true;
       _error = null;
@@ -59,7 +60,7 @@ class DriverProvider extends ChangeNotifier {
     }
   }
 
-  Future<void> updateDriverStatus(DriverStatus status) async {
+  Future<void> updateDriverStatus(models.DriverStatus status) async {
     if (_driver != null) {
       final updatedDriver = _driver!.copyWith(
         status: status,
@@ -92,9 +93,21 @@ class DriverProvider extends ChangeNotifier {
   /// Start location tracking
   Future<void> startLocationTracking(String driverId) async {
     try {
+      // Initialize background service only when needed (lazy initialization)
+      // This prevents system crashes on app startup
+      try {
+        await BackgroundTrackingService.initialize();
+      } catch (e) {
+        print('Background service initialization warning: $e');
+        // Continue without background service if initialization fails
+      }
+      
       await LocationTrackingService.startTracking(driverId);
+      await BackgroundTrackingService.start(driverId);
     } catch (e) {
+      print('Error starting location tracking: $e');
       _setError('Failed to start location tracking: $e');
+      // Don't throw - allow app to continue without background tracking
     }
   }
 
@@ -102,9 +115,64 @@ class DriverProvider extends ChangeNotifier {
   Future<void> stopLocationTracking() async {
     try {
       await LocationTrackingService.stopTracking();
+      await BackgroundTrackingService.stop();
     } catch (e) {
       _setError('Failed to stop location tracking: $e');
     }
+  }
+
+  /// Get today's earnings
+  double getTodayEarnings(List<models.Order> completedOrders) {
+    final today = DateTime.now();
+    final todayOrders = completedOrders.where((order) {
+      return order.actualDeliveryTime != null &&
+          order.actualDeliveryTime!.year == today.year &&
+          order.actualDeliveryTime!.month == today.month &&
+          order.actualDeliveryTime!.day == today.day;
+    }).toList();
+    
+    const double deliveryFee = 500.0; // 500 Ft per delivery
+    return todayOrders.length * deliveryFee;
+  }
+
+  /// Get today's completed orders count
+  int getTodayCompletedOrders(List<models.Order> completedOrders) {
+    final today = DateTime.now();
+    return completedOrders.where((order) {
+      return order.actualDeliveryTime != null &&
+          order.actualDeliveryTime!.year == today.year &&
+          order.actualDeliveryTime!.month == today.month &&
+          order.actualDeliveryTime!.day == today.day;
+    }).length;
+  }
+
+  /// Get this month's earnings (resets each month)
+  double getThisMonthEarnings(List<models.Order> completedOrders) {
+    final now = DateTime.now();
+    final thisMonthOrders = completedOrders.where((order) {
+      return order.actualDeliveryTime != null &&
+          order.actualDeliveryTime!.year == now.year &&
+          order.actualDeliveryTime!.month == now.month;
+    }).toList();
+    
+    const double deliveryFee = 500.0; // 500 Ft per delivery
+    return thisMonthOrders.length * deliveryFee;
+  }
+
+  /// Get this month's completed orders count
+  int getThisMonthCompletedOrders(List<models.Order> completedOrders) {
+    final now = DateTime.now();
+    return completedOrders.where((order) {
+      return order.actualDeliveryTime != null &&
+          order.actualDeliveryTime!.year == now.year &&
+          order.actualDeliveryTime!.month == now.month;
+    }).length;
+  }
+
+  /// Get total earnings (all time)
+  double getTotalEarnings(List<models.Order> completedOrders) {
+    const double deliveryFee = 500.0; // 500 Ft per delivery
+    return completedOrders.length * deliveryFee;
   }
 }
 

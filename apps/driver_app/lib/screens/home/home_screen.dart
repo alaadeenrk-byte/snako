@@ -61,7 +61,14 @@ class _HomeScreenState extends State<HomeScreen> {
     await driverProvider.startLocationTracking(authProvider.user!.id);
     
     // Load driver's orders
+    print('HomeScreen: Loading orders for driver ${authProvider.user!.id}');
     orderProvider.loadMyOrders(authProvider.user!.id);
+    
+    // Also try loading after a delay to see if it's a timing issue
+    Future.delayed(Duration(seconds: 2), () {
+      print('HomeScreen: Retrying order load after delay');
+      orderProvider.loadMyOrders(authProvider.user!.id);
+    });
   }
 
   @override
@@ -250,8 +257,8 @@ class _HomeTabState extends State<HomeTab> {
                   children: [
                     Expanded(
                       child: _StatCard(
-                        title: 'Completed',
-                        value: '${orderProvider.completedOrders.length}',
+                        title: 'Today\'s Completed',
+                        value: '${driverProvider.getTodayCompletedOrders(orderProvider.completedOrders)}',
                         icon: Icons.check_circle,
                         color: Colors.green,
                       ),
@@ -259,8 +266,8 @@ class _HomeTabState extends State<HomeTab> {
                     const SizedBox(width: 16),
                     Expanded(
                       child: _StatCard(
-                        title: 'Total Earnings',
-                        value: '${_calculateTotalEarnings(orderProvider.completedOrders)} Ft',
+                        title: 'Today\'s Earnings',
+                        value: '${driverProvider.getTodayEarnings(orderProvider.completedOrders).toInt()} Ft',
                         icon: Icons.attach_money,
                         color: Colors.purple,
                       ),

@@ -15,10 +15,12 @@ import 'screens/auth/register_screen.dart';
 import 'screens/home/home_screen.dart';
 import 'screens/menu/menu_screen.dart';
 import 'screens/menu/add_menu_item_screen.dart';
-import 'screens/orders/orders_screen.dart';
+import 'screens/orders/simplified_order_management.dart';
 import 'screens/orders/order_detail_screen.dart';
 import 'screens/profile/profile_screen.dart';
 import 'screens/profile/edit_profile_screen.dart';
+import 'screens/profile/analytics_screen.dart';
+import 'screens/profile/help_support_screen.dart';
 import 'screens/setup/restaurant_setup_screen.dart';
 
 void main() async {
@@ -86,10 +88,12 @@ class RestaurantApp extends StatelessWidget {
           '/home': (context) => const HomeScreen(),
           '/menu': (context) => const MenuScreen(),
           '/add-menu-item': (context) => const AddMenuItemScreen(),
-          '/orders': (context) => const OrdersScreen(),
+          '/orders': (context) => const SimplifiedOrderManagement(),
           '/order-detail': (context) => const OrderDetailScreen(),
           '/profile': (context) => const ProfileScreen(),
           '/edit-profile': (context) => const EditProfileScreen(),
+          '/analytics': (context) => const AnalyticsScreen(),
+          '/help': (context) => const HelpSupportScreen(),
           '/restaurant-setup': (context) => const RestaurantSetupScreen(),
         },
       ),

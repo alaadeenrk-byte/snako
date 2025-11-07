@@ -111,6 +111,82 @@ class AuthProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<void> sendPasswordResetEmail(String email) async {
+    _setLoading(true);
+    _clearError();
+
+    try {
+      await _authService.sendPasswordResetEmail(
+        email: email,
+        userType: UserType.restaurant,
+      );
+    } catch (e) {
+      String errorMessage = e.toString();
+      if (errorMessage.contains('Firebase configuration error')) {
+        _setError('Authentication service is not properly configured. Please contact support.');
+      } else if (errorMessage.contains('API key not valid')) {
+        _setError('Authentication service is not properly configured. Please contact support.');
+      } else {
+        _setError(errorMessage);
+      }
+    } finally {
+      _setLoading(false);
+    }
+  }
+
+  Future<bool> verifyPasswordResetCode(String code, String email) async {
+    try {
+      return await _authService.verifyPasswordResetCode(
+        code: code,
+        email: email,
+        userType: UserType.restaurant,
+      );
+    } catch (e) {
+      _setError(e.toString());
+      return false;
+    }
+  }
+
+  Future<void> confirmPasswordReset(String code, String newPassword, String email) async {
+    _setLoading(true);
+    _clearError();
+
+    try {
+      await _authService.confirmPasswordReset(
+        code: code,
+        newPassword: newPassword,
+        email: email,
+        userType: UserType.restaurant,
+      );
+    } catch (e) {
+      String errorMessage = e.toString();
+      if (errorMessage.contains('Firebase configuration error')) {
+        _setError('Authentication service is not properly configured. Please contact support.');
+      } else if (errorMessage.contains('API key not valid')) {
+        _setError('Authentication service is not properly configured. Please contact support.');
+      } else {
+        _setError(errorMessage);
+      }
+    } finally {
+      _setLoading(false);
+    }
+  }
+
+  void _setLoading(bool loading) {
+    _isLoading = loading;
+    notifyListeners();
+  }
+
+  void _setError(String error) {
+    _error = error;
+    notifyListeners();
+  }
+
+  void _clearError() {
+    _error = null;
+    notifyListeners();
+  }
+
   void clearError() {
     _error = null;
     notifyListeners();

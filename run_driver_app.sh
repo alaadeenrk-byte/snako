@@ -1,45 +1,30 @@
 #!/bin/bash
+# Script to run driver app without freezing the computer
 
-# Driver App Runner
-# Usage: ./run_driver_app.sh [mode]
-# mode: debug, release (default: debug)
+cd "$(dirname "$0")/apps/driver_app"
 
-MODE=${1:-"debug"}
+echo "🚀 Starting driver app..."
+echo "This will run in the background. Check your device for the app."
+echo ""
 
-echo "Starting driver app in $MODE mode..."
+# Run flutter run in background with output redirected
+nohup flutter run > /tmp/driver_app.log 2>&1 &
+FLUTTER_PID=$!
 
-# Check memory before starting
-MEMORY_USAGE=$(free | grep Mem | awk '{printf "%.1f", $3/$2 * 100.0}')
-if (( $(echo "$MEMORY_USAGE > 80" | bc -l) )); then
-    echo "High memory usage detected: ${MEMORY_USAGE}%"
-    echo "Running memory cleanup..."
-    pkill -f flutter 2>/dev/null || true
-    pkill -f dart 2>/dev/null || true
-    pkill -f java 2>/dev/null || true
-    pkill -f gradle 2>/dev/null || true
-    sleep 3
-fi
+echo "Flutter process started with PID: $FLUTTER_PID"
+echo "Logs are being written to: /tmp/driver_app.log"
+echo ""
+echo "To view logs: tail -f /tmp/driver_app.log"
+echo "To stop the app: kill $FLUTTER_PID"
+echo ""
+echo "Waiting for initial build to complete..."
 
-# Kill any existing Flutter processes
-echo "Stopping existing Flutter processes..."
-pkill -f flutter 2>/dev/null || true
-pkill -f dart 2>/dev/null || true
+# Wait a bit and show some output
+sleep 5
 
-# Navigate to app directory
-cd "apps/driver_app"
-
-echo "Getting dependencies..."
-flutter pub get
-
-echo "Building app..."
-if [ "$MODE" = "release" ]; then
-    echo "Building in release mode..."
-    flutter build apk --release
-    echo "Release build complete!"
-    echo "APK location: build/app/outputs/flutter-apk/app-release.apk"
+if ps -p $FLUTTER_PID > /dev/null; then
+    echo "✅ App is building in the background..."
+    echo "Check your Android device - the app should install shortly."
 else
-    echo "Building in debug mode..."
-    flutter run --debug
+    echo "❌ Build failed. Check logs: cat /tmp/driver_app.log"
 fi
-
-echo "App execution complete!"

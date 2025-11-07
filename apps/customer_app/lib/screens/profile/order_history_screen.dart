@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:cloud_firestore/cloud_firestore.dart' hide Order;
 import 'package:shared_widgets/shared_widgets.dart';
 import 'package:shared_utils/shared_utils.dart';
 import 'package:shared_models/shared_models.dart';
@@ -50,7 +51,10 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
             );
           }
 
-          final orders = orderProvider.customerOrders;
+          // Filter out deleted orders (orders with [DELETED BY CUSTOMER] in special instructions)
+          final orders = orderProvider.customerOrders.where((order) {
+            return !(order.specialInstructions?.contains('[DELETED BY CUSTOMER]') ?? false);
+          }).toList();
 
           if (orders.isEmpty) {
             return const EmptyStateWidget(
@@ -114,6 +118,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
             const SizedBox(height: 8),
 
             // Order Details
+            // Brief item summary (fetch name if missing)
             Text(
               '${order.items.length} items',
               style: TextStyle(
@@ -121,6 +126,27 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
                 fontSize: 14,
               ),
             ),
+            const SizedBox(height: 4),
+            ...order.items.take(3).map((item) => Padding(
+              padding: const EdgeInsets.only(bottom: 2),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Expanded(
+                    child: _ItemName(quantity: item.quantity, fallbackName: item.name, menuItemId: item.menuItemId),
+                  ),
+                  Text(
+                    Formatters.formatHungarianForint(item.totalPrice),
+                    style: TextStyle(color: Colors.grey[700]),
+                  ),
+                ],
+              ),
+            )),
+            if (order.items.length > 3)
+              Text(
+                '+ ${order.items.length - 3} more',
+                style: TextStyle(color: Colors.grey[600], fontSize: 12),
+              ),
             const SizedBox(height: 4),
             Text(
               'Total: ${Formatters.formatHungarianForint(order.totalAmount)}',
@@ -142,7 +168,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
             ),
             const SizedBox(height: 12),
 
-            // Action Button
+            // Action Buttons
             Row(
               children: [
                 Expanded(
@@ -155,7 +181,26 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
                   ),
                 ),
                 const SizedBox(width: 8),
-                if (order.status == OrderStatus.delivered)
+                if (order.driverId != null) ...[
+                  Expanded(
+                    child: ElevatedButton.icon(
+                      onPressed: () {
+                        Navigator.of(context).pushNamed(
+                          '/live-tracking',
+                          arguments: order.id,
+                        );
+                      },
+                      icon: const Icon(Icons.navigation, size: 16),
+                      label: const Text('Track Live'),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Colors.green,
+                        foregroundColor: Colors.white,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                ],
+                if (order.status == OrderStatus.delivered) ...[
                   Expanded(
                     child: ElevatedButton.icon(
                       onPressed: () {
@@ -164,6 +209,17 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
                       icon: const Icon(Icons.replay, size: 16),
                       label: const Text('Reorder'),
                     ),
+                  ),
+                  const SizedBox(width: 8),
+                ],
+                // Delete button for completed orders
+                if (order.status == OrderStatus.delivered || order.status == OrderStatus.cancelled)
+                  IconButton(
+                    onPressed: () {
+                      _showDeleteConfirmation(order);
+                    },
+                    icon: const Icon(Icons.delete_outline, color: Colors.red),
+                    tooltip: 'Delete Order',
                   ),
               ],
             ),
@@ -185,7 +241,20 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
             children: [
               Text('Status: ${Formatters.formatOrderStatus(order.status.name)}'),
               const SizedBox(height: 8),
-              Text('Items: ${order.items.length}'),
+              const Text('Items:'),
+              const SizedBox(height: 4),
+              ...order.items.map((item) => Padding(
+                padding: const EdgeInsets.only(bottom: 4),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Expanded(
+                      child: _ItemName(quantity: item.quantity, fallbackName: item.name, menuItemId: item.menuItemId),
+                    ),
+                    Text(Formatters.formatHungarianForint(item.totalPrice)),
+                  ],
+                ),
+              )),
               const SizedBox(height: 8),
               Text('Subtotal: ${Formatters.formatHungarianForint(order.subtotal)}'),
               Text('Delivery Fee: ${Formatters.formatHungarianForint(order.deliveryFee)}'),
@@ -232,6 +301,104 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
     Navigator.of(context).pushNamed('/cart');
   }
 
+  void _showDeleteConfirmation(Order order) {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Delete Order'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text('Are you sure you want to delete this order?'),
+            const SizedBox(height: 8),
+            Text(
+              'Order #${order.id.substring(0, 8)}',
+              style: const TextStyle(fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: Colors.blue.withOpacity(0.1),
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: Colors.blue.withOpacity(0.3)),
+              ),
+              child: const Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Icon(Icons.info_outline, color: Colors.blue, size: 16),
+                      SizedBox(width: 8),
+                      Text(
+                        'Important:',
+                        style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                          color: Colors.blue,
+                        ),
+                      ),
+                    ],
+                  ),
+                  SizedBox(height: 4),
+                  Text(
+                    '• This order will be removed from your order history\n'
+                    '• Analytics and business data will be preserved\n'
+                    '• This action cannot be undone',
+                    style: TextStyle(fontSize: 12, color: Colors.blue),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              Navigator.of(context).pop();
+              _deleteOrder(order);
+            },
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.red,
+              foregroundColor: Colors.white,
+            ),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _deleteOrder(Order order) async {
+    final orderProvider = context.read<OrderProvider>();
+    
+    try {
+      await orderProvider.deleteOrder(order.id);
+      
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Order #${order.id.substring(0, 8)} deleted successfully'),
+            backgroundColor: Colors.green,
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Failed to delete order: $e'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    }
+  }
+
   Color _getStatusColor(OrderStatus status) {
     switch (status) {
       case OrderStatus.pending:
@@ -250,5 +417,63 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
       case OrderStatus.cancelled:
         return Colors.red;
     }
+  }
+}
+
+class _ItemName extends StatefulWidget {
+  final int quantity;
+  final String fallbackName;
+  final String menuItemId;
+
+  const _ItemName({
+    required this.quantity,
+    required this.fallbackName,
+    required this.menuItemId,
+  });
+
+  @override
+  State<_ItemName> createState() => _ItemNameState();
+}
+
+class _ItemNameState extends State<_ItemName> {
+  String? _name;
+  bool _loading = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _ensureName();
+  }
+
+  Future<void> _ensureName() async {
+    if (widget.fallbackName.trim().isNotEmpty) {
+      setState(() => _name = widget.fallbackName);
+      return;
+    }
+    if (_loading) return;
+    setState(() => _loading = true);
+    try {
+      final snap = await FirebaseFirestore.instance.collection('menuItems').doc(widget.menuItemId).get();
+      if (snap.exists) {
+        final data = snap.data() as Map<String, dynamic>;
+        setState(() => _name = (data['name'] as String?)?.trim().isNotEmpty == true ? data['name'] as String : widget.fallbackName);
+      } else {
+        setState(() => _name = widget.fallbackName);
+      }
+    } catch (_) {
+      setState(() => _name = widget.fallbackName);
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final display = _name ?? widget.fallbackName;
+    return Text(
+      '$display x${widget.quantity}',
+      overflow: TextOverflow.ellipsis,
+      style: TextStyle(color: Colors.grey[700]),
+    );
   }
 }

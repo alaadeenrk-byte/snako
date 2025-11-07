@@ -353,7 +353,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
         
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('✅ Order confirmed! Payment will be collected on delivery.'),
+            content: Text(' Order confirmed! Payment will be collected on delivery.'),
             backgroundColor: Colors.green,
             duration: Duration(seconds: 3),
           ),
@@ -363,21 +363,29 @@ class _PaymentScreenState extends State<PaymentScreen> {
         return;
       }
 
-      // Process card payment
+      // Process card payment with real Stripe integration
       final cardNumber = _cardNumberController.text.replaceAll(' ', '');
       final expiryDate = _expiryDateController.text;
       final cvv = _cvvController.text;
       final cardholderName = _cardholderNameController.text;
+      final billingAddress = _billingAddressController.text;
 
-      // Create payment method ID (in real app, this would be done by Stripe)
-      final paymentMethodId = 'pm_${DateTime.now().millisecondsSinceEpoch}';
+      // Parse expiry date
+      final expiryParts = expiryDate.split('/');
+      final expiryMonth = expiryParts[0];
+      final expiryYear = '20${expiryParts[1]}';
 
-      // Process payment with real payment service
-      final result = await PaymentService.processPayment(
+      // Process payment with basic payment service
+      final result = await BasicPaymentService.processPayment(
         amount: widget.totalAmount,
         currency: 'HUF',
-        paymentMethodId: paymentMethodId,
+        cardNumber: cardNumber,
+        expiryMonth: expiryMonth,
+        expiryYear: expiryYear,
+        cvv: cvv,
+        cardholderName: cardholderName,
         customerEmail: 'customer@example.com', // In real app, get from user profile
+        billingAddress: billingAddress,
         description: 'Food delivery order ${widget.orderId}',
       );
 
@@ -385,7 +393,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
         // Show success message
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('✅ Payment successful! Transaction ID: ${result.transactionId}'),
+            content: Text(' Payment successful! Transaction ID: ${result.transactionId}'),
             backgroundColor: Colors.green,
             duration: const Duration(seconds: 3),
           ),
@@ -400,7 +408,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
       // Show error message
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('❌ Payment failed: ${e.toString()}'),
+          content: Text(' Payment failed: ${e.toString()}'),
           backgroundColor: Colors.red,
           duration: const Duration(seconds: 4),
         ),

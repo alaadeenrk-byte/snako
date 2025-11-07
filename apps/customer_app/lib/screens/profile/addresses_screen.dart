@@ -3,6 +3,8 @@ import 'package:provider/provider.dart';
 import 'package:shared_widgets/shared_widgets.dart';
 import 'package:shared_utils/shared_utils.dart';
 import 'package:shared_models/shared_models.dart';
+import 'package:shared_services/shared_services.dart';
+import 'package:geolocator/geolocator.dart';
 import '../../providers/addresses_provider.dart';
 import '../../providers/auth_provider.dart';
 
@@ -63,7 +65,7 @@ class _AddressesScreenState extends State<AddressesScreen> {
           if (addresses.isEmpty) {
             return const EmptyStateWidget(
               title: 'No addresses saved',
-              message: 'Add your first address to get started',
+              message: 'Add your first address to get started with food delivery',
               icon: Icons.location_on,
             );
           }
@@ -210,18 +212,21 @@ class _AddressesScreenState extends State<AddressesScreen> {
             child: const Text('Cancel'),
           ),
           TextButton(
-            onPressed: () {
+            onPressed: () async {
               if (titleController.text.isNotEmpty && addressController.text.isNotEmpty) {
                 final addressesProvider = context.read<AddressesProvider>();
                 final authProvider = context.read<AuthProvider>();
                 
                 if (authProvider.user != null) {
+                  // Get coordinates for the address
+                  final coordinates = await _getCoordinatesForAddress(addressController.text);
+                  
                   final address = Address(
                     id: DateTime.now().millisecondsSinceEpoch.toString(),
                     title: titleController.text,
                     address: addressController.text,
-                    latitude: 0.0, // In a real app, you would get coordinates
-                    longitude: 0.0,
+                    latitude: coordinates?.latitude ?? 0.0, // Use 0.0 if geocoding fails
+                    longitude: coordinates?.longitude ?? 0.0,
                     isDefault: addressesProvider.addresses.isEmpty,
                     createdAt: DateTime.now(),
                     updatedAt: DateTime.now(),
@@ -357,4 +362,16 @@ class _AddressesScreenState extends State<AddressesScreen> {
       ),
     );
   }
+
+  // Get coordinates for an address using geocoding
+  Future<Position?> _getCoordinatesForAddress(String address) async {
+    try {
+      final position = await NavigationService.getCoordinatesFromAddress(address);
+      return position;
+    } catch (e) {
+      print('Error getting coordinates for address: $e');
+      return null;
+    }
+  }
+
 }

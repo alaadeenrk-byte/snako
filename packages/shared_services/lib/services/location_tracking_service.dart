@@ -69,8 +69,8 @@ class LocationTrackingService {
     _updateTimer = null;
   }
 
-  /// Update driver location in Firestore
-  static Future<void> _updateDriverLocation(String driverId, Position position) async {
+  /// Update driver location in Firestore (public method for manual updates)
+  static Future<void> updateDriverLocation(String driverId, Position position) async {
     try {
       await _firestore.collection('driver_locations').doc(driverId).set({
         'driverId': driverId,
@@ -84,6 +84,11 @@ class LocationTrackingService {
     } catch (e) {
       print('Error updating driver location: $e');
     }
+  }
+
+  /// Update driver location in Firestore (private method for internal use)
+  static Future<void> _updateDriverLocation(String driverId, Position position) async {
+    await updateDriverLocation(driverId, position);
   }
 
   /// Get driver's current location

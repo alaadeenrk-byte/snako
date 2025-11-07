@@ -223,10 +223,28 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
                         ),
                       ),
                       const SizedBox(width: 16),
+                      if (_order!.driverId != null) ...[
+                        Expanded(
+                          child: ElevatedButton.icon(
+                            onPressed: () {
+                              Navigator.of(context).pushNamed(
+                                '/live-tracking',
+                                arguments: _order!.id,
+                              );
+                            },
+                            icon: const Icon(Icons.navigation),
+                            label: const Text('Track Live'),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: Colors.green,
+                              foregroundColor: Colors.white,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 16),
+                      ],
                       Expanded(
                         child: ElevatedButton.icon(
                           onPressed: () {
-                            // Contact support
                             ScaffoldMessenger.of(context).showSnackBar(
                               const SnackBar(
                                 content: Text('Contacting support...'),

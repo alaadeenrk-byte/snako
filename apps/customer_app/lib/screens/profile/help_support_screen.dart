@@ -49,20 +49,14 @@ class HelpSupportScreen extends StatelessWidget {
             _buildContactCard(
               icon: Icons.phone,
               title: 'Call Us',
-              subtitle: '+36301241895',
-              onTap: () => _makePhoneCall(context, '+36301241895'),
+              subtitle: '+36204267723',
+              onTap: () => _makePhoneCall(context, '+36204267723'),
             ),
             _buildContactCard(
               icon: Icons.email,
               title: 'Email Us',
-              subtitle: 'iliyasuaminu50@gmail.com',
-              onTap: () => _sendEmail(context, 'iliyasuaminu50@gmail.com'),
-            ),
-            _buildContactCard(
-              icon: Icons.chat,
-              title: 'Live Chat',
-              subtitle: 'Available 24/7',
-              onTap: () => _startLiveChat(context),
+              subtitle: 'xioleb@tr.pte.hu',
+              onTap: () => _sendEmail(context, 'xioleb@tr.pte.hu'),
             ),
             
             const SizedBox(height: 24),
@@ -228,21 +222,6 @@ class HelpSupportScreen extends StatelessWidget {
     }
   }
 
-  void _startLiveChat(BuildContext context) {
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Live Chat'),
-        content: const Text('Live chat feature coming soon! For now, please use email or phone support.'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text('OK'),
-          ),
-        ],
-      ),
-    );
-  }
 
   void _reportBug(BuildContext context) {
     _showReportDialog(context, 'Bug Report', 'Describe the bug you encountered:');
@@ -392,7 +371,7 @@ class HelpSupportScreen extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'This will be sent to: iliyasuaminu50@gmail.com',
+              'This will be sent to: xioleb@tr.pte.hu',
               style: TextStyle(
                 color: Colors.grey[600],
                 fontSize: 12,
@@ -429,7 +408,7 @@ class HelpSupportScreen extends StatelessWidget {
   void _sendBugReportOrFeedback(BuildContext context, String type, String content) async {
     final Uri emailUri = Uri(
       scheme: 'mailto',
-      path: 'iliyasuaminu50@gmail.com',
+      path: 'xioleb@tr.pte.hu',
       query: 'subject=$type - Food Delivery App&body=$content',
     );
     
@@ -452,11 +431,97 @@ class HelpSupportScreen extends StatelessWidget {
   }
 
   void _showTerms(BuildContext context) {
-    _showInfoDialog(context, 'Terms of Service', 'Our terms of service will be displayed here.');
+    const termsContent = '''
+TERMS OF SERVICE
+
+Last Updated: January 2025
+
+1. ACCEPTANCE OF TERMS
+By using our food delivery service, you agree to be bound by these Terms of Service.
+
+2. SERVICE DESCRIPTION
+We provide a platform connecting customers with local restaurants for food delivery services.
+
+3. USER ACCOUNTS
+- You must provide accurate information when creating an account
+- You are responsible for maintaining the security of your account
+- You must be at least 18 years old to use our service
+
+4. ORDERS AND PAYMENTS
+- All orders are subject to restaurant availability
+- Payment is required at the time of order placement
+- Prices may vary and are subject to change
+- Delivery fees and taxes apply as shown
+
+5. CANCELLATION POLICY
+- Orders can be cancelled before restaurant confirmation
+- Refunds are processed according to our refund policy
+- Restaurant-prepared orders cannot be cancelled
+
+6. DELIVERY
+- Delivery times are estimates only
+- We are not responsible for delays due to weather or traffic
+- Contact information must be accurate for delivery
+
+7. LIMITATION OF LIABILITY
+Our service is provided "as is" without warranties of any kind.
+
+8. CONTACT INFORMATION
+For questions about these terms, contact us at:
+Email: xioleb@tr.pte.hu
+Phone: +36204267723
+''';
+    _showInfoDialog(context, 'Terms of Service', termsContent);
   }
 
   void _showPrivacyPolicy(BuildContext context) {
-    _showInfoDialog(context, 'Privacy Policy', 'Our privacy policy will be displayed here.');
+    const privacyContent = '''
+PRIVACY POLICY
+
+Last Updated: January 2025
+
+1. INFORMATION WE COLLECT
+- Personal information (name, email, phone, address)
+- Payment information (processed securely)
+- Location data for delivery services
+- Usage data and preferences
+
+2. HOW WE USE YOUR INFORMATION
+- Process and fulfill your orders
+- Provide customer support
+- Improve our services
+- Send important updates about your orders
+
+3. INFORMATION SHARING
+- We share necessary information with restaurants for order fulfillment
+- We share delivery information with drivers
+- We do not sell your personal information to third parties
+
+4. DATA SECURITY
+- We use industry-standard security measures
+- Payment information is encrypted and secure
+- Regular security audits and updates
+
+5. YOUR RIGHTS
+- Access your personal information
+- Update or correct your information
+- Delete your account and data
+- Opt-out of marketing communications
+
+6. COOKIES AND TRACKING
+- We use cookies to improve your experience
+- You can disable cookies in your browser settings
+
+7. DATA RETENTION
+- We retain your information as long as your account is active
+- Some information may be retained for legal compliance
+
+8. CONTACT US
+For privacy concerns, contact us at:
+Email: xioleb@tr.pte.hu
+Phone: +36204267723
+''';
+    _showInfoDialog(context, 'Privacy Policy', privacyContent);
   }
 
   void _showInfoDialog(BuildContext context, String title, String content) {
