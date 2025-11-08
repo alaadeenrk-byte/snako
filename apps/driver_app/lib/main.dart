@@ -13,6 +13,7 @@ import 'providers/location_provider.dart';
 import 'screens/splash_screen.dart';
 import 'screens/auth/login_screen.dart';
 import 'screens/auth/register_screen.dart';
+import 'screens/auth/forgot_password_screen.dart';
 import 'screens/home/home_screen.dart';
 import 'screens/orders/available_orders_screen.dart';
 import 'screens/orders/my_orders_screen.dart';
@@ -91,6 +92,7 @@ class DriverApp extends StatelessWidget {
         routes: {
           '/login': (context) => const LoginScreen(),
           '/register': (context) => const RegisterScreen(),
+          '/forgot-password': (context) => const ForgotPasswordScreen(),
           '/home': (context) => const HomeScreen(),
           '/available-orders': (context) => const AvailableOrdersScreen(),
           '/my-orders': (context) => const MyOrdersScreen(),

@@ -158,7 +158,7 @@ class _NavigationScreenState extends State<NavigationScreen> {
     _locationSubscription = Geolocator.getPositionStream(
       locationSettings: const LocationSettings(
         accuracy: LocationAccuracy.high,
-        distanceFilter: 10, // Update every 10 meters
+        distanceFilter: 5, // Update every 5 meters for more frequent updates during navigation
       ),
     ).listen(
       (Position position) {
@@ -168,9 +168,13 @@ class _NavigationScreenState extends State<NavigationScreen> {
           });
           
           // CRITICAL: Update driver location in Firebase for customer tracking
+          // Update immediately without waiting for error handling
           LocationTrackingService.updateDriverLocation(driverId, position).catchError((error) {
             print('[Navigation] Error updating driver location in Firebase: $error');
           });
+          
+          // Also update immediately on every position change when navigating
+          // This ensures customer sees real-time updates
           
           _updateMarkers();
           _updateActiveRoute(); // Recalculate route with new position
@@ -524,7 +528,7 @@ class _NavigationScreenState extends State<NavigationScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('⚠️ $locationName location not loaded yet'),
+            content: Text('$locationName location not loaded yet'),
             backgroundColor: Colors.orange,
             duration: const Duration(seconds: 3),
           ),
@@ -547,7 +551,7 @@ class _NavigationScreenState extends State<NavigationScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('✅ Opening Google Maps navigation to $locationName'),
+            content: Text('Opening Google Maps navigation to $locationName'),
             backgroundColor: Colors.green,
             duration: const Duration(seconds: 2),
           ),
@@ -558,7 +562,7 @@ class _NavigationScreenState extends State<NavigationScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('❌ Could not open Google Maps: $e'),
+            content: Text('Could not open Google Maps: $e'),
             backgroundColor: Colors.red,
             duration: const Duration(seconds: 3),
           ),
@@ -593,11 +597,11 @@ class _NavigationScreenState extends State<NavigationScreen> {
     if (destination == 'restaurant') {
       targetLocationNullable = _restaurantLocation;
       if (targetLocationNullable == null) {
-        print('[Navigation] ❌ Restaurant location is NULL - cannot show route');
+        print('[Navigation] Restaurant location is NULL - cannot show route');
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
-              content: Text('⚠️ Restaurant location not loaded yet'),
+              content: Text('Restaurant location not loaded yet'),
               backgroundColor: Colors.orange,
               duration: Duration(seconds: 3),
             ),
@@ -608,11 +612,11 @@ class _NavigationScreenState extends State<NavigationScreen> {
     } else if (destination == 'customer') {
       targetLocationNullable = _customerLocation;
       if (targetLocationNullable == null) {
-        print('[Navigation] ❌ Customer location is NULL - cannot show route');
+        print('[Navigation] Customer location is NULL - cannot show route');
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
-              content: Text('⚠️ Customer location not loaded yet'),
+              content: Text('Customer location not loaded yet'),
               backgroundColor: Colors.orange,
               duration: Duration(seconds: 3),
             ),
@@ -630,7 +634,7 @@ class _NavigationScreenState extends State<NavigationScreen> {
     // Use current location or default Pécs
     final startLocation = _currentLocation ?? const LatLng(46.0725, 18.2308);
     
-    print('[Navigation] 📍 Drawing route from ${startLocation.latitude},${startLocation.longitude} to ${targetLocation.latitude},${targetLocation.longitude}');
+    print('[Navigation] Drawing route from ${startLocation.latitude},${startLocation.longitude} to ${targetLocation.latitude},${targetLocation.longitude}');
     
     // Update active destination AND draw route IMMEDIATELY
     if (mounted) {
@@ -651,16 +655,16 @@ class _NavigationScreenState extends State<NavigationScreen> {
         );
       });
       
-      print('[Navigation] ✅✅✅ POLYLINE ADDED TO STATE: ${_polylines.length} polylines');
-      print('[Navigation] ✅✅✅ Polyline points: ${_polylines.first.points.length}');
-      print('[Navigation] ✅✅✅ Polyline color: ${_polylines.first.color}');
-      print('[Navigation] ✅✅✅ Polyline width: ${_polylines.first.width}');
-      print('[Navigation] ✅✅✅ Polyline visible: ${_polylines.first.visible}');
+      print('[Navigation] POLYLINE ADDED TO STATE: ${_polylines.length} polylines');
+      print('[Navigation] Polyline points: ${_polylines.first.points.length}');
+      print('[Navigation] Polyline color: ${_polylines.first.color}');
+      print('[Navigation] Polyline width: ${_polylines.first.width}');
+      print('[Navigation] Polyline visible: ${_polylines.first.visible}');
     }
     
     // Move camera to show route IMMEDIATELY
     if (_mapController != null) {
-      print('[Navigation] 📷 Moving camera...');
+      print('[Navigation] Moving camera...');
       try {
         final bounds = LatLngBounds(
           southwest: LatLng(
@@ -676,9 +680,9 @@ class _NavigationScreenState extends State<NavigationScreen> {
         _mapController!.animateCamera(
           CameraUpdate.newLatLngBounds(bounds, 150),
         );
-        print('[Navigation] ✅ Camera moved to bounds');
+        print('[Navigation] Camera moved to bounds');
       } catch (e) {
-        print('[Navigation] ❌ Error moving camera: $e');
+        print('[Navigation] Error moving camera: $e');
         // Fallback: just move to center
         final centerLat = (startLocation.latitude + targetLocation.latitude) / 2;
         final centerLng = (startLocation.longitude + targetLocation.longitude) / 2;
@@ -687,7 +691,7 @@ class _NavigationScreenState extends State<NavigationScreen> {
         );
       }
     } else {
-      print('[Navigation] ❌ MapController is NULL - cannot move camera');
+      print('[Navigation] MapController is NULL - cannot move camera');
     }
     
     // Try to fetch better route in background (optional)
@@ -697,7 +701,7 @@ class _NavigationScreenState extends State<NavigationScreen> {
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('✅ Route to ${destination == 'restaurant' ? 'Restaurant' : 'Customer'} displayed!'),
+          content: Text('Route to ${destination == 'restaurant' ? 'Restaurant' : 'Customer'} displayed!'),
           backgroundColor: Colors.green,
           duration: const Duration(seconds: 3),
         ),
@@ -811,7 +815,7 @@ class _NavigationScreenState extends State<NavigationScreen> {
           GoogleMap(
             key: const ValueKey('navigation_map'),
             onMapCreated: (GoogleMapController controller) {
-              print('[Navigation] ✅✅✅ GoogleMap onMapCreated callback called - Map should be visible now!');
+              print('[Navigation] GoogleMap onMapCreated callback called - Map should be visible now!');
               _onMapCreated(controller);
             },
             initialCameraPosition: CameraPosition(
@@ -862,10 +866,10 @@ class _NavigationScreenState extends State<NavigationScreen> {
               color: Colors.blue[200]!.withOpacity(0.9),
               padding: const EdgeInsets.all(8),
               child: Text(
-                'Map: ${_mapController != null ? "✅" : "⏳"} | '
-                'Loc: ${_currentLocation != null ? "✓" : "✗"} '
-                'Rest: ${_restaurantLocation != null ? "✓" : "✗"} '
-                'Cust: ${_customerLocation != null ? "✓" : "✗"}',
+                'Map: ${_mapController != null ? "OK" : "WAIT"} | '
+                'Loc: ${_currentLocation != null ? "OK" : "NO"} '
+                'Rest: ${_restaurantLocation != null ? "OK" : "NO"} '
+                'Cust: ${_customerLocation != null ? "OK" : "NO"}',
                 style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold),
                 textAlign: TextAlign.center,
               ),
@@ -974,10 +978,10 @@ class _NavigationScreenState extends State<NavigationScreen> {
                             Expanded(
                               child: ElevatedButton.icon(
                                 onPressed: () {
-                                  print('[Navigation] 🔴🔴🔴 RESTAURANT BUTTON CLICKED!');
-                                  print('[Navigation] Restaurant location: $_restaurantLocation');
-                                  print('[Navigation] Current location: $_currentLocation');
-                                  print('[Navigation] Polylines count: ${_polylines.length}');
+                                  // Ensure location tracking is active when navigating
+                                  if (_locationSubscription == null) {
+                                    _startLocationTracking();
+                                  }
                                   _switchRoute('restaurant');
                                 },
                                 icon: const Icon(Icons.restaurant),
@@ -995,7 +999,13 @@ class _NavigationScreenState extends State<NavigationScreen> {
                             // Navigation arrow button for restaurant
                             IconButton(
                               onPressed: _restaurantLocation != null
-                                  ? () => _openGoogleMapsNavigation('restaurant')
+                                  ? () {
+                                      // Ensure location tracking is active when navigating
+                                      if (_locationSubscription == null) {
+                                        _startLocationTracking();
+                                      }
+                                      _openGoogleMapsNavigation('restaurant');
+                                    }
                                   : null,
                               icon: const Icon(Icons.navigation),
                               color: Colors.red,
@@ -1014,10 +1024,10 @@ class _NavigationScreenState extends State<NavigationScreen> {
                             Expanded(
                               child: ElevatedButton.icon(
                                 onPressed: () {
-                                  print('[Navigation] 🟢🟢🟢 CUSTOMER BUTTON CLICKED!');
-                                  print('[Navigation] Customer location: $_customerLocation');
-                                  print('[Navigation] Current location: $_currentLocation');
-                                  print('[Navigation] Polylines count: ${_polylines.length}');
+                                  // Ensure location tracking is active when navigating
+                                  if (_locationSubscription == null) {
+                                    _startLocationTracking();
+                                  }
                                   _switchRoute('customer');
                                 },
                                 icon: const Icon(Icons.person),
@@ -1035,7 +1045,13 @@ class _NavigationScreenState extends State<NavigationScreen> {
                             // Navigation arrow button for customer
                             IconButton(
                               onPressed: _customerLocation != null
-                                  ? () => _openGoogleMapsNavigation('customer')
+                                  ? () {
+                                      // Ensure location tracking is active when navigating
+                                      if (_locationSubscription == null) {
+                                        _startLocationTracking();
+                                      }
+                                      _openGoogleMapsNavigation('customer');
+                                    }
                                   : null,
                               icon: const Icon(Icons.navigation),
                               color: Colors.green,

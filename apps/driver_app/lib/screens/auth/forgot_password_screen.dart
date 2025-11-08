@@ -94,7 +94,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
               ),
               focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(12),
-                borderSide: const BorderSide(color: Colors.orange, width: 2),
+                borderSide: const BorderSide(color: Colors.blue, width: 2),
               ),
             ),
             validator: (value) {
@@ -115,7 +115,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
               return ElevatedButton(
                 onPressed: authProvider.isLoading ? null : _sendResetEmail,
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.orange,
+                  backgroundColor: Colors.blue,
                   foregroundColor: Colors.white,
                   padding: const EdgeInsets.symmetric(vertical: 16),
                   shape: RoundedRectangleBorder(
@@ -183,7 +183,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
             child: const Text(
               'Back to Login',
               style: TextStyle(
-                color: Colors.orange,
+                color: Colors.blue,
                 fontSize: 16,
                 fontWeight: FontWeight.w500,
               ),
@@ -243,8 +243,8 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
             return OutlinedButton(
               onPressed: authProvider.isLoading ? null : _resendEmail,
               style: OutlinedButton.styleFrom(
-                foregroundColor: Colors.orange,
-                side: const BorderSide(color: Colors.orange),
+                foregroundColor: Colors.blue,
+                side: const BorderSide(color: Colors.blue),
                 padding: const EdgeInsets.symmetric(vertical: 16),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12),
@@ -254,8 +254,8 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                   ? const SizedBox(
                       height: 20,
                       width: 20,
-                      child: CircularProgressIndicator(
-                        color: Colors.orange,
+                        child: CircularProgressIndicator(
+                        color: Colors.blue,
                         strokeWidth: 2,
                       ),
                     )
@@ -277,7 +277,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
           child: const Text(
             'Back to Login',
             style: TextStyle(
-              color: Colors.orange,
+              color: Colors.blue,
               fontSize: 16,
               fontWeight: FontWeight.w500,
             ),
@@ -290,12 +290,57 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   Future<void> _sendResetEmail() async {
     if (_formKey.currentState!.validate()) {
       final authProvider = Provider.of<AuthProvider>(context, listen: false);
-      await authProvider.sendPasswordResetEmail(_emailController.text.trim());
       
-      if (authProvider.error == null) {
-        setState(() {
-          _emailSent = true;
-        });
+      // Show loading indicator
+      showDialog(
+        context: context,
+        barrierDismissible: false,
+        builder: (context) => const Center(
+          child: CircularProgressIndicator(),
+        ),
+      );
+      
+      try {
+        await authProvider.sendPasswordResetEmail(_emailController.text.trim());
+        
+        // Hide loading indicator
+        Navigator.of(context).pop();
+        
+        if (authProvider.error == null) {
+          setState(() {
+            _emailSent = true;
+          });
+          
+          // Show success message
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Password reset email sent! Check your inbox.'),
+              backgroundColor: Colors.green,
+              duration: Duration(seconds: 3),
+            ),
+          );
+        } else {
+          // Show error message
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('Error: ${authProvider.error}'),
+              backgroundColor: Colors.red,
+              duration: const Duration(seconds: 5),
+            ),
+          );
+        }
+      } catch (e) {
+        // Hide loading indicator
+        Navigator.of(context).pop();
+        
+        // Show error message
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Error: $e'),
+            backgroundColor: Colors.red,
+            duration: const Duration(seconds: 5),
+          ),
+        );
       }
     }
   }
