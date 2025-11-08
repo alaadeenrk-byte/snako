@@ -1,8 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:cloud_firestore/cloud_firestore.dart' as firestore;
+import 'package:firebase_core/firebase_core.dart';
 import 'package:shared_widgets/shared_widgets.dart';
 import 'package:shared_utils/shared_utils.dart';
+import 'package:shared_models/shared_models.dart';
+import 'package:shared_services/shared_services.dart';
+import 'package:cached_network_image/cached_network_image.dart';
 import '../../providers/order_provider.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/addresses_provider.dart';
@@ -38,45 +42,9 @@ class CartScreen extends StatelessWidget {
                   itemCount: orderProvider.cartItems.length,
                   itemBuilder: (context, index) {
                     final item = orderProvider.cartItems[index];
-                    return Card(
-                      margin: const EdgeInsets.only(bottom: 8),
-                      child: ListTile(
-                        leading: const CircleAvatar(
-                          child: Icon(Icons.fastfood),
-                        ),
-                        title: Text(item.name),
-                        subtitle: Text('Price: ${Formatters.formatHungarianForint(item.price)}'),
-                        trailing: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            IconButton(
-                              icon: const Icon(Icons.remove),
-                              onPressed: () {
-                                orderProvider.updateCartItemQuantity(
-                                  item.menuItemId,
-                                  item.quantity - 1,
-                                );
-                              },
-                            ),
-                            Text('${item.quantity}'),
-                            IconButton(
-                              icon: const Icon(Icons.add),
-                              onPressed: () {
-                                orderProvider.updateCartItemQuantity(
-                                  item.menuItemId,
-                                  item.quantity + 1,
-                                );
-                              },
-                            ),
-                            IconButton(
-                              icon: const Icon(Icons.delete),
-                              onPressed: () {
-                                orderProvider.removeFromCart(item.menuItemId);
-                              },
-                            ),
-                          ],
-                        ),
-                      ),
+                    return _CartItemCard(
+                      item: item,
+                      orderProvider: orderProvider,
                     );
                   },
                 ),
@@ -164,10 +132,17 @@ class CartScreen extends StatelessWidget {
     BuildContext context,
     OrderProvider orderProvider,
     AuthProvider authProvider,
-  ) {
+  ) async {
     final totalAmount = orderProvider.cartTotal + 
         AppConstants.defaultDeliveryFee + 
         (orderProvider.cartTotal * AppConstants.defaultTaxRate);
+
+    // Load addresses if needed
+    final addressesProvider = context.read<AddressesProvider>();
+    if (addressesProvider.addresses.isEmpty) {
+      await addressesProvider.loadAddresses(authProvider.user!.id);
+    }
+    final defaultAddress = addressesProvider.defaultAddress;
 
     showDialog(
       context: context,
@@ -190,9 +165,9 @@ class CartScreen extends StatelessWidget {
               isTotal: true,
             ),
             const SizedBox(height: 12),
-            const Text(
-              'Delivery Address: Test Address',
-              style: TextStyle(fontSize: 12, color: Colors.grey),
+            Text(
+              'Delivery Address: ${defaultAddress?.address ?? 'No address set'}',
+              style: const TextStyle(fontSize: 12, color: Colors.grey),
             ),
           ],
         ),
@@ -206,23 +181,15 @@ class CartScreen extends StatelessWidget {
             onPressed: () async {
               Navigator.of(context).pop();
               
-              // Show loading indicator
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text('🔄 Creating your order...'),
-                  backgroundColor: Colors.blue,
-                  duration: Duration(seconds: 2),
-                ),
-              );
-              
               try {
-                // Create order first
-                print('Creating order with ${orderProvider.cartItems.length} items');
-                print('Customer ID: ${authProvider.user!.id}');
-                print('Restaurant ID: ${orderProvider.cartItems.first.restaurantId}');
-                
                 // Get customer's default address
                 final addressesProvider = context.read<AddressesProvider>();
+                
+                // Ensure addresses are loaded
+                if (addressesProvider.addresses.isEmpty) {
+                  await addressesProvider.loadAddresses(authProvider.user!.id);
+                }
+                
                 final defaultAddress = addressesProvider.defaultAddress;
                 
                 if (defaultAddress == null) {
@@ -235,65 +202,71 @@ class CartScreen extends StatelessWidget {
                   return;
                 }
                 
-                // Create orders for multiple restaurants
-                final orderIds = await orderProvider.createOrdersForMultipleRestaurants(
-                  customerId: authProvider.user!.id,
-                  deliveryAddress: defaultAddress.address,
-                  deliveryLocation: firestore.GeoPoint(defaultAddress.latitude, defaultAddress.longitude),
-                  specialInstructions: 'Please deliver to front door',
-                  customerName: authProvider.user!.name,
-                  customerPhone: authProvider.user!.phone,
-                  customerEmail: authProvider.user!.email,
-                );
-                
-                print('Order creation result: $orderIds');
-                
-                if (orderIds.isNotEmpty) {
-                  // Navigate to enhanced payment screen with Stripe
-                  Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (context) => EnhancedPaymentScreen(
-                        totalAmount: totalAmount,
-                        orderId: orderIds.first,
-                        onPaymentSuccess: () {
+                // Navigate to payment screen FIRST - order will be created AFTER payment succeeds
+                Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (context) => EnhancedPaymentScreen(
+                      totalAmount: totalAmount,
+                      orderId: '', // Will be created after payment
+                      deliveryAddress: defaultAddress.address,
+                      deliveryLocation: firestore.GeoPoint(defaultAddress.latitude, defaultAddress.longitude),
+                      customerName: authProvider.user!.name,
+                      customerPhone: authProvider.user!.phone,
+                      customerEmail: authProvider.user!.email,
+                      onPaymentSuccess: () async {
+                        // Create order only after payment is successful
+                        try {
+                          final orderIds = await orderProvider.createOrdersForMultipleRestaurants(
+                            customerId: authProvider.user!.id,
+                            deliveryAddress: defaultAddress.address,
+                            deliveryLocation: firestore.GeoPoint(defaultAddress.latitude, defaultAddress.longitude),
+                            specialInstructions: 'Please deliver to front door',
+                            customerName: authProvider.user!.name,
+                            customerPhone: authProvider.user!.phone,
+                            customerEmail: authProvider.user!.email,
+                          );
+                          
+                          if (orderIds.isNotEmpty) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text('Payment successful! ${orderIds.length} order(s) confirmed.'),
+                                backgroundColor: Colors.green,
+                                duration: const Duration(seconds: 4),
+                              ),
+                            );
+                            Navigator.of(context).pushNamedAndRemoveUntil('/', (route) => false);
+                          } else {
+                            throw Exception('Failed to create order');
+                          }
+                        } catch (e) {
                           ScaffoldMessenger.of(context).showSnackBar(
                             SnackBar(
-                              content: Text('Payment successful! ${orderIds.length} order(s) confirmed.'),
-                              backgroundColor: Colors.green,
+                              content: Text('Payment succeeded but order creation failed: $e'),
+                              backgroundColor: Colors.orange,
                               duration: const Duration(seconds: 4),
                             ),
                           );
-                          Navigator.of(context).pushNamedAndRemoveUntil('/', (route) => false);
-                        },
-                        onPaymentFailure: () {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text('Payment failed. Please try again.'),
-                              backgroundColor: Colors.red,
-                              duration: Duration(seconds: 4),
-                            ),
-                          );
-                        },
-                      ),
+                        }
+                      },
+                      onPaymentFailure: () {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text('Payment failed. Please try again.'),
+                            backgroundColor: Colors.red,
+                            duration: Duration(seconds: 4),
+                          ),
+                        );
+                      },
                     ),
-                  );
-                } else {
-                  print('Order creation failed: ${orderProvider.error}');
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text('Failed to create order: ${orderProvider.error ?? "Unknown error"}'),
-                      backgroundColor: Colors.red,
-                      duration: const Duration(seconds: 5),
-                    ),
-                  );
-                }
+                  ),
+                );
               } catch (e) {
-                print('Exception during order creation: $e');
+                print('Error in checkout: $e');
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(
-                    content: Text('Error: $e'),
+                    content: Text('Error: ${e.toString()}'),
                     backgroundColor: Colors.red,
-                    duration: const Duration(seconds: 5),
+                    duration: const Duration(seconds: 4),
                   ),
                 );
               }
@@ -326,6 +299,214 @@ class CartScreen extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Cart item card widget that displays items with images and descriptions
+class _CartItemCard extends StatefulWidget {
+  final OrderItem item;
+  final OrderProvider orderProvider;
+
+  const _CartItemCard({
+    required this.item,
+    required this.orderProvider,
+  });
+
+  @override
+  State<_CartItemCard> createState() => _CartItemCardState();
+}
+
+class _CartItemCardState extends State<_CartItemCard> {
+  MenuItem? _menuItem;
+  bool _isLoading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadMenuItem();
+  }
+
+  Future<void> _loadMenuItem() async {
+    try {
+      final doc = await firestore.FirebaseFirestore.instance
+          .collection('menuItems')
+          .doc(widget.item.menuItemId)
+          .get();
+      
+      if (doc.exists && mounted) {
+        setState(() {
+          _menuItem = MenuItem.fromFirestore(doc);
+          _isLoading = false;
+        });
+      } else if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
+    } catch (e) {
+      print('Error loading menu item: $e');
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final imageUrl = _menuItem?.imageUrl;
+    final description = _menuItem?.description ?? '';
+
+    return Card(
+      margin: const EdgeInsets.only(bottom: 12),
+      elevation: 2,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            // Item Image
+            Container(
+              width: 90,
+              height: 90,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(10),
+                color: Colors.grey[200],
+              ),
+              child: imageUrl != null && imageUrl.isNotEmpty
+                  ? ClipRRect(
+                      borderRadius: BorderRadius.circular(10),
+                      child: CachedNetworkImage(
+                        imageUrl: imageUrl,
+                        fit: BoxFit.cover,
+                        errorWidget: (context, url, error) => const Icon(
+                          Icons.fastfood,
+                          color: Colors.grey,
+                          size: 35,
+                        ),
+                        placeholder: (context, url) => const Center(
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        ),
+                      ),
+                    )
+                  : const Icon(Icons.fastfood, color: Colors.grey, size: 35),
+            ),
+            
+            const SizedBox(width: 12),
+            
+            // Item Details
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    widget.item.name,
+                    style: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  if (description.isNotEmpty) ...[
+                    const SizedBox(height: 4),
+                    Text(
+                      description,
+                      style: TextStyle(
+                        color: Colors.grey[600],
+                        fontSize: 12,
+                      ),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
+                  const SizedBox(height: 8),
+                  // Price and Quantity Controls
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Flexible(
+                        child: Text(
+                          Formatters.formatHungarianForint(widget.item.totalPrice),
+                          style: const TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.green,
+                          ),
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      // Quantity Controls
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          InkWell(
+                            onTap: () {
+                              widget.orderProvider.updateCartItemQuantity(
+                                widget.item.menuItemId,
+                                widget.item.quantity - 1,
+                              );
+                            },
+                            child: const Icon(
+                              Icons.remove_circle_outline,
+                              size: 22,
+                              color: Colors.orange,
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                            decoration: BoxDecoration(
+                              color: Colors.orange[50],
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: Text(
+                              '${widget.item.quantity}',
+                              style: const TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          InkWell(
+                            onTap: () {
+                              widget.orderProvider.updateCartItemQuantity(
+                                widget.item.menuItemId,
+                                widget.item.quantity + 1,
+                              );
+                            },
+                            child: const Icon(
+                              Icons.add_circle_outline,
+                              size: 22,
+                              color: Colors.orange,
+                            ),
+                          ),
+                          const SizedBox(width: 4),
+                          InkWell(
+                            onTap: () {
+                              widget.orderProvider.removeFromCart(widget.item.menuItemId);
+                            },
+                            child: const Icon(
+                              Icons.delete_outline,
+                              size: 22,
+                              color: Colors.red,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

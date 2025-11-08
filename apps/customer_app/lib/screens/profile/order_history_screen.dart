@@ -35,6 +35,29 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
       appBar: AppBar(
         title: const Text('Order History'),
         centerTitle: true,
+        actions: [
+          Consumer<OrderProvider>(
+            builder: (context, orderProvider, child) {
+              // Filter out deleted orders
+              final orders = orderProvider.customerOrders.where((order) {
+                return !(order.specialInstructions?.contains('[DELETED BY CUSTOMER]') ?? false);
+              }).toList();
+
+              // Only show delete all button if there are orders to delete
+              if (orders.isEmpty) {
+                return const SizedBox.shrink();
+              }
+
+              return IconButton(
+                icon: const Icon(Icons.delete_sweep),
+                tooltip: 'Delete All Orders',
+                onPressed: () {
+                  _showDeleteAllConfirmation(context, orders.length);
+                },
+              );
+            },
+          ),
+        ],
       ),
       body: Consumer<OrderProvider>(
         builder: (context, orderProvider, child) {
@@ -184,18 +207,23 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
             // Action Buttons
             Row(
               children: [
-                Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: () {
-                      _showOrderDetails(order);
-                    },
-                    icon: const Icon(Icons.visibility, size: 16),
-                    label: const Text('View Details'),
+                // View Details button
+                IconButton(
+                  onPressed: () {
+                    _showOrderDetails(order);
+                  },
+                  icon: const Icon(Icons.visibility, size: 22),
+                  tooltip: 'View Details',
+                  padding: const EdgeInsets.all(8),
+                  constraints: const BoxConstraints(
+                    minWidth: 36,
+                    minHeight: 36,
                   ),
                 ),
                 const SizedBox(width: 8),
+                // Track Live button (if driver assigned)
                 if (order.driverId != null) ...[
-                  Expanded(
+                  Flexible(
                     child: ElevatedButton.icon(
                       onPressed: () {
                         Navigator.of(context).pushNamed(
@@ -203,36 +231,48 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
                           arguments: order.id,
                         );
                       },
-                      icon: const Icon(Icons.navigation, size: 16),
-                      label: const Text('Track Live'),
+                      icon: const Icon(Icons.navigation, size: 18),
+                      label: const Text('Track', style: TextStyle(fontSize: 13)),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: Colors.green,
                         foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                        minimumSize: const Size(0, 36),
                       ),
                     ),
                   ),
                   const SizedBox(width: 8),
                 ],
+                // Reorder button (if delivered)
                 if (order.status == OrderStatus.delivered) ...[
-                  Expanded(
+                  Flexible(
                     child: ElevatedButton.icon(
                       onPressed: () {
                         _reorderItems(order);
                       },
-                      icon: const Icon(Icons.replay, size: 16),
-                      label: const Text('Reorder'),
+                      icon: const Icon(Icons.replay, size: 18),
+                      label: const Text('Reorder', style: TextStyle(fontSize: 13)),
+                      style: ElevatedButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                        minimumSize: const Size(0, 36),
+                      ),
                     ),
                   ),
                   const SizedBox(width: 8),
                 ],
-                // Delete button for completed orders
+                // Delete button (if delivered or cancelled)
                 if (order.status == OrderStatus.delivered || order.status == OrderStatus.cancelled)
                   IconButton(
                     onPressed: () {
                       _showDeleteConfirmation(order);
                     },
-                    icon: const Icon(Icons.delete_outline, color: Colors.red),
+                    icon: const Icon(Icons.delete_outline, color: Colors.red, size: 22),
                     tooltip: 'Delete Order',
+                    padding: const EdgeInsets.all(8),
+                    constraints: const BoxConstraints(
+                      minWidth: 36,
+                      minHeight: 36,
+                    ),
                   ),
               ],
             ),
@@ -405,6 +445,110 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('Failed to delete order: $e'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    }
+  }
+
+  void _showDeleteAllConfirmation(BuildContext context, int orderCount) {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Delete All Orders'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Are you sure you want to delete all $orderCount order(s)?'),
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: Colors.red.withOpacity(0.1),
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: Colors.red.withOpacity(0.3)),
+              ),
+              child: const Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Icon(Icons.warning_amber_rounded, color: Colors.red, size: 16),
+                      SizedBox(width: 8),
+                      Text(
+                        'Warning:',
+                        style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                          color: Colors.red,
+                        ),
+                      ),
+                    ],
+                  ),
+                  SizedBox(height: 4),
+                  Text(
+                    '• All orders will be removed from your order history\n'
+                    '• Analytics and business data will be preserved\n'
+                    '• This action cannot be undone',
+                    style: TextStyle(fontSize: 12, color: Colors.red),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              Navigator.of(context).pop();
+              _deleteAllOrders(context);
+            },
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.red,
+              foregroundColor: Colors.white,
+            ),
+            child: const Text('Delete All'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _deleteAllOrders(BuildContext context) async {
+    final orderProvider = context.read<OrderProvider>();
+    final authProvider = context.read<AuthProvider>();
+    
+    if (authProvider.user == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('User not authenticated'),
+          backgroundColor: Colors.red,
+        ),
+      );
+      return;
+    }
+    
+    try {
+      await orderProvider.deleteAllOrders(authProvider.user!.id);
+      
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('All orders deleted successfully'),
+            backgroundColor: Colors.green,
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Failed to delete all orders: $e'),
             backgroundColor: Colors.red,
           ),
         );

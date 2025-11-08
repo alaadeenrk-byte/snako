@@ -95,7 +95,6 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
         }
         
         await _updateMarkersAndRoute();
-        _isLoading = false;
         
         // Subscribe to order updates first (this will handle driver assignment)
         _subscribeToOrderUpdates(orderProvider);
@@ -104,6 +103,17 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
         if (order.driverId != null) {
           _startDriverLocationTracking(order.driverId!);
         }
+        
+        // Update camera after a short delay to ensure all locations are loaded
+        Future.delayed(const Duration(milliseconds: 500), () {
+          if (mounted && _mapController != null) {
+            _updateCameraPosition();
+          }
+        });
+        
+        setState(() {
+          _isLoading = false;
+        });
       } else {
         setState(() {
           _error = 'Order not found';
@@ -164,8 +174,14 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
             _driverSpeed = speed;
           });
           _updateMarkersAndRoute();
-          if (_autoFollowDriver) {
-            _updateCameraToFollowDriver();
+          
+          // Update camera to show driver location immediately
+          if (_mapController != null) {
+            Future.delayed(const Duration(milliseconds: 400), () {
+              if (mounted && _mapController != null) {
+                _updateCameraPosition();
+              }
+            });
           }
         }
       }
@@ -183,6 +199,8 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
           final speed = (locationData['speed'] as num?)?.toDouble();
           
           if (lat != null && lng != null) {
+            final wasFirstLocation = _driverLocation == null;
+            
             setState(() {
               _driverLocation = LatLng(lat, lng);
               _driverHeading = heading;
@@ -190,14 +208,23 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
             });
             _updateMarkersAndRoute();
             
-            // Throttle camera updates to avoid jittery movement
-            // Only auto-follow if enabled
-            if (_autoFollowDriver) {
-              final now = DateTime.now();
-              if (_lastCameraUpdate == null || 
-                  now.difference(_lastCameraUpdate!) > _cameraUpdateThrottle) {
-                _lastCameraUpdate = now;
-                _updateCameraToFollowDriver();
+            // Always update camera when driver location first arrives
+            if (_mapController != null) {
+              if (wasFirstLocation) {
+                // First location update - show all locations (driver, customer, restaurant)
+                Future.delayed(const Duration(milliseconds: 300), () {
+                  if (mounted && _mapController != null) {
+                    _updateCameraPosition();
+                  }
+                });
+                _lastCameraUpdate = DateTime.now();
+              } else if (_autoFollowDriver) {
+                // Subsequent updates - throttle camera updates to avoid jittery movement
+                final now = DateTime.now();
+                if (now.difference(_lastCameraUpdate!) > _cameraUpdateThrottle) {
+                  _lastCameraUpdate = now;
+                  _updateCameraToFollowDriver();
+                }
               }
             }
           }
@@ -234,7 +261,13 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
     if (_restaurantLocation != null) locations.add(_restaurantLocation!);
     if (_driverLocation != null) locations.add(_driverLocation!);
     
-    if (locations.isEmpty) return;
+    if (locations.isEmpty) {
+      // If no locations yet, center on default location
+      _mapController!.animateCamera(
+        CameraUpdate.newLatLngZoom(const LatLng(46.0725, 18.2308), 13),
+      );
+      return;
+    }
     
     if (locations.length > 1) {
       // Calculate bounds to show all locations
@@ -243,20 +276,26 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
       double minLng = locations.map((l) => l.longitude).reduce((a, b) => a < b ? a : b);
       double maxLng = locations.map((l) => l.longitude).reduce((a, b) => a > b ? a : b);
       
-      // Add padding
+      // Add padding (20% on each side)
       final latPadding = (maxLat - minLat) * 0.2;
       final lngPadding = (maxLng - minLng) * 0.2;
       
+      // Ensure minimum padding for very close locations
+      final minPadding = 0.01; // ~1km
+      final finalLatPadding = latPadding < minPadding ? minPadding : latPadding;
+      final finalLngPadding = lngPadding < minPadding ? minPadding : lngPadding;
+      
       final bounds = LatLngBounds(
-        southwest: LatLng(minLat - latPadding, minLng - lngPadding),
-        northeast: LatLng(maxLat + latPadding, maxLng + lngPadding),
+        southwest: LatLng(minLat - finalLatPadding, minLng - finalLngPadding),
+        northeast: LatLng(maxLat + finalLatPadding, maxLng + finalLngPadding),
       );
       
       _mapController!.animateCamera(CameraUpdate.newLatLngBounds(bounds, 100));
     } else {
-      // Just show the single location
+      // Just show the single location with appropriate zoom
+      final zoom = _driverLocation != null ? 16.0 : 15.0;
       _mapController!.animateCamera(
-        CameraUpdate.newLatLngZoom(locations.first, 15),
+        CameraUpdate.newLatLngZoom(locations.first, zoom),
       );
     }
   }
@@ -360,6 +399,18 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
     // Update route if driver is available
     if (_driverLocation != null) {
       await _updateRoute();
+    }
+    
+    // Ensure camera shows all markers, especially when driver location first appears
+    if (_mapController != null && markers.isNotEmpty) {
+      // If we have driver location and it's the first time, update camera to show everything
+      if (_driverLocation != null && _lastCameraUpdate == null) {
+        Future.delayed(const Duration(milliseconds: 300), () {
+          if (mounted && _mapController != null) {
+            _updateCameraPosition();
+          }
+        });
+      }
     }
   }
 
@@ -518,9 +569,13 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
 
   void _onMapCreated(GoogleMapController controller) {
     _mapController = controller;
-    // Initial camera positioning
-    Future.delayed(const Duration(milliseconds: 500), () {
-      _updateCameraPosition();
+    // Initial camera positioning - wait a bit for locations to load
+    Future.delayed(const Duration(milliseconds: 800), () {
+      if (mounted && _mapController != null) {
+        _updateCameraPosition();
+        // Also update markers to ensure they're visible
+        _updateMarkersAndRoute();
+      }
     });
   }
 
@@ -648,6 +703,7 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
       body: Stack(
         children: [
           GoogleMap(
+            key: ValueKey('live_tracking_${_driverLocation?.latitude}_${_driverLocation?.longitude}'),
             onMapCreated: _onMapCreated,
             onCameraMoveStarted: () {
               // User is manually moving the map - disable auto-follow temporarily
@@ -658,8 +714,12 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
               }
             },
             initialCameraPosition: CameraPosition(
-              target: _customerLocation ?? const LatLng(47.4979, 19.0402),
-              zoom: 15,
+              // Use driver location if available, otherwise customer, otherwise default
+              target: _driverLocation ?? 
+                      _customerLocation ?? 
+                      _restaurantLocation ?? 
+                      const LatLng(46.0725, 18.2308), // Default: Pécs, Hungary
+              zoom: _driverLocation != null ? 16 : (_customerLocation != null ? 15 : 13),
             ),
             markers: _markers,
             polylines: _polylines,
@@ -674,6 +734,7 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
             tiltGesturesEnabled: true,
             rotateGesturesEnabled: true,
             mapToolbarEnabled: false,
+            liteModeEnabled: false, // Ensure full map is shown, not lite mode
           ),
           // Status Card
           Positioned(

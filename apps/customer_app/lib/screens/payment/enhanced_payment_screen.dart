@@ -1,13 +1,23 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:provider/provider.dart';
+import 'package:cloud_firestore/cloud_firestore.dart' as firestore;
 import 'package:shared_widgets/shared_widgets.dart';
 import 'package:shared_utils/shared_utils.dart';
 import 'package:shared_services/shared_services.dart';
 import 'package:shared_services/services/stripe_payment_service.dart' as stripe;
+import '../../providers/payment_methods_provider.dart';
+import '../../providers/auth_provider.dart';
+import '../../providers/order_provider.dart';
 
 class EnhancedPaymentScreen extends StatefulWidget {
   final double totalAmount;
   final String orderId;
+  final String deliveryAddress;
+  final firestore.GeoPoint deliveryLocation;
+  final String customerName;
+  final String customerPhone;
+  final String customerEmail;
   final VoidCallback onPaymentSuccess;
   final VoidCallback onPaymentFailure;
 
@@ -15,6 +25,11 @@ class EnhancedPaymentScreen extends StatefulWidget {
     super.key,
     required this.totalAmount,
     required this.orderId,
+    required this.deliveryAddress,
+    required this.deliveryLocation,
+    required this.customerName,
+    required this.customerPhone,
+    required this.customerEmail,
     required this.onPaymentSuccess,
     required this.onPaymentFailure,
   });
@@ -43,6 +58,15 @@ class _EnhancedPaymentScreenState extends State<EnhancedPaymentScreen> {
     _loadSavedPaymentMethods();
     _initializeStripe();
   }
+  
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Load payment methods when screen is shown
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _loadSavedPaymentMethods();
+    });
+  }
 
   Future<void> _initializeStripe() async {
     await stripe.StripePaymentService.initialize();
@@ -60,21 +84,77 @@ class _EnhancedPaymentScreenState extends State<EnhancedPaymentScreen> {
 
   Future<void> _loadSavedPaymentMethods() async {
     try {
-      // In a real app, get customer ID from auth provider
-      final customerId = 'cus_test_customer_id';
-      final methods = await BasicPaymentService.getCustomerPaymentMethods(customerId);
+      final authProvider = context.read<AuthProvider>();
+      if (authProvider.user == null) return;
+      
+      final paymentMethodsProvider = context.read<PaymentMethodsProvider>();
+      
+      // Load payment methods if not already loaded
+      if (paymentMethodsProvider.paymentMethods.isEmpty) {
+        await paymentMethodsProvider.loadPaymentMethods(authProvider.user!.id);
+      }
+      
+      // Convert PaymentMethod objects to PaymentMethodInfo for display
+      final methods = paymentMethodsProvider.paymentMethods.map((pm) {
+        // Extract last 4 digits from card number
+        final cardNumber = pm.cardNumber.replaceAll(' ', '');
+        final last4 = cardNumber.length >= 4 ? cardNumber.substring(cardNumber.length - 4) : '****';
+        
+        // Extract brand from card number (simple detection)
+        String brand = 'card';
+        if (cardNumber.isNotEmpty) {
+          if (cardNumber.startsWith('4')) {
+            brand = 'visa';
+          } else if (cardNumber.startsWith('5')) {
+            brand = 'mastercard';
+          } else if (cardNumber.startsWith('3')) {
+            brand = 'amex';
+          }
+        }
+        
+        // Parse expiry date (format: MM/YY)
+        int expiryMonth = 1;
+        int expiryYear = 2025;
+        if (pm.expiryDate.isNotEmpty && pm.expiryDate.contains('/')) {
+          final parts = pm.expiryDate.split('/');
+          if (parts.length >= 2) {
+            expiryMonth = int.tryParse(parts[0]) ?? 1;
+            final yearPart = parts[1];
+            expiryYear = 2000 + (int.tryParse(yearPart) ?? 25);
+          }
+        }
+        
+        return PaymentMethodInfo(
+          id: pm.id,
+          type: pm.type,
+          brand: brand,
+          last4: last4,
+          expiryMonth: expiryMonth,
+          expiryYear: expiryYear,
+          isDefault: pm.isDefault,
+        );
+      }).toList();
       
       setState(() {
         _savedPaymentMethods = methods;
         if (methods.isNotEmpty) {
+          // Set default to saved card if methods exist
+          _selectedPaymentMethod = 'saved_card';
           _selectedSavedMethod = methods.firstWhere(
             (m) => m.isDefault,
             orElse: () => methods.first,
           );
+        } else {
+          // No saved methods, default to new card
+          _selectedPaymentMethod = 'new_card';
         }
       });
     } catch (e) {
-      // Handle error silently for now
+      print('Error loading payment methods: $e');
+      // Default to new card if loading fails
+      setState(() {
+        _selectedPaymentMethod = 'new_card';
+      });
     }
   }
 
@@ -128,17 +208,6 @@ class _EnhancedPaymentScreenState extends State<EnhancedPaymentScreen> {
               ),
             ),
             const SizedBox(height: 12),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                const Text('Order ID:'),
-                Text(
-                  widget.orderId.substring(0, 8),
-                  style: const TextStyle(fontWeight: FontWeight.bold),
-                ),
-              ],
-            ),
-            const SizedBox(height: 8),
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
@@ -248,7 +317,7 @@ class _EnhancedPaymentScreenState extends State<EnhancedPaymentScreen> {
           margin: const EdgeInsets.only(bottom: 8),
           child: RadioListTile<PaymentMethodInfo>(
             title: Text('${method.brand.toUpperCase()} •••• ${method.last4}'),
-            subtitle: Text('Expires ${method.expiryMonth}/${method.expiryYear}'),
+            subtitle: Text('Expires ${method.expiryMonth.toString().padLeft(2, '0')}/${method.expiryYear.toString().substring(2)}'),
             value: method,
             groupValue: _selectedSavedMethod,
             onChanged: (value) {
@@ -362,8 +431,8 @@ class _EnhancedPaymentScreenState extends State<EnhancedPaymentScreen> {
                   if (value == null || value.isEmpty) {
                     return 'Required';
                   }
-                  if (value.length < 3) {
-                    return 'Invalid CVV';
+                  if (value.length != 3) {
+                    return 'CVV must be 3 digits';
                   }
                   return null;
                 },
@@ -545,9 +614,16 @@ class _EnhancedPaymentScreenState extends State<EnhancedPaymentScreen> {
       stripe.StripePaymentResult result;
 
       if (_selectedPaymentMethod == 'saved_card' && _selectedSavedMethod != null) {
-        // For saved cards, we need to get the full card details from the user
-        // Since PaymentMethodInfo only has last4, we'll ask for CVV
-        showDialog(
+        // Get the full payment method from provider
+        final paymentMethodsProvider = context.read<PaymentMethodsProvider>();
+        final savedMethod = paymentMethodsProvider.paymentMethods.firstWhere(
+          (pm) => pm.id == _selectedSavedMethod!.id,
+          orElse: () => paymentMethodsProvider.paymentMethods.first,
+        );
+        
+        // For saved cards, we need CVV for security
+        final cvvController = TextEditingController();
+        final confirmed = await showDialog<bool>(
           context: context,
           builder: (context) => AlertDialog(
             title: const Text('Enter CVV'),
@@ -557,35 +633,62 @@ class _EnhancedPaymentScreenState extends State<EnhancedPaymentScreen> {
                 Text('Enter CVV for card ending in ${_selectedSavedMethod!.last4}'),
                 const SizedBox(height: 16),
                 TextField(
+                  controller: cvvController,
                   decoration: const InputDecoration(
                     labelText: 'CVV',
                     hintText: '123',
+                    border: OutlineInputBorder(),
                   ),
                   keyboardType: TextInputType.number,
                   maxLength: 3,
-                  onChanged: (value) {
-                    // Store CVV for payment processing
-                  },
+                  obscureText: true,
                 ),
               ],
             ),
             actions: [
               TextButton(
-                onPressed: () => Navigator.of(context).pop(),
+                onPressed: () => Navigator.of(context).pop(false),
                 child: const Text('Cancel'),
               ),
               CustomButton(
                 text: 'Pay',
                 onPressed: () {
-                  Navigator.of(context).pop();
-                  // For now, use a mock payment for saved cards
-                  _processMockPayment();
+                  if (cvvController.text.length == 3) {
+                    Navigator.of(context).pop(true);
+                  }
                 },
               ),
             ],
           ),
         );
-        return;
+        
+        if (confirmed != true || cvvController.text.isEmpty) {
+          setState(() {
+            _isProcessing = false;
+          });
+          return;
+        }
+        
+        // Parse expiry date from saved method
+        final expiryParts = savedMethod.expiryDate.split('/');
+        final expiryMonth = expiryParts[0].padLeft(2, '0');
+        final expiryYear = expiryParts.length > 1 ? '20${expiryParts[1]}' : '2025';
+        
+        // Use saved card details for payment
+        result = await stripe.StripePaymentService.processPayment(
+          amount: widget.totalAmount,
+          currency: 'HUF',
+          cardNumber: savedMethod.cardNumber.replaceAll(' ', ''),
+          expiryMonth: expiryMonth,
+          expiryYear: expiryYear,
+          cvv: cvvController.text,
+          cardholderName: savedMethod.cardHolder,
+          customerEmail: context.read<AuthProvider>().user?.email ?? 'customer@example.com',
+          billingAddress: '',
+          description: 'Food delivery order ${widget.orderId}',
+        );
+        
+        cvvController.dispose();
       } else {
         // Process new card payment with Stripe
         final cardNumber = _cardNumberController.text.replaceAll(' ', '');
@@ -614,6 +717,36 @@ class _EnhancedPaymentScreenState extends State<EnhancedPaymentScreen> {
       }
 
       if (result.success) {
+        // Save payment method if requested (for new cards only)
+        if (_selectedPaymentMethod == 'new_card' && _savePaymentMethod) {
+          try {
+            final authProvider = context.read<AuthProvider>();
+            final paymentMethodsProvider = context.read<PaymentMethodsProvider>();
+            
+            if (authProvider.user != null) {
+              final newPaymentMethod = PaymentMethod(
+                id: DateTime.now().millisecondsSinceEpoch.toString(),
+                type: 'card',
+                cardNumber: _cardNumberController.text.replaceAll(' ', ''),
+                cardHolder: _cardholderNameController.text,
+                expiryDate: _expiryDateController.text,
+                cvv: _cvvController.text,
+                isDefault: paymentMethodsProvider.paymentMethods.isEmpty,
+                createdAt: DateTime.now(),
+                updatedAt: DateTime.now(),
+              );
+              
+              await paymentMethodsProvider.addPaymentMethod(
+                authProvider.user!.id,
+                newPaymentMethod,
+              );
+            }
+          } catch (e) {
+            print('Error saving payment method: $e');
+            // Don't fail the payment if saving fails
+          }
+        }
+        
         // Show success message
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(

@@ -14,7 +14,7 @@ class RestaurantListScreen extends StatefulWidget {
 
 class _RestaurantListScreenState extends State<RestaurantListScreen> {
   final TextEditingController _searchController = TextEditingController();
-  String _sortBy = 'rating'; // Default sort by rating
+  String _sortBy = 'name'; // Default sort by name
 
   @override
   void initState() {
@@ -47,16 +47,6 @@ class _RestaurantListScreenState extends State<RestaurantListScreen> {
               });
             },
             itemBuilder: (context) => [
-              const PopupMenuItem(
-                value: 'rating',
-                child: Row(
-                  children: [
-                    Icon(Icons.star, color: Colors.amber),
-                    SizedBox(width: 8),
-                    Text('Sort by Rating'),
-                  ],
-                ),
-              ),
               const PopupMenuItem(
                 value: 'delivery_time',
                 child: Row(
@@ -123,8 +113,7 @@ class _RestaurantListScreenState extends State<RestaurantListScreen> {
           ),
 
           // Sort indicator
-          if (_sortBy != 'rating')
-            Container(
+          Container(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
               child: Row(
                 children: [
@@ -215,8 +204,6 @@ class _RestaurantListScreenState extends State<RestaurantListScreen> {
     // Sort restaurants
     restaurants.sort((a, b) {
       switch (_sortBy) {
-        case 'rating':
-          return b.rating.compareTo(a.rating);
         case 'delivery_time':
           return a.estimatedDeliveryTime.compareTo(b.estimatedDeliveryTime);
         case 'delivery_fee':
@@ -233,8 +220,6 @@ class _RestaurantListScreenState extends State<RestaurantListScreen> {
 
   IconData _getSortIcon() {
     switch (_sortBy) {
-      case 'rating':
-        return Icons.star;
       case 'delivery_time':
         return Icons.access_time;
       case 'delivery_fee':
@@ -248,8 +233,6 @@ class _RestaurantListScreenState extends State<RestaurantListScreen> {
 
   String _getSortLabel() {
     switch (_sortBy) {
-      case 'rating':
-        return 'Rating';
       case 'delivery_time':
         return 'Delivery Time';
       case 'delivery_fee':

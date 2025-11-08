@@ -6,7 +6,7 @@ import 'package:shared_models/shared_models.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/restaurant_provider.dart';
 import '../../providers/order_provider.dart';
-import '../../widgets/active_order_tracker.dart';
+import '../../providers/addresses_provider.dart';
 import '../restaurant/restaurant_list_screen.dart';
 import '../order/cart_screen.dart';
 import '../profile/profile_screen.dart';
@@ -20,6 +20,7 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   int _currentIndex = 0;
+  bool _initialized = false;
 
   final List<Widget> _screens = [
     const HomeTab(),
@@ -29,15 +30,37 @@ class _HomeScreenState extends State<HomeScreen> {
   ];
 
   @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _initializeData();
+    });
+  }
+
+  Future<void> _initializeData() async {
+    if (_initialized) return;
+    
+    final authProvider = context.read<AuthProvider>();
+    final orderProvider = context.read<OrderProvider>();
+    final addressesProvider = context.read<AddressesProvider>();
+    
+    if (authProvider.user != null) {
+      // Load cart from local storage
+      await orderProvider.loadCart();
+      
+      // Load addresses
+      if (addressesProvider.addresses.isEmpty) {
+        await addressesProvider.loadAddresses(authProvider.user!.id);
+      }
+    }
+    
+    _initialized = true;
+  }
+
+  @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: Stack(
-        children: [
-          _screens[_currentIndex],
-          // Floating tracking button for active orders
-          const ActiveOrderTracker(),
-        ],
-      ),
+      body: _screens[_currentIndex],
       bottomNavigationBar: BottomNavigationBar(
         type: BottomNavigationBarType.fixed,
         currentIndex: _currentIndex,
@@ -205,9 +228,6 @@ class _HomeTabState extends State<HomeTab> {
       ),
       body: Column(
         children: [
-          // Active Order Banner (if any)
-          const ActiveOrderBanner(),
-          
           // Search Bar
           Padding(
             padding: const EdgeInsets.all(16.0),
@@ -443,30 +463,9 @@ class _HomeTabState extends State<HomeTab> {
                       ),
                       const SizedBox(height: 12),
                       
-                      // Rating and Delivery Time
+                      // Delivery Time
                       Row(
                         children: [
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                            decoration: BoxDecoration(
-                              color: Colors.amber[100],
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                const Icon(Icons.star, size: 16, color: Colors.amber),
-                                const SizedBox(width: 4),
-                                Text(
-                                  '${restaurant.rating.toStringAsFixed(1)}',
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.bold,
-                                    fontSize: 12,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
                           const SizedBox(width: 12),
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
@@ -812,17 +811,6 @@ class _HomeTabState extends State<HomeTab> {
                             color: Colors.green,
                           ),
                         ),
-                        if (menuItem.rating > 0)
-                          Row(
-                            children: [
-                              const Icon(Icons.star, size: 12, color: Colors.amber),
-                              const SizedBox(width: 2),
-                              Text(
-                                '${menuItem.rating.toStringAsFixed(1)}',
-                                style: const TextStyle(fontSize: 10),
-                              ),
-                            ],
-                          ),
                       ],
                     ),
                   ],

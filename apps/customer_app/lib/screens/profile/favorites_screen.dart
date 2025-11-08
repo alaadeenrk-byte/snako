@@ -262,15 +262,6 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
                     const SizedBox(height: 8),
                     Row(
                       children: [
-                        if (favorite.rating > 0) ...[
-                          const Icon(Icons.star, size: 16, color: Colors.amber),
-                          const SizedBox(width: 4),
-                          Text(
-                            '${favorite.rating.toStringAsFixed(1)}',
-                            style: const TextStyle(fontSize: 12),
-                          ),
-                          const SizedBox(width: 12),
-                        ],
                         if (favorite.preparationTime > 0) ...[
                           const Icon(Icons.access_time, size: 16, color: Colors.grey),
                           const SizedBox(width: 4),

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_widgets/shared_widgets.dart';
 import '../../providers/auth_provider.dart';
+import '../../providers/order_provider.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -40,6 +41,10 @@ class _SplashScreenState extends State<SplashScreen>
     
     if (mounted) {
       final authProvider = Provider.of<AuthProvider>(context, listen: false);
+      final orderProvider = Provider.of<OrderProvider>(context, listen: false);
+      
+      // Load cart from local storage
+      await orderProvider.loadCart();
       
       if (authProvider.isAuthenticated) {
         Navigator.of(context).pushReplacementNamed('/home');

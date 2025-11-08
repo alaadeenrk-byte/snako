@@ -58,6 +58,13 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
+  // Method to notify other providers when user logs in
+  // This will be called from the UI layer to trigger data loading
+  void onUserAuthenticated() {
+    // This is a placeholder - actual loading will be triggered by UI
+    notifyListeners();
+  }
+
   Future<bool> signInWithEmailAndPassword({
     required String email,
     required String password,

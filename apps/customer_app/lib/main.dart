@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:provider/provider.dart';
+import 'package:cloud_firestore/cloud_firestore.dart' as firestore;
 import 'package:shared_utils/shared_utils.dart';
 import 'package:shared_services/shared_services.dart';
 import 'firebase_options.dart';
@@ -169,9 +170,21 @@ class FoodDeliveryApp extends StatelessWidget {
           '/about': (context) => const AboutScreen(),
           '/payment': (context) {
             final args = ModalRoute.of(context)?.settings.arguments as Map<String, dynamic>?;
+            // Get default address if not provided
+            final authProvider = Provider.of<AuthProvider>(context, listen: false);
+            final addressesProvider = Provider.of<AddressesProvider>(context, listen: false);
+            
+            // Note: This route should ideally not be used directly
+            // Payment screen should be navigated to with all required parameters
+            // For now, provide defaults but this should be fixed in the calling code
             return EnhancedPaymentScreen(
               totalAmount: args?['totalAmount'] ?? 0.0,
               orderId: args?['orderId'] ?? '',
+              deliveryAddress: args?['deliveryAddress'] ?? '',
+              deliveryLocation: args?['deliveryLocation'] ?? firestore.GeoPoint(0, 0),
+              customerName: args?['customerName'] ?? authProvider.user?.name ?? '',
+              customerPhone: args?['customerPhone'] ?? authProvider.user?.phone ?? '',
+              customerEmail: args?['customerEmail'] ?? authProvider.user?.email ?? '',
               onPaymentSuccess: args?['onPaymentSuccess'] ?? () {},
               onPaymentFailure: args?['onPaymentFailure'] ?? () {},
             );

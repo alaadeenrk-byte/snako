@@ -126,10 +126,6 @@ class _RestaurantDetailScreenState extends State<RestaurantDetailScreen> {
                       const SizedBox(height: 16),
                       Row(
                         children: [
-                          const Icon(Icons.star, color: Colors.amber),
-                          const SizedBox(width: 4),
-                          Text('${restaurant.rating.toStringAsFixed(1)} (${restaurant.reviewCount} reviews)'),
-                          const SizedBox(width: 16),
                           const Icon(Icons.access_time),
                           const SizedBox(width: 4),
                           Text('${restaurant.estimatedDeliveryTime} min'),

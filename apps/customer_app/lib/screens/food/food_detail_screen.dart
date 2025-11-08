@@ -217,19 +217,10 @@ class _FoodDetailScreenState extends State<FoodDetailScreen> {
 
                   const SizedBox(height: 8),
 
-                  // Rating and Preparation Time
-                  Row(
-                    children: [
-                      if (_menuItem!.rating > 0) ...[
-                        const Icon(Icons.star, color: Colors.amber, size: 20),
-                        const SizedBox(width: 4),
-                        Text(
-                          '${_menuItem!.rating.toStringAsFixed(1)}',
-                          style: const TextStyle(fontSize: 16),
-                        ),
-                        const SizedBox(width: 16),
-                      ],
-                      if (_menuItem!.preparationTime > 0) ...[
+                  // Preparation Time
+                  if (_menuItem!.preparationTime > 0)
+                    Row(
+                      children: [
                         const Icon(Icons.access_time, color: Colors.grey, size: 20),
                         const SizedBox(width: 4),
                         Text(
@@ -237,8 +228,7 @@ class _FoodDetailScreenState extends State<FoodDetailScreen> {
                           style: const TextStyle(fontSize: 16, color: Colors.grey),
                         ),
                       ],
-                    ],
-                  ),
+                    ),
 
                   const SizedBox(height: 16),
 

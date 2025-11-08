@@ -1,5 +1,7 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart' as firestore;
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:shared_services/shared_services.dart';
 import 'package:shared_utils/shared_utils.dart';
 import 'package:shared_models/models/order.dart' as OrderModel;
@@ -9,12 +11,14 @@ import '../services/notification_service.dart';
 
 class OrderProvider extends ChangeNotifier {
   final FirestoreService _firestoreService = FirestoreService();
+  static const String _cartKey = 'cart_items';
   
   List<OrderModel.Order> _orders = [];
   List<OrderModel.Order> _customerOrders = [];
   List<OrderItemModel.OrderItem> _cartItems = [];
   bool _isLoading = false;
   String? _error;
+  bool _cartLoaded = false;
 
   List<OrderModel.Order> get orders => _orders;
   List<OrderModel.Order> get customerOrders => _customerOrders;
@@ -50,6 +54,38 @@ class OrderProvider extends ChangeNotifier {
     }
   }
 
+  // Load cart from local storage
+  Future<void> loadCart() async {
+    if (_cartLoaded) return;
+    
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final cartJson = prefs.getString(_cartKey);
+      
+      if (cartJson != null) {
+        final List<dynamic> cartList = json.decode(cartJson);
+        _cartItems = cartList
+            .map((item) => OrderItemModel.OrderItem.fromMap(item as Map<String, dynamic>))
+            .toList();
+        notifyListeners();
+      }
+      _cartLoaded = true;
+    } catch (e) {
+      print('Error loading cart: $e');
+      _cartLoaded = true;
+    }
+  }
+
+  // Save cart to local storage
+  Future<void> _saveCart() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final cartJson = json.encode(_cartItems.map((item) => item.toMap()).toList());
+      await prefs.setString(_cartKey, cartJson);
+    } catch (e) {
+      print('Error saving cart: $e');
+    }
+  }
 
   void addToCart(OrderItemModel.OrderItem item) {
     final existingIndex = _cartItems.indexWhere(
@@ -65,11 +101,13 @@ class OrderProvider extends ChangeNotifier {
     }
 
     notifyListeners();
+    _saveCart();
   }
 
   void removeFromCart(String menuItemId) {
     _cartItems.removeWhere((item) => item.menuItemId == menuItemId);
     notifyListeners();
+    _saveCart();
   }
 
   void updateCartItemQuantity(String menuItemId, int quantity) {
@@ -81,12 +119,14 @@ class OrderProvider extends ChangeNotifier {
         _cartItems[index] = _cartItems[index].copyWith(quantity: quantity);
       }
       notifyListeners();
+      _saveCart();
     }
   }
 
   void clearCart() {
     _cartItems.clear();
     notifyListeners();
+    _saveCart();
   }
 
   Future<String?> createOrder({
@@ -331,6 +371,35 @@ class OrderProvider extends ChangeNotifier {
     } catch (e) {
       _setError(e.toString());
       _setLoading(false);
+    }
+  }
+
+  /// Delete all orders for the customer
+  Future<void> deleteAllOrders(String customerId) async {
+    _setLoading(true);
+    _clearError();
+
+    try {
+      // Get all orders that are not already deleted
+      final ordersToDelete = _customerOrders.where((order) {
+        return !(order.specialInstructions?.contains('[DELETED BY CUSTOMER]') ?? false);
+      }).toList();
+
+      // Delete each order
+      for (final order in ordersToDelete) {
+        await _firestoreService.deleteOrder(order.id, 'customer');
+      }
+      
+      // Clear local lists
+      _customerOrders.clear();
+      _orders.clear();
+      
+      notifyListeners();
+      _setLoading(false);
+    } catch (e) {
+      _setError(e.toString());
+      _setLoading(false);
+      rethrow;
     }
   }
 

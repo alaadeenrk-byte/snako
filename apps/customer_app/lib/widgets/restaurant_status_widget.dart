@@ -215,24 +215,6 @@ class RestaurantCardWithStatus extends StatelessWidget {
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                           ),
-                          const SizedBox(height: 4),
-                          Row(
-                            children: [
-                              Icon(
-                                Icons.star,
-                                size: 14,
-                                color: Colors.amber.shade600,
-                              ),
-                              const SizedBox(width: 4),
-                              Text(
-                                '${restaurant.rating.toStringAsFixed(1)} (${restaurant.reviewCount})',
-                                style: TextStyle(
-                                  color: Colors.grey.shade600,
-                                  fontSize: 12,
-                                ),
-                              ),
-                            ],
-                          ),
                         ],
                       ),
                     ),
