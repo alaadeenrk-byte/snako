@@ -12,6 +12,7 @@ import 'providers/order_provider.dart';
 import 'screens/splash_screen.dart';
 import 'screens/auth/login_screen.dart';
 import 'screens/auth/register_screen.dart';
+import 'screens/auth/forgot_password_screen.dart';
 import 'screens/home/home_screen.dart';
 import 'screens/menu/menu_screen.dart';
 import 'screens/menu/add_menu_item_screen.dart';
@@ -85,6 +86,7 @@ class RestaurantApp extends StatelessWidget {
         routes: {
           '/login': (context) => const LoginScreen(),
           '/register': (context) => const RegisterScreen(),
+          '/forgot-password': (context) => const ForgotPasswordScreen(),
           '/home': (context) => const HomeScreen(),
           '/menu': (context) => const MenuScreen(),
           '/add-menu-item': (context) => const AddMenuItemScreen(),

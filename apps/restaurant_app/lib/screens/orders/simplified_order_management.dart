@@ -99,7 +99,19 @@ class _SimplifiedOrderManagementState extends State<SimplifiedOrderManagement> {
           }
 
           // Filter to show only active orders (not picked up, delivered, or cancelled)
+          // BUT: Include orders that are unassigned (driverId == null) even if they were pickedUp
+          // This ensures rejected orders are visible for reassignment
           final activeOrders = orderProvider.orders.where((order) {
+            // Always show unassigned orders that need a driver (regardless of status)
+            if (order.driverId == null && 
+                (order.status == OrderStatus.confirmed || 
+                 order.status == OrderStatus.preparing || 
+                 order.status == OrderStatus.ready ||
+                 order.status == OrderStatus.pickedUp ||
+                 order.status == OrderStatus.pickedup)) {
+              return true;
+            }
+            // Show other active orders
             return order.status != OrderStatus.pickedUp &&
                    order.status != OrderStatus.delivered &&
                    order.status != OrderStatus.cancelled;
@@ -113,6 +125,15 @@ class _SimplifiedOrderManagementState extends State<SimplifiedOrderManagement> {
                 icon: Icons.shopping_bag_outlined,
               ),
             );
+          }
+          
+          // Debug: Print unassigned orders
+          final unassignedOrders = activeOrders.where((o) => o.driverId == null).toList();
+          if (unassignedOrders.isNotEmpty) {
+            print(' RESTAURANT APP: Found ${unassignedOrders.length} unassigned orders that need drivers:');
+            for (final order in unassignedOrders) {
+              print('   - Order ${order.id.substring(0, 8)}: status=${order.status.name}, driverId=${order.driverId}');
+            }
           }
           
           // Sort orders by latest first
@@ -242,12 +263,53 @@ class _SimplifiedOrderManagementState extends State<SimplifiedOrderManagement> {
               ),
               const SizedBox(height: 12),
               
+              // Show warning if order is unassigned and needs a driver
+              if (order.driverId == null && 
+                  (order.status == OrderStatus.confirmed || 
+                   order.status == OrderStatus.preparing || 
+                   order.status == OrderStatus.ready))
+                Container(
+                  margin: const EdgeInsets.only(bottom: 12),
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: Colors.orange.withOpacity(0.1),
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(color: Colors.orange, width: 1.5),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(Icons.warning, color: Colors.orange, size: 20),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          'No driver assigned - needs reassignment',
+                          style: TextStyle(
+                            color: Colors.orange[900],
+                            fontWeight: FontWeight.w600,
+                            fontSize: 13,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              
               // Action Button
               if (order.status == OrderStatus.pending)
                 CustomButton(
                   text: 'Assign to Driver',
                   onPressed: () => _assignDriverToOrder(order),
                   backgroundColor: Colors.green,
+                  isFullWidth: true,
+                )
+              else if (order.driverId == null && 
+                       (order.status == OrderStatus.confirmed || 
+                        order.status == OrderStatus.preparing || 
+                        order.status == OrderStatus.ready))
+                CustomButton(
+                  text: 'Assign Driver (Reassign)',
+                  onPressed: () => _assignDriverToOrder(order),
+                  backgroundColor: Colors.orange,
                   isFullWidth: true,
                 )
               else if (order.status == OrderStatus.ready)
@@ -713,15 +775,15 @@ class _SimplifiedOrderManagementState extends State<SimplifiedOrderManagement> {
       
       // Wait a moment and then verify the order was actually updated
       await Future.delayed(Duration(seconds: 1));
-      final updatedOrder = await orderProvider.getOrderById(order.id);
-      if (updatedOrder != null) {
-        print('VERIFICATION: Order ${order.id} after assignment:');
-        print('  - Driver ID: ${updatedOrder.driverId}');
-        print('  - Status: ${updatedOrder.status.name}');
-        print('  - Updated At: ${updatedOrder.updatedAt}');
-      } else {
-        print('ERROR: Could not retrieve updated order');
-      }
+      // Find the updated order from the local list
+      final updatedOrder = orderProvider.orders.firstWhere(
+        (o) => o.id == order.id,
+        orElse: () => order,
+      );
+      print('VERIFICATION: Order ${order.id} after assignment:');
+      print('  - Driver ID: ${updatedOrder.driverId}');
+      print('  - Status: ${updatedOrder.status.name}');
+      print('  - Updated At: ${updatedOrder.updatedAt}');
       print('===============================');
       
       // Record money distribution (500 HUF to driver, rest to restaurant)

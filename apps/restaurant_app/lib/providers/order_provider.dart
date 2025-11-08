@@ -22,10 +22,31 @@ class OrderProvider extends ChangeNotifier {
 
       _firestoreService.getRestaurantOrders(restaurantId).listen(
         (orders) {
-          print('📦 Received ${orders.length} orders for restaurant $restaurantId');
+          print(' ========================================');
+          print(' RESTAURANT: Received ${orders.length} orders for restaurant $restaurantId');
+          print(' ========================================');
+          
+          // Count unassigned orders
+          int unassignedCount = 0;
           for (final order in orders) {
-            print('   - Order ${order.id.substring(0, 8)}: status=${order.status.name}, customerId=${order.customerId}');
+            final isUnassigned = order.driverId == null;
+            final needsDriver = isUnassigned && (order.status == OrderStatus.confirmed || 
+                                                 order.status == OrderStatus.preparing || 
+                                                 order.status == OrderStatus.ready);
+            
+            print('   - Order ${order.id.substring(0, 8)}:');
+            print('     status=${order.status.name}, driverId=${order.driverId ?? "NULL"}');
+            if (needsDriver) {
+              unassignedCount++;
+              print('           UNASSIGNED - NEEDS DRIVER!     ');
+            }
           }
+          
+          if (unassignedCount > 0) {
+            print('   TOTAL: $unassignedCount unassigned orders need drivers!');
+          }
+          print(' ========================================');
+          
           _orders = orders;
           _isLoading = false;
           notifyListeners();
@@ -168,6 +189,44 @@ class OrderProvider extends ChangeNotifier {
       notifyListeners();
       return false;
     }
+  }
+
+  // Track which orders are hidden from UI (doesn't affect analytics)
+  final Set<String> _hiddenOrderIds = {};
+
+  Set<String> get hiddenOrderIds => _hiddenOrderIds;
+
+  /// Hide all orders from UI (does NOT delete - preserves analytics completely)
+  /// This only affects the UI display, orders remain in database for analytics
+  Future<bool> hideAllOrders() async {
+    try {
+      _isLoading = true;
+      _error = null;
+      notifyListeners();
+
+      // Mark all current orders as hidden (only affects UI, not database)
+      _hiddenOrderIds.addAll(_orders.map((order) => order.id));
+      
+      _isLoading = false;
+      notifyListeners();
+      return true;
+    } catch (e) {
+      _error = e.toString();
+      _isLoading = false;
+      notifyListeners();
+      return false;
+    }
+  }
+
+  /// Show hidden orders again
+  void showAllOrders() {
+    _hiddenOrderIds.clear();
+    notifyListeners();
+  }
+
+  /// Get visible orders (excluding hidden ones)
+  List<Order> get visibleOrders {
+    return _orders.where((order) => !_hiddenOrderIds.contains(order.id)).toList();
   }
 
   List<Order> get pendingOrders => _orders.where((order) => order.status == OrderStatus.pending).toList();
