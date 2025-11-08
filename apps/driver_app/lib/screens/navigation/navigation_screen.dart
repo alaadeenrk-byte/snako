@@ -809,10 +809,13 @@ class _NavigationScreenState extends State<NavigationScreen> {
           ),
         ],
       ),
-      body: Stack(
-        children: [
-          // Map Widget - ALWAYS show, even if no location data yet
-          GoogleMap(
+      body: SizedBox.expand(
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            // Map Widget - ALWAYS show, even if no location data yet
+            Positioned.fill(
+              child: GoogleMap(
             key: const ValueKey('navigation_map'),
             onMapCreated: (GoogleMapController controller) {
               print('[Navigation] GoogleMap onMapCreated callback called - Map should be visible now!');
@@ -856,8 +859,9 @@ class _NavigationScreenState extends State<NavigationScreen> {
                 }
               });
             },
-          ),
-          // Loading overlay
+              ),
+            ),
+            // Loading overlay
           if (_isLoading)
             Container(
               color: Colors.black54,
@@ -1128,6 +1132,7 @@ class _NavigationScreenState extends State<NavigationScreen> {
             ),
           ),
         ],
+        ),
       ),
     );
   }
