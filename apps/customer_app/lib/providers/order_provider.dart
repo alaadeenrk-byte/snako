@@ -1,13 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart' as firestore;
-import 'package:provider/provider.dart';
 import 'package:shared_services/shared_services.dart';
 import 'package:shared_utils/shared_utils.dart';
 import 'package:shared_models/models/order.dart' as OrderModel;
 import 'package:shared_models/models/order_item.dart' as OrderItemModel;
 // import 'package:shared_models/models/enums.dart';
 import '../services/notification_service.dart';
-import 'auth_provider.dart';
 
 class OrderProvider extends ChangeNotifier {
   final FirestoreService _firestoreService = FirestoreService();
@@ -51,6 +49,7 @@ class OrderProvider extends ChangeNotifier {
       _setLoading(false);
     }
   }
+
 
   void addToCart(OrderItemModel.OrderItem item) {
     final existingIndex = _cartItems.indexWhere(

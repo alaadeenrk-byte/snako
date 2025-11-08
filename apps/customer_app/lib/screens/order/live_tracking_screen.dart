@@ -26,6 +26,8 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
   LatLng? _customerLocation;
   LatLng? _restaurantLocation;
   LatLng? _driverLocation;
+  double? _driverHeading; // Driver's heading/bearing in degrees
+  double? _driverSpeed; // Driver's speed in m/s
   Set<Marker> _markers = {};
   Set<Polyline> _polylines = {};
   bool _isLoading = true;
@@ -35,6 +37,7 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
   StreamSubscription<Order?>? _orderSubscription;
   Timer? _routeUpdateTimer;
   DateTime? _lastCameraUpdate;
+  bool _autoFollowDriver = true; // Auto-follow driver location
   static const _cameraUpdateThrottle = Duration(seconds: 3); // Update camera every 3 seconds
 
   @override
@@ -146,23 +149,56 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
     // Cancel existing subscription if any
     _locationSubscription?.cancel();
     
+    // First, try to get current location immediately
+    LocationTrackingService.getDriverLocation(driverId).then((locationData) {
+      if (locationData != null && mounted) {
+        final lat = (locationData['latitude'] as num?)?.toDouble();
+        final lng = (locationData['longitude'] as num?)?.toDouble();
+        final heading = (locationData['heading'] as num?)?.toDouble();
+        final speed = (locationData['speed'] as num?)?.toDouble();
+        
+        if (lat != null && lng != null) {
+          setState(() {
+            _driverLocation = LatLng(lat, lng);
+            _driverHeading = heading;
+            _driverSpeed = speed;
+          });
+          _updateMarkersAndRoute();
+          if (_autoFollowDriver) {
+            _updateCameraToFollowDriver();
+          }
+        }
+      }
+    }).catchError((error) {
+      print('Error getting initial driver location: $error');
+    });
+    
+    // Then listen for real-time updates
     _locationSubscription = LocationTrackingService.streamDriverLocation(driverId).listen(
       (locationData) {
         if (locationData != null && mounted) {
           final lat = (locationData['latitude'] as num?)?.toDouble();
           final lng = (locationData['longitude'] as num?)?.toDouble();
+          final heading = (locationData['heading'] as num?)?.toDouble();
+          final speed = (locationData['speed'] as num?)?.toDouble();
+          
           if (lat != null && lng != null) {
             setState(() {
               _driverLocation = LatLng(lat, lng);
+              _driverHeading = heading;
+              _driverSpeed = speed;
             });
             _updateMarkersAndRoute();
             
             // Throttle camera updates to avoid jittery movement
-            final now = DateTime.now();
-            if (_lastCameraUpdate == null || 
-                now.difference(_lastCameraUpdate!) > _cameraUpdateThrottle) {
-              _lastCameraUpdate = now;
-              _updateCameraPosition();
+            // Only auto-follow if enabled
+            if (_autoFollowDriver) {
+              final now = DateTime.now();
+              if (_lastCameraUpdate == null || 
+                  now.difference(_lastCameraUpdate!) > _cameraUpdateThrottle) {
+                _lastCameraUpdate = now;
+                _updateCameraToFollowDriver();
+              }
             }
           }
         } else {
@@ -192,32 +228,68 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
   void _updateCameraPosition() {
     if (_mapController == null) return;
     
-    // If driver location is available, show driver and customer
-    if (_driverLocation != null && _customerLocation != null) {
-      // Calculate bounds to show both driver and customer
-      double minLat = _driverLocation!.latitude < _customerLocation!.latitude
-          ? _driverLocation!.latitude
-          : _customerLocation!.latitude;
-      double maxLat = _driverLocation!.latitude > _customerLocation!.latitude
-          ? _driverLocation!.latitude
-          : _customerLocation!.latitude;
-      double minLng = _driverLocation!.longitude < _customerLocation!.longitude
-          ? _driverLocation!.longitude
-          : _customerLocation!.longitude;
-      double maxLng = _driverLocation!.longitude > _customerLocation!.longitude
-          ? _driverLocation!.longitude
-          : _customerLocation!.longitude;
+    // Collect all locations to show
+    final locations = <LatLng>[];
+    if (_customerLocation != null) locations.add(_customerLocation!);
+    if (_restaurantLocation != null) locations.add(_restaurantLocation!);
+    if (_driverLocation != null) locations.add(_driverLocation!);
+    
+    if (locations.isEmpty) return;
+    
+    if (locations.length > 1) {
+      // Calculate bounds to show all locations
+      double minLat = locations.map((l) => l.latitude).reduce((a, b) => a < b ? a : b);
+      double maxLat = locations.map((l) => l.latitude).reduce((a, b) => a > b ? a : b);
+      double minLng = locations.map((l) => l.longitude).reduce((a, b) => a < b ? a : b);
+      double maxLng = locations.map((l) => l.longitude).reduce((a, b) => a > b ? a : b);
+      
+      // Add padding
+      final latPadding = (maxLat - minLat) * 0.2;
+      final lngPadding = (maxLng - minLng) * 0.2;
       
       final bounds = LatLngBounds(
-        southwest: LatLng(minLat - 0.01, minLng - 0.01),
-        northeast: LatLng(maxLat + 0.01, maxLng + 0.01),
+        southwest: LatLng(minLat - latPadding, minLng - lngPadding),
+        northeast: LatLng(maxLat + latPadding, maxLng + lngPadding),
       );
       
       _mapController!.animateCamera(CameraUpdate.newLatLngBounds(bounds, 100));
-    } else if (_customerLocation != null) {
-      // Just show customer location
+    } else {
+      // Just show the single location
       _mapController!.animateCamera(
-        CameraUpdate.newLatLngZoom(_customerLocation!, 15),
+        CameraUpdate.newLatLngZoom(locations.first, 15),
+      );
+    }
+  }
+
+  /// Update camera to follow driver smoothly
+  void _updateCameraToFollowDriver() {
+    if (_mapController == null || _driverLocation == null) return;
+    
+    // If driver is moving, follow with appropriate zoom
+    // If driver is stationary, just center on driver
+    if (_driverSpeed != null && _driverSpeed! > 1.0) {
+      // Driver is moving - follow with heading if available
+      if (_driverHeading != null) {
+        _mapController!.animateCamera(
+          CameraUpdate.newCameraPosition(
+            CameraPosition(
+              target: _driverLocation!,
+              zoom: 16,
+              bearing: _driverHeading!,
+              tilt: 45, // Slight tilt for better view
+            ),
+          ),
+        );
+      } else {
+        // No heading, just center on driver
+        _mapController!.animateCamera(
+          CameraUpdate.newLatLngZoom(_driverLocation!, 16),
+        );
+      }
+    } else {
+      // Driver is stationary or slow - just center
+      _mapController!.animateCamera(
+        CameraUpdate.newLatLngZoom(_driverLocation!, 15),
       );
     }
   }
@@ -244,9 +316,9 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
         Marker(
           markerId: const MarkerId('restaurant'),
           position: _restaurantLocation!,
-          infoWindow: const InfoWindow(
+          infoWindow: InfoWindow(
             title: 'Restaurant',
-            snippet: 'Pickup location',
+            snippet: _order?.restaurantName ?? 'Pickup location',
           ),
           icon: BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueRed),
         ),
@@ -254,15 +326,29 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
     }
     
     if (_driverLocation != null) {
+      // Create custom driver marker with heading if available
+      BitmapDescriptor driverIcon = BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueBlue);
+      
+      // If heading is available, we could create a custom icon with direction
+      // For now, use default marker but include heading in info
+      String driverInfo = 'On the way';
+      if (_driverSpeed != null && _driverSpeed! > 0) {
+        final speedKmh = (_driverSpeed! * 3.6).toStringAsFixed(0);
+        driverInfo = 'Moving at ${speedKmh} km/h';
+      }
+      
       markers.add(
         Marker(
           markerId: const MarkerId('driver'),
           position: _driverLocation!,
-          infoWindow: const InfoWindow(
-            title: 'Driver',
-            snippet: 'On the way',
+          rotation: _driverHeading ?? 0, // Rotate marker based on heading
+          anchor: const Offset(0.5, 0.5), // Center the rotation
+          infoWindow: InfoWindow(
+            title: 'Driver Location',
+            snippet: driverInfo,
           ),
-          icon: BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueBlue),
+          icon: driverIcon,
+          flat: _driverHeading != null, // Make marker flat (rotate with map) if heading available
         ),
       );
     }
@@ -272,65 +358,161 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
     });
     
     // Update route if driver is available
-    if (_driverLocation != null && _customerLocation != null) {
+    if (_driverLocation != null) {
       await _updateRoute();
     }
   }
 
   Future<void> _updateRoute() async {
-    if (_driverLocation == null || _customerLocation == null) return;
+    if (_driverLocation == null) return;
+    
+    final polylines = <Polyline>{};
     
     try {
-      final points = await DirectionsService.getRoute(
-        startLat: _driverLocation!.latitude,
-        startLng: _driverLocation!.longitude,
-        endLat: _customerLocation!.latitude,
-        endLng: _customerLocation!.longitude,
-        mode: 'driving',
-      );
+      // Determine which route to show based on order status
+      final orderStatus = _order?.status;
       
-      if (points.isNotEmpty && mounted) {
+      if (orderStatus == OrderStatus.ready || 
+          orderStatus == OrderStatus.preparing ||
+          (orderStatus == OrderStatus.confirmed && _restaurantLocation != null)) {
+        // Driver is going to restaurant (or at restaurant)
+        if (_restaurantLocation != null) {
+          try {
+            final points = await DirectionsService.getRoute(
+              startLat: _driverLocation!.latitude,
+              startLng: _driverLocation!.longitude,
+              endLat: _restaurantLocation!.latitude,
+              endLng: _restaurantLocation!.longitude,
+              mode: 'driving',
+            );
+            
+            if (points.isNotEmpty) {
+              polylines.add(
+                Polyline(
+                  polylineId: const PolylineId('route_to_restaurant'),
+                  points: points,
+                  color: Colors.orange,
+                  width: 5,
+                  geodesic: true,
+                ),
+              );
+            } else {
+              // Fallback: straight line
+              polylines.add(
+                Polyline(
+                  polylineId: const PolylineId('route_to_restaurant_fallback'),
+                  points: [_driverLocation!, _restaurantLocation!],
+                  color: Colors.orange,
+                  width: 5,
+                  patterns: [PatternItem.dash(30), PatternItem.gap(10)],
+                ),
+              );
+            }
+          } catch (e) {
+            print('Error getting route to restaurant: $e');
+            if (_restaurantLocation != null) {
+              polylines.add(
+                Polyline(
+                  polylineId: const PolylineId('route_to_restaurant_fallback'),
+                  points: [_driverLocation!, _restaurantLocation!],
+                  color: Colors.orange,
+                  width: 5,
+                  patterns: [PatternItem.dash(30), PatternItem.gap(10)],
+                ),
+              );
+            }
+          }
+        }
+      }
+      
+      // If order is picked up or being delivered, show route to customer
+      if (orderStatus == OrderStatus.pickedUp || 
+          orderStatus == OrderStatus.pickedup ||
+          (orderStatus == OrderStatus.ready && _customerLocation != null)) {
+        if (_customerLocation != null) {
+          try {
+            final points = await DirectionsService.getRoute(
+              startLat: _driverLocation!.latitude,
+              startLng: _driverLocation!.longitude,
+              endLat: _customerLocation!.latitude,
+              endLng: _customerLocation!.longitude,
+              mode: 'driving',
+            );
+            
+            if (points.isNotEmpty) {
+              polylines.add(
+                Polyline(
+                  polylineId: const PolylineId('route_to_customer'),
+                  points: points,
+                  color: Colors.green,
+                  width: 5,
+                  geodesic: true,
+                ),
+              );
+            } else {
+              // Fallback: straight line
+              polylines.add(
+                Polyline(
+                  polylineId: const PolylineId('route_to_customer_fallback'),
+                  points: [_driverLocation!, _customerLocation!],
+                  color: Colors.green,
+                  width: 5,
+                  patterns: [PatternItem.dash(30), PatternItem.gap(10)],
+                ),
+              );
+            }
+          } catch (e) {
+            print('Error getting route to customer: $e');
+            if (_customerLocation != null) {
+              polylines.add(
+                Polyline(
+                  polylineId: const PolylineId('route_to_customer_fallback'),
+                  points: [_driverLocation!, _customerLocation!],
+                  color: Colors.green,
+                  width: 5,
+                  patterns: [PatternItem.dash(30), PatternItem.gap(10)],
+                ),
+              );
+            }
+          }
+        }
+      }
+      
+      // Also show route from restaurant to customer for reference
+      if (_restaurantLocation != null && _customerLocation != null) {
+        try {
+          final points = await DirectionsService.getRoute(
+            startLat: _restaurantLocation!.latitude,
+            startLng: _restaurantLocation!.longitude,
+            endLat: _customerLocation!.latitude,
+            endLng: _customerLocation!.longitude,
+            mode: 'driving',
+          );
+          
+          if (points.isNotEmpty) {
+            polylines.add(
+              Polyline(
+                polylineId: const PolylineId('route_restaurant_to_customer'),
+                points: points,
+                color: Colors.grey.withOpacity(0.3),
+                width: 3,
+                geodesic: true,
+                patterns: [PatternItem.dash(20), PatternItem.gap(10)],
+              ),
+            );
+          }
+        } catch (e) {
+          print('Error getting route from restaurant to customer: $e');
+        }
+      }
+      
+      if (mounted) {
         setState(() {
-          _polylines = {
-            Polyline(
-              polylineId: const PolylineId('route'),
-              points: points,
-              color: Colors.blue,
-              width: 5,
-              geodesic: true,
-            ),
-          };
-        });
-      } else {
-        // Fallback: show straight line
-        setState(() {
-          _polylines = {
-            Polyline(
-              polylineId: const PolylineId('fallback_route'),
-              points: [_driverLocation!, _customerLocation!],
-              color: Colors.blue,
-              width: 5,
-              patterns: [PatternItem.dash(30), PatternItem.gap(10)],
-            ),
-          };
+          _polylines = polylines;
         });
       }
     } catch (e) {
-      print('Error updating route: $e');
-      // Fallback: show straight line
-      if (mounted && _driverLocation != null && _customerLocation != null) {
-        setState(() {
-          _polylines = {
-            Polyline(
-              polylineId: const PolylineId('fallback_route'),
-              points: [_driverLocation!, _customerLocation!],
-              color: Colors.blue,
-              width: 5,
-              patterns: [PatternItem.dash(30), PatternItem.gap(10)],
-            ),
-          };
-        });
-      }
+      print('Error updating routes: $e');
     }
   }
 
@@ -428,7 +610,30 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Live Tracking'),
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back),
+          onPressed: () {
+            // Go back naturally to previous screen
+            Navigator.of(context).pop();
+          },
+        ),
         actions: [
+          // Toggle auto-follow driver
+          IconButton(
+            icon: Icon(
+              _autoFollowDriver ? Icons.my_location : Icons.location_searching,
+              color: _autoFollowDriver ? Colors.blue : Colors.grey,
+            ),
+            tooltip: _autoFollowDriver ? 'Auto-follow ON' : 'Auto-follow OFF',
+            onPressed: () {
+              setState(() {
+                _autoFollowDriver = !_autoFollowDriver;
+              });
+              if (_autoFollowDriver && _driverLocation != null) {
+                _updateCameraToFollowDriver();
+              }
+            },
+          ),
           IconButton(
             icon: const Icon(Icons.refresh),
             onPressed: () {
@@ -444,6 +649,14 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
         children: [
           GoogleMap(
             onMapCreated: _onMapCreated,
+            onCameraMoveStarted: () {
+              // User is manually moving the map - disable auto-follow temporarily
+              if (_autoFollowDriver) {
+                setState(() {
+                  _autoFollowDriver = false;
+                });
+              }
+            },
             initialCameraPosition: CameraPosition(
               target: _customerLocation ?? const LatLng(47.4979, 19.0402),
               zoom: 15,
@@ -531,27 +744,50 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
                           builder: (context, snapshot) {
                             if (snapshot.hasData && snapshot.data != null) {
                               final info = snapshot.data!;
-                              return Row(
+                              return Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Icon(Icons.drive_eta, size: 16, color: Colors.grey[600]),
-                                  const SizedBox(width: 4),
-                                  Text(
-                                    '${info['duration']} away',
-                                    style: TextStyle(
-                                      fontSize: 12,
-                                      color: Colors.grey[600],
-                                    ),
+                                  Row(
+                                    children: [
+                                      Icon(Icons.drive_eta, size: 16, color: Colors.grey[600]),
+                                      const SizedBox(width: 4),
+                                      Text(
+                                        '${info['duration']} away',
+                                        style: TextStyle(
+                                          fontSize: 12,
+                                          color: Colors.grey[600],
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                      const SizedBox(width: 16),
+                                      Icon(Icons.straighten, size: 16, color: Colors.grey[600]),
+                                      const SizedBox(width: 4),
+                                      Text(
+                                        info['distance'] as String,
+                                        style: TextStyle(
+                                          fontSize: 12,
+                                          color: Colors.grey[600],
+                                        ),
+                                      ),
+                                    ],
                                   ),
-                                  const SizedBox(width: 16),
-                                  Icon(Icons.straighten, size: 16, color: Colors.grey[600]),
-                                  const SizedBox(width: 4),
-                                  Text(
-                                    info['distance'] as String,
-                                    style: TextStyle(
-                                      fontSize: 12,
-                                      color: Colors.grey[600],
+                                  if (_driverSpeed != null && _driverSpeed! > 0) ...[
+                                    const SizedBox(height: 4),
+                                    Row(
+                                      children: [
+                                        Icon(Icons.speed, size: 14, color: Colors.blue[600]),
+                                        const SizedBox(width: 4),
+                                        Text(
+                                          'Speed: ${(_driverSpeed! * 3.6).toStringAsFixed(0)} km/h',
+                                          style: TextStyle(
+                                            fontSize: 11,
+                                            color: Colors.blue[600],
+                                            fontStyle: FontStyle.italic,
+                                          ),
+                                        ),
+                                      ],
                                     ),
-                                  ),
+                                  ],
                                 ],
                               );
                             }

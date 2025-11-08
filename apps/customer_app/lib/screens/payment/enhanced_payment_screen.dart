@@ -542,7 +542,7 @@ class _EnhancedPaymentScreenState extends State<EnhancedPaymentScreen> {
         return;
       }
 
-      stripe.PaymentResult result;
+      stripe.StripePaymentResult result;
 
       if (_selectedPaymentMethod == 'saved_card' && _selectedSavedMethod != null) {
         // For saved cards, we need to get the full card details from the user

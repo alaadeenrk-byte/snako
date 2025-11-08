@@ -1,9 +1,12 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:cloud_firestore/cloud_firestore.dart' hide Order;
 import 'package:shared_widgets/shared_widgets.dart';
 import 'package:shared_utils/shared_utils.dart';
 import 'package:shared_models/shared_models.dart';
+import 'package:shared_services/shared_services.dart';
+import 'package:google_maps_flutter/google_maps_flutter.dart';
 import '../../providers/order_provider.dart';
 import '../../providers/auth_provider.dart';
 
@@ -166,6 +169,16 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
                 fontSize: 12,
               ),
             ),
+            const SizedBox(height: 12),
+
+            // Live Tracking Map (for active orders with driver)
+            if (order.driverId != null && 
+                order.status != OrderStatus.delivered && 
+                order.status != OrderStatus.cancelled)
+              _LiveTrackingMapPreview(
+                order: order,
+              ),
+
             const SizedBox(height: 12),
 
             // Action Buttons
@@ -474,6 +487,368 @@ class _ItemNameState extends State<_ItemName> {
       '$display x${widget.quantity}',
       overflow: TextOverflow.ellipsis,
       style: TextStyle(color: Colors.grey[700]),
+    );
+  }
+}
+
+/// Live tracking map preview widget for order history
+class _LiveTrackingMapPreview extends StatefulWidget {
+  final Order order;
+
+  const _LiveTrackingMapPreview({
+    required this.order,
+  });
+
+  @override
+  State<_LiveTrackingMapPreview> createState() => _LiveTrackingMapPreviewState();
+}
+
+class _LiveTrackingMapPreviewState extends State<_LiveTrackingMapPreview> {
+  GoogleMapController? _mapController;
+  LatLng? _customerLocation;
+  LatLng? _restaurantLocation;
+  LatLng? _driverLocation;
+  Set<Marker> _markers = {};
+  Set<Polyline> _polylines = {};
+  StreamSubscription<Map<String, dynamic>?>? _locationSubscription;
+  StreamSubscription<DocumentSnapshot>? _orderSubscription;
+  bool _isLoading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _initializeMap();
+  }
+
+  @override
+  void dispose() {
+    _locationSubscription?.cancel();
+    _orderSubscription?.cancel();
+    _mapController?.dispose();
+    super.dispose();
+  }
+
+  Future<void> _initializeMap() async {
+    try {
+      // Set customer location from order
+      setState(() {
+        _customerLocation = LatLng(
+          widget.order.deliveryLocation.latitude,
+          widget.order.deliveryLocation.longitude,
+        );
+      });
+
+      // Get restaurant location
+      try {
+        final restaurantDoc = await FirebaseFirestore.instance
+            .collection('restaurants')
+            .doc(widget.order.restaurantId)
+            .get();
+        
+        if (restaurantDoc.exists) {
+          final restaurantData = restaurantDoc.data();
+          final location = restaurantData?['location'] as GeoPoint?;
+          if (location != null) {
+            setState(() {
+              _restaurantLocation = LatLng(
+                location.latitude,
+                location.longitude,
+              );
+            });
+          }
+        }
+      } catch (e) {
+        print('Error fetching restaurant location: $e');
+      }
+
+      // Start tracking driver location if driver is assigned
+      if (widget.order.driverId != null) {
+        _startDriverLocationTracking(widget.order.driverId!);
+      }
+
+      // Listen for order updates (in case driver gets assigned)
+      _orderSubscription = FirebaseFirestore.instance
+          .collection('orders')
+          .doc(widget.order.id)
+          .snapshots()
+          .listen((snapshot) {
+        if (snapshot.exists) {
+          final updatedOrder = Order.fromFirestore(snapshot);
+          if (updatedOrder.driverId != null && _locationSubscription == null) {
+            _startDriverLocationTracking(updatedOrder.driverId!);
+          }
+        }
+      });
+
+      await _updateMarkers();
+      setState(() {
+        _isLoading = false;
+      });
+    } catch (e) {
+      print('Error initializing map: $e');
+      setState(() {
+        _isLoading = false;
+      });
+    }
+  }
+
+  void _startDriverLocationTracking(String driverId) {
+    _locationSubscription?.cancel();
+    
+    _locationSubscription = LocationTrackingService.streamDriverLocation(driverId).listen(
+      (locationData) {
+        if (locationData != null && mounted) {
+          final lat = (locationData['latitude'] as num?)?.toDouble();
+          final lng = (locationData['longitude'] as num?)?.toDouble();
+          if (lat != null && lng != null) {
+            setState(() {
+              _driverLocation = LatLng(lat, lng);
+            });
+            _updateMarkers();
+            _updateRoute();
+          }
+        }
+      },
+      onError: (error) {
+        print('Error tracking driver location: $error');
+      },
+    );
+  }
+
+  Future<void> _updateMarkers() async {
+    final markers = <Marker>{};
+    
+    if (_customerLocation != null) {
+      markers.add(
+        Marker(
+          markerId: const MarkerId('customer'),
+          position: _customerLocation!,
+          infoWindow: const InfoWindow(
+            title: 'Your Location',
+            snippet: 'Delivery address',
+          ),
+          icon: BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueGreen),
+        ),
+      );
+    }
+    
+    if (_restaurantLocation != null) {
+      markers.add(
+        Marker(
+          markerId: const MarkerId('restaurant'),
+          position: _restaurantLocation!,
+          infoWindow: InfoWindow(
+            title: 'Restaurant',
+            snippet: widget.order.restaurantName ?? 'Pickup location',
+          ),
+          icon: BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueRed),
+        ),
+      );
+    }
+    
+    if (_driverLocation != null) {
+      markers.add(
+        Marker(
+          markerId: const MarkerId('driver'),
+          position: _driverLocation!,
+          infoWindow: const InfoWindow(
+            title: 'Driver',
+            snippet: 'On the way',
+          ),
+          icon: BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueBlue),
+        ),
+      );
+    }
+    
+    setState(() {
+      _markers = markers;
+    });
+  }
+
+  Future<void> _updateRoute() async {
+    if (_driverLocation == null) return;
+    
+    final polylines = <Polyline>{};
+    final orderStatus = widget.order.status;
+    
+    // Show route to restaurant if order is ready/preparing
+    if ((orderStatus == OrderStatus.ready || orderStatus == OrderStatus.preparing) &&
+        _restaurantLocation != null) {
+      polylines.add(
+        Polyline(
+          polylineId: const PolylineId('route_to_restaurant'),
+          points: [_driverLocation!, _restaurantLocation!],
+          color: Colors.orange,
+          width: 4,
+          patterns: [PatternItem.dash(20), PatternItem.gap(10)],
+        ),
+      );
+    }
+    
+    // Show route to customer if order is picked up
+    if ((orderStatus == OrderStatus.pickedUp || orderStatus == OrderStatus.pickedup) &&
+        _customerLocation != null) {
+      polylines.add(
+        Polyline(
+          polylineId: const PolylineId('route_to_customer'),
+          points: [_driverLocation!, _customerLocation!],
+          color: Colors.green,
+          width: 4,
+          patterns: [PatternItem.dash(20), PatternItem.gap(10)],
+        ),
+      );
+    }
+    
+    // Show reference route from restaurant to customer
+    if (_restaurantLocation != null && _customerLocation != null) {
+      polylines.add(
+        Polyline(
+          polylineId: const PolylineId('route_restaurant_to_customer'),
+          points: [_restaurantLocation!, _customerLocation!],
+          color: Colors.grey.withOpacity(0.3),
+          width: 2,
+          patterns: [PatternItem.dash(15), PatternItem.gap(10)],
+        ),
+      );
+    }
+    
+    setState(() {
+      _polylines = polylines;
+    });
+  }
+
+  void _onMapCreated(GoogleMapController controller) {
+    _mapController = controller;
+    Future.delayed(const Duration(milliseconds: 300), () {
+      _fitBounds();
+    });
+  }
+
+  void _fitBounds() {
+    if (_mapController == null) return;
+    
+    final locations = <LatLng>[];
+    if (_customerLocation != null) locations.add(_customerLocation!);
+    if (_restaurantLocation != null) locations.add(_restaurantLocation!);
+    if (_driverLocation != null) locations.add(_driverLocation!);
+    
+    if (locations.isEmpty) {
+      if (_customerLocation != null) {
+        _mapController!.animateCamera(
+          CameraUpdate.newLatLngZoom(_customerLocation!, 15),
+        );
+      }
+      return;
+    }
+    
+    if (locations.length > 1) {
+      double minLat = locations.map((l) => l.latitude).reduce((a, b) => a < b ? a : b);
+      double maxLat = locations.map((l) => l.latitude).reduce((a, b) => a > b ? a : b);
+      double minLng = locations.map((l) => l.longitude).reduce((a, b) => a < b ? a : b);
+      double maxLng = locations.map((l) => l.longitude).reduce((a, b) => a > b ? a : b);
+      
+      final latPadding = (maxLat - minLat) * 0.2;
+      final lngPadding = (maxLng - minLng) * 0.2;
+      
+      final bounds = LatLngBounds(
+        southwest: LatLng(minLat - latPadding, minLng - lngPadding),
+        northeast: LatLng(maxLat + latPadding, maxLng + lngPadding),
+      );
+      
+      _mapController!.animateCamera(CameraUpdate.newLatLngBounds(bounds, 80));
+    } else {
+      _mapController!.animateCamera(
+        CameraUpdate.newLatLngZoom(locations.first, 15),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_isLoading) {
+      return const SizedBox(
+        height: 200,
+        child: Center(child: CircularProgressIndicator()),
+      );
+    }
+
+    return Container(
+      height: 200,
+      margin: const EdgeInsets.only(bottom: 12),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: Colors.grey[300]!),
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(12),
+        child: Stack(
+          children: [
+            GoogleMap(
+              onMapCreated: _onMapCreated,
+              initialCameraPosition: CameraPosition(
+                target: _customerLocation ?? const LatLng(47.4979, 19.0402),
+                zoom: 13,
+              ),
+              markers: _markers,
+              polylines: _polylines,
+              mapType: MapType.normal,
+              myLocationEnabled: false,
+              myLocationButtonEnabled: false,
+              zoomControlsEnabled: false,
+              mapToolbarEnabled: false,
+              scrollGesturesEnabled: true,
+              zoomGesturesEnabled: true,
+            ),
+            // Tap to open full screen
+            Positioned.fill(
+              child: Material(
+                color: Colors.transparent,
+                child: InkWell(
+                  onTap: () {
+                    Navigator.of(context).pushNamed(
+                      '/live-tracking',
+                      arguments: widget.order.id,
+                    );
+                  },
+                  child: Container(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [
+                          Colors.transparent,
+                          Colors.black.withOpacity(0.3),
+                        ],
+                      ),
+                    ),
+                    child: const Align(
+                      alignment: Alignment.bottomCenter,
+                      child: Padding(
+                        padding: EdgeInsets.all(8.0),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(Icons.fullscreen, color: Colors.white, size: 16),
+                            SizedBox(width: 4),
+                            Text(
+                              'Tap to view full map',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 12,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

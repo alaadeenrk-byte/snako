@@ -6,6 +6,7 @@ import 'package:shared_models/shared_models.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/restaurant_provider.dart';
 import '../../providers/order_provider.dart';
+import '../../widgets/active_order_tracker.dart';
 import '../restaurant/restaurant_list_screen.dart';
 import '../order/cart_screen.dart';
 import '../profile/profile_screen.dart';
@@ -30,7 +31,13 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: _screens[_currentIndex],
+      body: Stack(
+        children: [
+          _screens[_currentIndex],
+          // Floating tracking button for active orders
+          const ActiveOrderTracker(),
+        ],
+      ),
       bottomNavigationBar: BottomNavigationBar(
         type: BottomNavigationBarType.fixed,
         currentIndex: _currentIndex,
@@ -198,6 +205,9 @@ class _HomeTabState extends State<HomeTab> {
       ),
       body: Column(
         children: [
+          // Active Order Banner (if any)
+          const ActiveOrderBanner(),
+          
           // Search Bar
           Padding(
             padding: const EdgeInsets.all(16.0),

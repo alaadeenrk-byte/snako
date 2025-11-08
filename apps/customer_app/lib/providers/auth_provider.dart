@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart' as firebase_auth;
 import 'package:shared_services/shared_services.dart';
@@ -10,6 +11,7 @@ class AuthProvider extends ChangeNotifier {
   UserModel.User? _user;
   bool _isLoading = false;
   String? _error;
+  StreamSubscription<firebase_auth.User?>? _authStateSubscription;
 
   UserModel.User? get user => _user;
   bool get isLoading => _isLoading;
@@ -21,19 +23,32 @@ class AuthProvider extends ChangeNotifier {
   }
 
   void _init() {
-    _authService.authStateChanges.listen((firebase_auth.User? user) {
+    // Cancel any existing subscription before creating a new one
+    _authStateSubscription?.cancel();
+    
+    _authStateSubscription = _authService.authStateChanges.listen((firebase_auth.User? user) {
       if (user != null) {
         _authService.getUserData(user.uid).then((UserModel.User? userData) {
-          _user = userData;
-          notifyListeners();
-          // Load favorites when user is authenticated
-          _loadUserData();
+          if (_authStateSubscription != null) { // Check if still active
+            _user = userData;
+            notifyListeners();
+            // Load favorites when user is authenticated
+            _loadUserData();
+          }
         });
       } else {
         _user = null;
         notifyListeners();
       }
     });
+  }
+
+  @override
+  void dispose() {
+    // CRITICAL: Cancel stream subscription to prevent memory leaks
+    _authStateSubscription?.cancel();
+    _authStateSubscription = null;
+    super.dispose();
   }
 
   void _loadUserData() {

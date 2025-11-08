@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:provider/provider.dart';
@@ -34,7 +35,6 @@ import 'screens/profile/payment_methods_screen.dart';
 import 'screens/profile/notifications_screen.dart';
 import 'screens/profile/help_support_screen.dart';
 import 'screens/profile/about_screen.dart';
-import 'screens/payment/payment_screen.dart';
 import 'screens/payment/enhanced_payment_screen.dart';
 import 'screens/payment/add_payment_method_screen.dart';
 import 'services/notification_service.dart';
@@ -42,20 +42,37 @@ import 'services/notification_service.dart';
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   
-  // Initialize Firebase with error handling
+  // Initialize Firebase with error handling and timeout to prevent hanging
   try {
+    // Add timeout to prevent infinite hanging
     await Firebase.initializeApp(
       options: DefaultFirebaseOptions.currentPlatform,
+    ).timeout(
+      const Duration(seconds: 10),
+      onTimeout: () {
+        print('Firebase initialization timed out after 10 seconds');
+        throw TimeoutException('Firebase initialization timeout');
+      },
     );
     
-    // Initialize notification service
-    await LocalNotificationService.initialize();
+    // Initialize notification service with timeout
+    await LocalNotificationService.initialize().timeout(
+      const Duration(seconds: 5),
+      onTimeout: () {
+        print('Notification service initialization timed out');
+      },
+    );
     
-    // Initialize Payment Service
-    await BasicPaymentService.initialize();
+    // Initialize Payment Service with timeout
+    await BasicPaymentService.initialize().timeout(
+      const Duration(seconds: 5),
+      onTimeout: () {
+        print('Payment service initialization timed out');
+      },
+    );
   } catch (e) {
     print('Firebase initialization failed: $e');
-    // Continue without Firebase for testing
+    // Continue without Firebase for testing - don't crash the app
   }
   
   runApp(const FoodDeliveryApp());

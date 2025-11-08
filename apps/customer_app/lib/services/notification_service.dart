@@ -56,6 +56,14 @@ class LocalNotificationService {
   static void _onNotificationTapped(NotificationResponse response) {
     print('Notification tapped: ${response.payload}');
     // Handle notification tap - navigate to relevant screen
+    if (response.payload != null) {
+      final payload = response.payload!;
+      if (payload.startsWith('delivery_tracking_')) {
+        final orderId = payload.replaceFirst('delivery_tracking_', '');
+        // Navigation will be handled by the app's navigation system
+        // This is called from the notification tap handler
+      }
+    }
   }
 
   static void _configureMessageHandlers() {
@@ -229,10 +237,10 @@ class LocalNotificationService {
         title = 'Order Being Prepared 👨‍🍳';
         break;
       case 'ready':
-        title = 'Order Ready for Pickup! 📦';
+        title = 'Order Ready for Pickup! ';
         break;
       case 'picked_up':
-        title = 'Order Picked Up! 🚗';
+        title = 'Order Picked Up! ';
         break;
       case 'delivered':
         title = 'Order Delivered! ';
