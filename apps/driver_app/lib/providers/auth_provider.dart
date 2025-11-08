@@ -57,11 +57,52 @@ class AuthProvider extends ChangeNotifier {
       print('[AuthProvider] Sign in completed, credential: ${credential != null}');
 
       if (credential != null) {
-        final userData = await _authService.getUserData(credential.user!.uid);
-        _user = userData;
-        _isLoading = false;
-        notifyListeners();
-        return true;
+        print('[AuthProvider] Fetching user data for UID: ${credential.user!.uid}');
+        try {
+          final userData = await _authService.getUserData(credential.user!.uid).timeout(
+            const Duration(seconds: 15),
+            onTimeout: () {
+              print('[AuthProvider] getUserData timed out after 15 seconds');
+              throw Exception('Failed to load user data. Please check your internet connection and try again.');
+            },
+          );
+          
+          if (userData == null) {
+            print('[AuthProvider] WARNING: User data is null for UID: ${credential.user!.uid}');
+            _error = 'User account not found in database. Please contact support or try registering again.';
+            _isLoading = false;
+            notifyListeners();
+            return false;
+          }
+          
+          print('[AuthProvider] User data loaded successfully: ${userData.name} (${userData.userType})');
+          _user = userData;
+          _isLoading = false;
+          notifyListeners();
+          return true;
+        } catch (e) {
+          print('[AuthProvider] Error fetching user data: $e');
+          print('[AuthProvider] Error type: ${e.runtimeType}');
+          print('[AuthProvider] Full error: ${e.toString()}');
+          
+          // Provide more specific error messages
+          String errorMessage = e.toString();
+          if (errorMessage.contains('timeout') || errorMessage.contains('network')) {
+            _error = 'Network timeout. Please check your internet connection and try again.';
+          } else if (errorMessage.contains('Permission denied') || errorMessage.contains('PERMISSION_DENIED')) {
+            _error = 'Permission denied. Please check your Firestore security rules.';
+          } else if (errorMessage.contains('does not exist and could not be created')) {
+            _error = 'User account not found. Please try registering again or contact support.';
+          } else if (errorMessage.contains('Failed to create user document')) {
+            _error = 'Failed to create user profile. Please try again or contact support.';
+          } else {
+            _error = 'Failed to load user profile: ${errorMessage.length > 100 ? errorMessage.substring(0, 100) : errorMessage}';
+          }
+          
+          _isLoading = false;
+          notifyListeners();
+          return false;
+        }
       }
 
       _isLoading = false;

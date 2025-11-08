@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:shared_services/shared_services.dart';
 import 'package:shared_models/shared_models.dart';
@@ -9,52 +10,101 @@ class OrderProvider extends ChangeNotifier {
   List<Order> _myOrders = [];
   bool _isLoading = false;
   String? _error;
+  StreamSubscription<List<Order>>? _availableOrdersSubscription;
 
   List<Order> get availableOrders => _availableOrders;
   List<Order> get myOrders => _myOrders;
   bool get isLoading => _isLoading;
   String? get error => _error;
 
+  @override
+  void dispose() {
+    _availableOrdersSubscription?.cancel();
+    _myOrdersSubscription?.cancel();
+    super.dispose();
+  }
+
   void loadAvailableOrders() {
     try {
+      print('[OrderProvider] ========================================');
+      print('[OrderProvider] loadAvailableOrders() called');
+      print('[OrderProvider] Current state:');
+      print('  - _availableOrders.length: ${_availableOrders.length}');
+      print('  - _isLoading: $_isLoading');
+      print('  - _error: $_error');
+      print('[OrderProvider] ========================================');
+      
       _isLoading = true;
       _error = null;
       notifyListeners();
 
-      _firestoreService.getAvailableOrders().listen(
+      // Cancel existing subscription if any
+      _availableOrdersSubscription?.cancel();
+      print('[OrderProvider] Cancelled previous subscription (if any)');
+
+      // Subscribe to available orders stream
+      print('[OrderProvider] Creating new stream subscription...');
+      _availableOrdersSubscription = _firestoreService.getAvailableOrders().listen(
         (orders) {
+          print('[OrderProvider] ========================================');
+          print('[OrderProvider] Stream emitted: ${orders.length} orders');
+          print('[OrderProvider] Order IDs: ${orders.map((o) => o.id.substring(0, 8)).join(", ")}');
+          print('[OrderProvider] Calling notifyListeners()...');
+          
           _availableOrders = orders;
           _isLoading = false;
+          _error = null;
+          
+          // Force notify listeners
           notifyListeners();
+          
+          print('[OrderProvider] notifyListeners() called');
+          print('[OrderProvider] Current _availableOrders.length: ${_availableOrders.length}');
+          print('[OrderProvider] ========================================');
         },
-        onError: (e) {
-          _error = e.toString();
+        onError: (e, stackTrace) {
+          print('[OrderProvider] ✗✗✗ STREAM ERROR ✗✗✗');
+          print('[OrderProvider] Error: $e');
+          print('[OrderProvider] Stack: ${stackTrace.toString().split('\n').take(3).join('\n')}');
+          _error = 'Failed to load available orders: ${e.toString()}';
           _isLoading = false;
           notifyListeners();
         },
+        cancelOnError: false, // Keep listening even if there's an error
       );
+      
+      print('[OrderProvider] Stream subscription created');
     } catch (e) {
-      _error = e.toString();
+      print('[OrderProvider] Exception loading available orders: $e');
+      _error = 'Failed to load available orders: ${e.toString()}';
       _isLoading = false;
       notifyListeners();
     }
   }
 
+  StreamSubscription<List<Order>>? _myOrdersSubscription;
+
   void loadMyOrders(String driverId) {
     try {
-      print('Loading driver orders for driverId: $driverId');
-      _isLoading = true;
+      print('[OrderProvider] Loading driver orders for driverId: $driverId');
+      
+      // Cancel existing subscription
+      _myOrdersSubscription?.cancel();
+      
+      // Don't set loading to true immediately - let the stream handle it
+      // This prevents infinite loading if stream never emits
       _error = null;
       notifyListeners();
 
-      _firestoreService.getDriverOrders(driverId).listen(
+      _myOrdersSubscription = _firestoreService.getDriverOrders(driverId).listen(
         (orders) {
-          print('Received ${orders.length} orders for driver $driverId');
+          print('[OrderProvider] Received ${orders.length} orders for driver $driverId');
           for (final order in orders) {
             print('   - Order ${order.id.substring(0, 8)}: status=${order.status.name}, driverId=${order.driverId}');
           }
           _myOrders = orders;
           _isLoading = false;
+          _error = null;
           notifyListeners();
         },
         onError: (e) {
@@ -99,18 +149,55 @@ class OrderProvider extends ChangeNotifier {
     }
   }
 
-  Future<void> rejectOrder(String orderId) async {
+  Future<void> rejectOrder(String orderId, {String? driverId}) async {
     try {
+      print('[OrderProvider] ========================================');
+      print('[OrderProvider] rejectOrder called');
+      print('[OrderProvider] Order ID: $orderId');
+      print('[OrderProvider] Driver ID: $driverId');
+      
       _isLoading = true;
       _error = null;
       notifyListeners();
 
-      // Remove from available orders (driver won't see it again)
-      _availableOrders.removeWhere((order) => order.id == orderId);
+      // Always fetch the latest order state from Firestore
+      final order = await _firestoreService.getOrder(orderId);
+      print('[OrderProvider] Current order state from Firestore:');
+      print('  - Order exists: ${order != null}');
+      if (order != null) {
+        print('  - Order driverId: ${order.driverId}');
+        print('  - Order status: ${order.status.name}');
+        print('  - Order restaurantId: ${order.restaurantId}');
+      }
+      
+      // Check if this order is assigned to the driver
+      if (order != null && order.driverId != null && driverId != null && order.driverId == driverId) {
+        // Order is assigned to this driver - unassign it and return to restaurant
+        print('[OrderProvider] ✓ Order is assigned to this driver - unassigning...');
+        await _firestoreService.unassignDriverFromOrder(orderId, driverId);
+        print('[OrderProvider] ✓ Unassign completed successfully');
+        
+        // Remove from my orders
+        _myOrders.removeWhere((order) => order.id == orderId);
+        print('[OrderProvider] ✓ Removed from local myOrders list');
+      } else if (order != null && order.driverId != null) {
+        // Order is assigned to a different driver - can't reject
+        print('[OrderProvider] ✗ Order is assigned to a different driver (${order.driverId}), not this driver ($driverId)');
+        _error = 'This order is assigned to a different driver';
+      } else {
+        // Order is not assigned (available order) - just remove from local list
+        // The order stays available for other drivers
+        print('[OrderProvider] Order is not assigned (available order) - removing from local list only');
+        _availableOrders.removeWhere((order) => order.id == orderId);
+      }
       
       _isLoading = false;
       notifyListeners();
-    } catch (e) {
+      print('[OrderProvider] ========================================');
+    } catch (e, stackTrace) {
+      print('[OrderProvider] ✗✗✗ ERROR rejecting order ✗✗✗');
+      print('[OrderProvider] Error: $e');
+      print('[OrderProvider] Stack: ${stackTrace.toString().split('\n').take(5).join('\n')}');
       _error = e.toString();
       _isLoading = false;
       notifyListeners();

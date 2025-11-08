@@ -82,6 +82,13 @@ class _HomeScreenState extends State<HomeScreen> {
           setState(() {
             _currentIndex = index;
           });
+          
+          // Refresh available orders when switching to Available tab (index 1)
+          if (index == 1) {
+            final orderProvider = context.read<OrderProvider>();
+            print('[HomeScreen] Switched to Available Orders tab, refreshing...');
+            orderProvider.loadAvailableOrders();
+          }
         },
         items: const [
           BottomNavigationBarItem(

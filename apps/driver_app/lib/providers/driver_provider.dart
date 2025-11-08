@@ -17,26 +17,69 @@ class DriverProvider extends ChangeNotifier {
 
   Future<void> loadDriver(String driverId) async {
     try {
+      print('[DriverProvider] Loading driver with ID: $driverId');
       _isLoading = true;
       _error = null;
       notifyListeners();
 
-      final driver = await _firestoreService.getDriver(driverId);
+      final driver = await _firestoreService.getDriver(driverId).timeout(
+        const Duration(seconds: 10),
+        onTimeout: () {
+          print('[DriverProvider] Timeout loading driver');
+          throw Exception('Timeout loading driver data. Please check your internet connection.');
+        },
+      );
+      
       if (driver != null) {
+        print('[DriverProvider] Driver loaded successfully: ${driver.name}');
         _driver = driver;
         
         // Set driver as available when they sign in
         if (driver.status == models.DriverStatus.offline) {
+          print('[DriverProvider] Setting driver status to available');
           await updateDriverStatus(models.DriverStatus.available);
         }
+      } else {
+        print('[DriverProvider] WARNING: Driver document not found for ID: $driverId');
+        print('[DriverProvider] Attempting to create driver document...');
         
-        // Update driver location to current location
-        // This will be called from the location provider
-        // await updateLocationFromCurrentPosition();
+        // Try to create driver document if it doesn't exist
+        // Use AuthService to get user data
+        try {
+          final authService = AuthService();
+          final user = await authService.getUserData(driverId);
+          if (user != null && user.userType == models.UserType.driver) {
+            // Create driver document
+            final newDriver = models.Driver(
+              id: driverId,
+              name: user.name,
+              email: user.email,
+              phone: user.phone,
+              vehicleType: '',
+              licenseNumber: '',
+              status: models.DriverStatus.available,
+              isVerified: true,
+              isActive: true,
+              createdAt: DateTime.now(),
+              updatedAt: DateTime.now(),
+            );
+            
+            await _firestoreService.updateDriver(newDriver);
+            _driver = newDriver;
+            print('[DriverProvider] Driver document created successfully');
+          } else {
+            _error = 'Driver profile not found. Please contact support.';
+          }
+        } catch (e) {
+          print('[DriverProvider] Error creating driver document: $e');
+          _error = 'Driver profile not found and could not be created: $e';
+        }
       }
+      
       _isLoading = false;
       notifyListeners();
     } catch (e) {
+      print('[DriverProvider] Error loading driver: $e');
       _error = e.toString();
       _isLoading = false;
       notifyListeners();
