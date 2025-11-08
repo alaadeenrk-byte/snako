@@ -831,13 +831,14 @@ class _NavigationScreenState extends State<NavigationScreen> {
             myLocationButtonEnabled: true,
             mapType: MapType.normal,
             compassEnabled: true,
-            zoomControlsEnabled: true,
-            trafficEnabled: false,
+            zoomControlsEnabled: false, // We'll add custom controls
+            trafficEnabled: true, // Enable traffic for better navigation
             zoomGesturesEnabled: true,
             scrollGesturesEnabled: true,
             tiltGesturesEnabled: true,
             rotateGesturesEnabled: true,
             mapToolbarEnabled: false,
+            liteModeEnabled: false,
             onTap: (LatLng location) {
               print('[Navigation] Map tapped at: ${location.latitude}, ${location.longitude}');
             },
@@ -855,25 +856,6 @@ class _NavigationScreenState extends State<NavigationScreen> {
                 }
               });
             },
-          ),
-          // Debug info banner - at top
-          Positioned(
-            top: 0,
-            left: 0,
-            right: 0,
-            child: Container(
-              width: double.infinity,
-              color: Colors.blue[200]!.withOpacity(0.9),
-              padding: const EdgeInsets.all(8),
-              child: Text(
-                'Map: ${_mapController != null ? "OK" : "WAIT"} | '
-                'Loc: ${_currentLocation != null ? "OK" : "NO"} '
-                'Rest: ${_restaurantLocation != null ? "OK" : "NO"} '
-                'Cust: ${_customerLocation != null ? "OK" : "NO"}',
-                style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold),
-                textAlign: TextAlign.center,
-              ),
-            ),
           ),
           // Loading overlay
           if (_isLoading)
@@ -893,57 +875,117 @@ class _NavigationScreenState extends State<NavigationScreen> {
                 ),
               ),
             ),
-          // Status Card
+          // Status Card - Modern Design
           Positioned(
-            top: 50,
+            top: MediaQuery.of(context).padding.top + 8,
             left: 16,
             right: 16,
             child: Card(
-              elevation: 4,
-              child: Padding(
-                padding: const EdgeInsets.all(12),
+              elevation: 8,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
+              ),
+              child: Container(
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(16),
+                  gradient: LinearGradient(
+                    colors: _activeDestination == 'customer'
+                        ? [Colors.green.shade50, Colors.green.shade100]
+                        : [Colors.red.shade50, Colors.red.shade100],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                  ),
+                ),
+                padding: const EdgeInsets.all(16),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Row(
                       children: [
-                        Icon(
-                          _activeDestination == 'customer' 
-                              ? Icons.local_shipping 
-                              : Icons.restaurant,
-                          color: _activeDestination == 'customer' 
-                              ? Colors.green 
-                              : Colors.red,
+                        Container(
+                          padding: const EdgeInsets.all(10),
+                          decoration: BoxDecoration(
+                            color: _activeDestination == 'customer' 
+                                ? Colors.green 
+                                : Colors.red,
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Icon(
+                            _activeDestination == 'customer' 
+                                ? Icons.local_shipping 
+                                : Icons.restaurant,
+                            color: Colors.white,
+                            size: 24,
+                          ),
                         ),
-                        const SizedBox(width: 8),
+                        const SizedBox(width: 12),
                         Expanded(
-                          child: Text(
-                            _activeDestination == 'customer'
-                                ? 'Delivering to Customer'
-                                : 'Pickup from Restaurant',
-                            style: const TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.bold,
-                            ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                _activeDestination == 'customer'
+                                    ? 'Delivering to Customer'
+                                    : 'Pickup from Restaurant',
+                                style: const TextStyle(
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.bold,
+                                  color: Colors.black87,
+                                ),
+                              ),
+                              if (_currentOrder != null) ...[
+                                const SizedBox(height: 4),
+                                Text(
+                                  'Order #${_currentOrder!.id.substring(0, 8)}',
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    color: Colors.grey[700],
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                ),
+                              ],
+                            ],
                           ),
                         ),
                       ],
                     ),
                     if (_currentOrder != null) ...[
-                      const SizedBox(height: 8),
-                      Text(
-                        'Order #${_currentOrder!.id.substring(0, 8)}',
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: Colors.grey[600],
+                      const SizedBox(height: 12),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(20),
+                          border: Border.all(
+                            color: _activeDestination == 'customer'
+                                ? Colors.green.shade300
+                                : Colors.red.shade300,
+                            width: 1,
+                          ),
                         ),
-                      ),
-                      Text(
-                        'Status: ${_currentOrder!.status.name}',
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: Colors.grey[600],
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Icons.info_outline,
+                              size: 16,
+                              color: _activeDestination == 'customer'
+                                  ? Colors.green
+                                  : Colors.red,
+                            ),
+                            const SizedBox(width: 6),
+                            Text(
+                              'Status: ${_currentOrder!.status.name.toUpperCase()}',
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                color: _activeDestination == 'customer'
+                                    ? Colors.green.shade700
+                                    : Colors.red.shade700,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     ],
@@ -966,149 +1008,118 @@ class _NavigationScreenState extends State<NavigationScreen> {
                     orderStatus == OrderStatus.confirmed;
                 
                 return Card(
-                  elevation: 4,
-                  child: Padding(
+                  elevation: 8,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Container(
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(20),
+                      color: Colors.white,
+                    ),
                     padding: const EdgeInsets.all(16),
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        // Route switching buttons - ALWAYS ENABLED for testing
+                        // Route switching buttons - Side by side
                         Row(
                           children: [
                             Expanded(
-                              child: ElevatedButton.icon(
+                              child: _buildRouteButton(
+                                icon: Icons.restaurant,
+                                label: 'Restaurant',
+                                isActive: _activeDestination == 'restaurant',
+                                color: Colors.red,
                                 onPressed: () {
-                                  // Ensure location tracking is active when navigating
                                   if (_locationSubscription == null) {
                                     _startLocationTracking();
                                   }
                                   _switchRoute('restaurant');
                                 },
-                                icon: const Icon(Icons.restaurant),
-                                label: const Text('To Restaurant'),
-                                style: ElevatedButton.styleFrom(
-                                  backgroundColor: _activeDestination == 'restaurant' 
-                                      ? Colors.red 
-                                      : Colors.red[300],
-                                  foregroundColor: Colors.white,
-                                  padding: const EdgeInsets.symmetric(vertical: 16),
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            // Navigation arrow button for restaurant
-                            IconButton(
-                              onPressed: _restaurantLocation != null
-                                  ? () {
-                                      // Ensure location tracking is active when navigating
-                                      if (_locationSubscription == null) {
-                                        _startLocationTracking();
+                                onNavigate: _restaurantLocation != null
+                                    ? () {
+                                        if (_locationSubscription == null) {
+                                          _startLocationTracking();
+                                        }
+                                        _openGoogleMapsNavigation('restaurant');
                                       }
-                                      _openGoogleMapsNavigation('restaurant');
-                                    }
-                                  : null,
-                              icon: const Icon(Icons.navigation),
-                              color: Colors.red,
-                              iconSize: 28,
-                              tooltip: 'Open Google Maps navigation to Restaurant',
-                              style: IconButton.styleFrom(
-                                backgroundColor: Colors.red[50],
-                                padding: const EdgeInsets.all(12),
+                                    : null,
                               ),
                             ),
-                          ],
-                        ),
-                        const SizedBox(height: 8),
-                        Row(
-                          children: [
+                            const SizedBox(width: 12),
                             Expanded(
-                              child: ElevatedButton.icon(
+                              child: _buildRouteButton(
+                                icon: Icons.person,
+                                label: 'Customer',
+                                isActive: _activeDestination == 'customer',
+                                color: Colors.green,
                                 onPressed: () {
-                                  // Ensure location tracking is active when navigating
                                   if (_locationSubscription == null) {
                                     _startLocationTracking();
                                   }
                                   _switchRoute('customer');
                                 },
-                                icon: const Icon(Icons.person),
-                                label: const Text('To Customer'),
-                                style: ElevatedButton.styleFrom(
-                                  backgroundColor: _activeDestination == 'customer' 
-                                      ? Colors.green 
-                                      : Colors.green[300],
-                                  foregroundColor: Colors.white,
-                                  padding: const EdgeInsets.symmetric(vertical: 16),
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            // Navigation arrow button for customer
-                            IconButton(
-                              onPressed: _customerLocation != null
-                                  ? () {
-                                      // Ensure location tracking is active when navigating
-                                      if (_locationSubscription == null) {
-                                        _startLocationTracking();
+                                onNavigate: _customerLocation != null
+                                    ? () {
+                                        if (_locationSubscription == null) {
+                                          _startLocationTracking();
+                                        }
+                                        _openGoogleMapsNavigation('customer');
                                       }
-                                      _openGoogleMapsNavigation('customer');
-                                    }
-                                  : null,
-                              icon: const Icon(Icons.navigation),
-                              color: Colors.green,
-                              iconSize: 28,
-                              tooltip: 'Open Google Maps navigation to Customer',
-                              style: IconButton.styleFrom(
-                                backgroundColor: Colors.green[50],
-                                padding: const EdgeInsets.all(12),
+                                    : null,
                               ),
                             ),
                           ],
                         ),
-                        // Debug info
-                        if (_restaurantLocation == null || _customerLocation == null || _currentLocation == null)
-                          Padding(
-                            padding: const EdgeInsets.only(top: 8),
-                            child: Text(
-                              'Waiting for: ${_currentLocation == null ? "Location " : ""}'
-                              '${_restaurantLocation == null ? "Restaurant " : ""}'
-                              '${_customerLocation == null ? "Customer" : ""}',
-                              style: TextStyle(
-                                fontSize: 10,
-                                color: Colors.orange[700],
-                              ),
-                              textAlign: TextAlign.center,
-                            ),
-                          ),
-                        const SizedBox(height: 12),
                         // Action button
-                        if (canPickup)
+                        if (canPickup) ...[
+                          const SizedBox(height: 12),
                           SizedBox(
                             width: double.infinity,
                             child: ElevatedButton.icon(
                               onPressed: () => _pickupOrder(orderProvider),
-                              icon: const Icon(Icons.check_circle),
-                              label: const Text('Mark as Picked Up'),
+                              icon: const Icon(Icons.check_circle, size: 22),
+                              label: const Text(
+                                'Mark as Picked Up',
+                                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                              ),
                               style: ElevatedButton.styleFrom(
                                 backgroundColor: Colors.orange,
                                 foregroundColor: Colors.white,
-                                padding: const EdgeInsets.symmetric(vertical: 14),
+                                padding: const EdgeInsets.symmetric(vertical: 16),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                elevation: 4,
+                                shadowColor: Colors.orange.withOpacity(0.5),
                               ),
                             ),
-                          )
-                        else if (isPickedUp)
+                          ),
+                        ]
+                        else if (isPickedUp) ...[
+                          const SizedBox(height: 12),
                           SizedBox(
                             width: double.infinity,
                             child: ElevatedButton.icon(
                               onPressed: () => _deliverOrder(orderProvider),
-                              icon: const Icon(Icons.check_circle),
-                              label: const Text('Mark as Delivered'),
+                              icon: const Icon(Icons.done_all, size: 22),
+                              label: const Text(
+                                'Mark as Delivered',
+                                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                              ),
                               style: ElevatedButton.styleFrom(
                                 backgroundColor: Colors.green,
                                 foregroundColor: Colors.white,
-                                padding: const EdgeInsets.symmetric(vertical: 14),
+                                padding: const EdgeInsets.symmetric(vertical: 16),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                elevation: 4,
+                                shadowColor: Colors.green.withOpacity(0.5),
                               ),
                             ),
                           ),
+                        ],
                       ],
                     ),
                   ),
@@ -1117,6 +1128,75 @@ class _NavigationScreenState extends State<NavigationScreen> {
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildRouteButton({
+    required IconData icon,
+    required String label,
+    required bool isActive,
+    required Color color,
+    required VoidCallback onPressed,
+    VoidCallback? onNavigate,
+  }) {
+    return Container(
+      decoration: BoxDecoration(
+        color: isActive ? color : color.withOpacity(0.3),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: isActive ? color : color.withOpacity(0.5),
+          width: 2,
+        ),
+      ),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onPressed,
+          borderRadius: BorderRadius.circular(12),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 12),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(icon, color: isActive ? Colors.white : color, size: 20),
+                const SizedBox(width: 8),
+                Flexible(
+                  child: Text(
+                    label,
+                    style: TextStyle(
+                      color: isActive ? Colors.white : color,
+                      fontWeight: FontWeight.bold,
+                      fontSize: 14,
+                    ),
+                    textAlign: TextAlign.center,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                if (onNavigate != null) ...[
+                  const SizedBox(width: 8),
+                  GestureDetector(
+                    onTap: onNavigate,
+                    child: Container(
+                      padding: const EdgeInsets.all(6),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withOpacity(0.3),
+                        shape: BoxShape.circle,
+                      ),
+                      child: Icon(
+                        Icons.navigation,
+                        color: isActive ? Colors.white : color,
+                        size: 18,
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }

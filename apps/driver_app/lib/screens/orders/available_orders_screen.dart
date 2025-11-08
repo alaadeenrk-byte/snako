@@ -298,30 +298,6 @@ class _AvailableOrdersScreenState extends State<AvailableOrdersScreen> {
                                   label: const Text('Details'),
                                 ),
                               ),
-                              const SizedBox(width: 8),
-                              Expanded(
-                                child: OutlinedButton.icon(
-                                  onPressed: () => _rejectOrder(order.id),
-                                  icon: const Icon(Icons.close),
-                                  label: const Text('Reject'),
-                                  style: OutlinedButton.styleFrom(
-                                    foregroundColor: Colors.red,
-                                    side: const BorderSide(color: Colors.red),
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(width: 8),
-                              Expanded(
-                                child: ElevatedButton.icon(
-                                  onPressed: () => _acceptOrder(order.id),
-                                  icon: const Icon(Icons.check),
-                                  label: const Text('Accept'),
-                                  style: ElevatedButton.styleFrom(
-                                    backgroundColor: Colors.green,
-                                    foregroundColor: Colors.white,
-                                  ),
-                                ),
-                              ),
                             ],
                           ),
                         ],
@@ -337,36 +313,6 @@ class _AvailableOrdersScreenState extends State<AvailableOrdersScreen> {
     );
   }
 
-  void _acceptOrder(String orderId) {
-    final authProvider = context.read<AuthProvider>();
-    final orderProvider = context.read<OrderProvider>();
-    
-    if (authProvider.user != null) {
-      orderProvider.acceptOrder(orderId, authProvider.user!.id);
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Order accepted successfully!'),
-          backgroundColor: Colors.green,
-        ),
-      );
-    }
-  }
-
-  void _rejectOrder(String orderId) {
-    final authProvider = context.read<AuthProvider>();
-    final orderProvider = context.read<OrderProvider>();
-    
-    // Pass driverId if available (for assigned orders), null for available orders
-    final driverId = authProvider.user?.id;
-    orderProvider.rejectOrder(orderId, driverId: driverId);
-    
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Order rejected. It will be available for other drivers.'),
-        backgroundColor: Colors.orange,
-      ),
-    );
-  }
 
   String _calculateDistance(shared_models.Order order) {
     // This would normally calculate the actual distance

@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_widgets/shared_widgets.dart';
 import 'package:shared_models/shared_models.dart';
+import 'package:shared_services/shared_services.dart';
+import 'package:image_picker/image_picker.dart';
+import 'dart:io';
 import '../../providers/auth_provider.dart';
 import '../../providers/driver_provider.dart';
 
@@ -18,7 +21,9 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   final _phoneController = TextEditingController();
   final _vehicleTypeController = TextEditingController();
   final _licenseNumberController = TextEditingController();
-  
+  final ImagePicker _imagePicker = ImagePicker();
+  File? _selectedImage;
+  bool _isUploadingImage = false;
   bool _isLoading = false;
 
   @override
@@ -36,6 +41,88 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       _phoneController.text = driver.phone ?? '';
       _vehicleTypeController.text = driver.vehicleType ?? '';
       _licenseNumberController.text = driver.licenseNumber ?? '';
+    }
+  }
+
+  Future<void> _pickImage() async {
+    try {
+      final XFile? image = await _imagePicker.pickImage(
+        source: ImageSource.gallery,
+        maxWidth: 512,
+        maxHeight: 512,
+        imageQuality: 80,
+      );
+      
+      if (image != null) {
+        setState(() {
+          _selectedImage = File(image.path);
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Error picking image: ${e.toString()}'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    }
+  }
+
+  Future<void> _uploadProfileImage() async {
+    if (_selectedImage == null) return;
+
+    setState(() {
+      _isUploadingImage = true;
+    });
+
+    try {
+      final driverProvider = context.read<DriverProvider>();
+      final driver = driverProvider.driver;
+      
+      if (driver != null) {
+        final storageService = StorageService();
+        final imageUrl = await storageService.uploadProfileImage(
+          imageFile: _selectedImage!,
+          userId: driver.id,
+        );
+
+        // Update driver with new profile image URL
+        final updatedDriver = driver.copyWith(
+          profileImageUrl: imageUrl,
+          updatedAt: DateTime.now(),
+        );
+
+        await driverProvider.updateDriver(updatedDriver);
+
+        if (mounted) {
+          setState(() {
+            _selectedImage = null;
+            _isUploadingImage = false;
+          });
+          
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Profile picture updated successfully!'),
+              backgroundColor: Colors.green,
+            ),
+          );
+        }
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _isUploadingImage = false;
+        });
+        
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Error uploading image: ${e.toString()}'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
     }
   }
 
@@ -73,6 +160,57 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              // Profile Picture Section
+              Center(
+                child: Column(
+                  children: [
+                    Stack(
+                      children: [
+                        CircleAvatar(
+                          radius: 60,
+                          backgroundImage: _selectedImage != null
+                              ? FileImage(_selectedImage!)
+                              : (context.read<DriverProvider>().driver?.profileImageUrl != null
+                                  ? NetworkImage(context.read<DriverProvider>().driver!.profileImageUrl!)
+                                  : null),
+                          child: _selectedImage == null && 
+                                 context.read<DriverProvider>().driver?.profileImageUrl == null
+                              ? const Icon(Icons.person, size: 60)
+                              : null,
+                        ),
+                        if (_isUploadingImage)
+                          Positioned.fill(
+                            child: Container(
+                              decoration: BoxDecoration(
+                                color: Colors.black54,
+                                borderRadius: BorderRadius.circular(60),
+                              ),
+                              child: const Center(
+                                child: CircularProgressIndicator(
+                                  color: Colors.white,
+                                ),
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+                    TextButton.icon(
+                      onPressed: _isUploadingImage ? null : () {
+                        _pickImage().then((_) {
+                          if (_selectedImage != null) {
+                            _uploadProfileImage();
+                          }
+                        });
+                      },
+                      icon: const Icon(Icons.camera_alt),
+                      label: Text(_isUploadingImage ? 'Uploading...' : 'Change Photo'),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 32),
+              
               // Personal Information
               Text(
                 'Personal Information',

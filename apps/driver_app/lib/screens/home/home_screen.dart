@@ -284,14 +284,27 @@ class _HomeTabState extends State<HomeTab> {
                 const SizedBox(height: 24),
 
                 // Recent Orders
-                Text(
-                  'Recent Orders',
-                  style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                    fontWeight: FontWeight.bold,
-                  ),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      'Recent Orders',
+                      style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    if (orderProvider.visibleOrders.isNotEmpty)
+                      IconButton(
+                        icon: const Icon(Icons.delete_sweep),
+                        tooltip: 'Hide All Orders',
+                        onPressed: () {
+                          _showHideAllConfirmation(context, orderProvider.visibleOrders.length);
+                        },
+                      ),
+                  ],
                 ),
                 const SizedBox(height: 16),
-                if (orderProvider.myOrders.isEmpty)
+                if (orderProvider.visibleOrders.isEmpty)
                   const Card(
                     child: Padding(
                       padding: EdgeInsets.all(32),
@@ -306,9 +319,9 @@ class _HomeTabState extends State<HomeTab> {
                   ListView.builder(
                     shrinkWrap: true,
                     physics: const NeverScrollableScrollPhysics(),
-                    itemCount: orderProvider.myOrders.take(5).length,
+                    itemCount: orderProvider.visibleOrders.take(5).length,
                     itemBuilder: (context, index) {
-                      final order = orderProvider.myOrders[index];
+                      final order = orderProvider.visibleOrders[index];
                       return Card(
                         margin: const EdgeInsets.only(bottom: 8),
                         child: ListTile(
@@ -418,6 +431,109 @@ class _HomeTabState extends State<HomeTab> {
     // Assuming a fixed delivery fee per order
     const double deliveryFee = 500.0; // 500 Ft per delivery
     return completedOrders.length * deliveryFee;
+  }
+
+  void _showHideAllConfirmation(BuildContext context, int orderCount) {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Hide All Orders'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Are you sure you want to hide all $orderCount order(s) from the dashboard?'),
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: Colors.blue.withOpacity(0.1),
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: Colors.blue.withOpacity(0.3)),
+              ),
+              child: const Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Icon(Icons.info_outline, color: Colors.blue, size: 16),
+                      SizedBox(width: 8),
+                      Text(
+                        'Note:',
+                        style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                          color: Colors.blue,
+                        ),
+                      ),
+                    ],
+                  ),
+                  SizedBox(height: 4),
+                  Text(
+                    '• Orders will be hidden from the dashboard view\n'
+                    '• All orders remain in the database\n'
+                    '• Analytics and business data are completely preserved\n'
+                    '• You can view hidden orders in the My Orders tab',
+                    style: TextStyle(fontSize: 12, color: Colors.blue),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              Navigator.of(context).pop();
+              _hideAllOrders(context);
+            },
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.blue,
+              foregroundColor: Colors.white,
+            ),
+            child: const Text('Hide All'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _hideAllOrders(BuildContext context) async {
+    final orderProvider = context.read<OrderProvider>();
+    
+    try {
+      final success = await orderProvider.hideAllOrders();
+      
+      if (mounted) {
+        if (success) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('All orders hidden from dashboard. Analytics are preserved.'),
+              backgroundColor: Colors.green,
+            ),
+          );
+        } else {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('Failed to hide orders: ${orderProvider.error ?? 'Unknown error'}'),
+              backgroundColor: Colors.red,
+            ),
+          );
+        }
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Error: $e'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    }
   }
 }
 

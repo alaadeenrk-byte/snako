@@ -198,65 +198,26 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> with SingleTickerProvid
   }
 
   Widget _buildOrderActions(Order order) {
-    // Show reject button for assigned orders that haven't been picked up yet
-    final canReject = order.driverId != null && 
-                      (order.status == OrderStatus.confirmed || 
-                       order.status == OrderStatus.preparing || 
-                       order.status == OrderStatus.ready);
-    
     switch (order.status) {
       case OrderStatus.confirmed:
-        return Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (canReject)
-              IconButton(
-                icon: const Icon(Icons.close, color: Colors.red),
-                onPressed: () => _rejectOrder(order.id),
-                tooltip: 'Reject Order',
-              ),
-            ElevatedButton(
-              onPressed: () => _pickupOrder(order.id),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.orange,
-                foregroundColor: Colors.white,
-              ),
-              child: const Text('Pickup'),
-            ),
-          ],
+        return ElevatedButton(
+          onPressed: () => _pickupOrder(order.id),
+          style: ElevatedButton.styleFrom(
+            backgroundColor: Colors.orange,
+            foregroundColor: Colors.white,
+          ),
+          child: const Text('Pickup'),
         );
       case OrderStatus.preparing:
-        return Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (canReject)
-              IconButton(
-                icon: const Icon(Icons.close, color: Colors.red),
-                onPressed: () => _rejectOrder(order.id),
-                tooltip: 'Reject Order',
-              ),
-            const Text('Preparing...', style: TextStyle(color: Colors.purple)),
-          ],
-        );
+        return const Text('Preparing...', style: TextStyle(color: Colors.purple));
       case OrderStatus.ready:
-        return Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (canReject)
-              IconButton(
-                icon: const Icon(Icons.close, color: Colors.red),
-                onPressed: () => _rejectOrder(order.id),
-                tooltip: 'Reject Order',
-              ),
-            ElevatedButton(
-              onPressed: () => _pickupOrder(order.id),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.blue,
-                foregroundColor: Colors.white,
-              ),
-              child: const Text('Pickup'),
-            ),
-          ],
+        return ElevatedButton(
+          onPressed: () => _pickupOrder(order.id),
+          style: ElevatedButton.styleFrom(
+            backgroundColor: Colors.blue,
+            foregroundColor: Colors.white,
+          ),
+          child: const Text('Pickup'),
         );
       case OrderStatus.pickedup:
         return ElevatedButton(
@@ -299,45 +260,6 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> with SingleTickerProvid
     );
   }
 
-  void _rejectOrder(String orderId) {
-    final authProvider = context.read<AuthProvider>();
-    final orderProvider = context.read<OrderProvider>();
-    
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Reject Order'),
-        content: const Text(
-          'Are you sure you want to reject this order? It will be returned to the restaurant for reassignment.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Cancel'),
-          ),
-          ElevatedButton(
-            onPressed: () {
-              Navigator.of(context).pop();
-              if (authProvider.user != null) {
-                orderProvider.rejectOrder(orderId, driverId: authProvider.user!.id);
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text('Order rejected. It has been returned to the restaurant.'),
-                    backgroundColor: Colors.orange,
-                  ),
-                );
-              }
-            },
-            style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.red,
-              foregroundColor: Colors.white,
-            ),
-            child: const Text('Reject'),
-          ),
-        ],
-      ),
-    );
-  }
 
   void _showDeleteConfirmation(Order order) {
     showDialog(

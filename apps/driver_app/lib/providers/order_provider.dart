@@ -379,6 +379,44 @@ class OrderProvider extends ChangeNotifier {
       notifyListeners();
     }
   }
+
+  // Track which orders are hidden from UI (doesn't affect analytics)
+  final Set<String> _hiddenOrderIds = {};
+
+  Set<String> get hiddenOrderIds => _hiddenOrderIds;
+
+  /// Hide all orders from UI (does NOT delete - preserves analytics completely)
+  /// This only affects the UI display, orders remain in database for analytics
+  Future<bool> hideAllOrders() async {
+    try {
+      _isLoading = true;
+      _error = null;
+      notifyListeners();
+
+      // Mark all current orders as hidden (only affects UI, not database)
+      _hiddenOrderIds.addAll(_myOrders.map((order) => order.id));
+      
+      _isLoading = false;
+      notifyListeners();
+      return true;
+    } catch (e) {
+      _error = e.toString();
+      _isLoading = false;
+      notifyListeners();
+      return false;
+    }
+  }
+
+  /// Show hidden orders again
+  void showAllOrders() {
+    _hiddenOrderIds.clear();
+    notifyListeners();
+  }
+
+  /// Get visible orders (excluding hidden ones)
+  List<Order> get visibleOrders {
+    return _myOrders.where((order) => !_hiddenOrderIds.contains(order.id)).toList();
+  }
 }
 
 
