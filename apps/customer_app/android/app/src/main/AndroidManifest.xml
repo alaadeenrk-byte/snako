@@ -13,7 +13,7 @@
         <!-- Google Maps API Key -->
         <meta-data
             android:name="com.google.android.geo.API_KEY"
-            android:value="AIzaSyBGv_uff1BROVZ2BUq8FRu0Sbf2NVzVDhw" />
+            android:value="AIzaSyCiGZ5rmlojq_CEtmGz8x0WGoGtLrYq0Fs" />
             
         <activity
             android:name=".MainActivity"

@@ -38,13 +38,16 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
   Timer? _routeUpdateTimer;
   DateTime? _lastCameraUpdate;
   bool _autoFollowDriver = true; // Auto-follow driver location
-  static const _cameraUpdateThrottle = Duration(seconds: 3); // Update camera every 3 seconds
+  bool _is3DMode = true; // Enable 3D mode by default for classic map view
+  static const _cameraUpdateThrottle = Duration(seconds: 2); // Update camera every 2 seconds for smoother movement
 
   @override
   void initState() {
     super.initState();
-    // Initialize Directions Service with API key
+    // Initialize Google Maps Directions Service with API key
+    // This enables real-time route calculation using Google Maps Directions API
     DirectionsService.setApiKey(EnvConfig.googleMapsApiKey);
+    print('[LiveTracking] ✅ Google Maps API key initialized for in-app live tracking');
     _loadOrderDetails();
   }
 
@@ -219,11 +222,45 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
                 });
                 _lastCameraUpdate = DateTime.now();
               } else if (_autoFollowDriver) {
-                // Subsequent updates - throttle camera updates to avoid jittery movement
+                // Subsequent updates - use smooth 3D camera following (like Bolt/Uber)
+                // Update more frequently for smooth movement
                 final now = DateTime.now();
-                if (now.difference(_lastCameraUpdate!) > _cameraUpdateThrottle) {
+                if (_lastCameraUpdate == null || 
+                    now.difference(_lastCameraUpdate!) > const Duration(seconds: 2)) {
                   _lastCameraUpdate = now;
-                  _updateCameraToFollowDriver();
+                  
+                  // Use 3D camera position with tilt and bearing for classic map view
+                  if (_mapController != null && _driverLocation != null) {
+                    if (_is3DMode && _driverSpeed != null && _driverSpeed! > 1.0 && _driverHeading != null) {
+                      // Driver is moving - use 3D following with tilt and bearing (classic Bolt/Uber style)
+                      _mapController!.animateCamera(
+                        CameraUpdate.newCameraPosition(
+                          CameraPosition(
+                            target: _driverLocation!,
+                            zoom: 17, // Closer zoom for better detail
+                            bearing: _driverHeading!, // Rotate map to match driver direction
+                            tilt: 60, // 3D tilt for classic perspective view (0-90 degrees)
+                          ),
+                        ),
+                      );
+                    } else if (_is3DMode) {
+                      // 3D mode but driver is slow/stopped - use moderate tilt
+                      _mapController!.animateCamera(
+                        CameraUpdate.newCameraPosition(
+                          CameraPosition(
+                            target: _driverLocation!,
+                            zoom: 16,
+                            tilt: 45, // Moderate 3D tilt
+                          ),
+                        ),
+                      );
+                    } else {
+                      // 2D mode - use smooth moveCamera for instant updates
+                      _mapController!.moveCamera(
+                        CameraUpdate.newLatLng(_driverLocation!),
+                      );
+                    }
+                  }
                 }
               }
             }
@@ -300,35 +337,53 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
     }
   }
 
-  /// Update camera to follow driver smoothly
+  /// Update camera to follow driver smoothly with 3D effects
   void _updateCameraToFollowDriver() {
     if (_mapController == null || _driverLocation == null) return;
     
-    // If driver is moving, follow with appropriate zoom
-    // If driver is stationary, just center on driver
-    if (_driverSpeed != null && _driverSpeed! > 1.0) {
-      // Driver is moving - follow with heading if available
-      if (_driverHeading != null) {
+    // Enhanced 3D camera following (like Bolt/Uber classic view)
+    if (_is3DMode) {
+      if (_driverSpeed != null && _driverSpeed! > 1.0) {
+        // Driver is moving - use 3D perspective with tilt and bearing
+        if (_driverHeading != null) {
+          _mapController!.animateCamera(
+            CameraUpdate.newCameraPosition(
+              CameraPosition(
+                target: _driverLocation!,
+                zoom: 17, // Closer zoom for better detail
+                bearing: _driverHeading!, // Rotate map to match driver direction
+                tilt: 60, // 3D tilt for classic perspective (0-90 degrees)
+              ),
+            ),
+          );
+        } else {
+          // No heading, but still use 3D tilt
+          _mapController!.animateCamera(
+            CameraUpdate.newCameraPosition(
+              CameraPosition(
+                target: _driverLocation!,
+                zoom: 16,
+                tilt: 45, // Moderate 3D tilt
+              ),
+            ),
+          );
+        }
+      } else {
+        // Driver is stationary or slow - use top-down view with slight tilt
         _mapController!.animateCamera(
           CameraUpdate.newCameraPosition(
             CameraPosition(
               target: _driverLocation!,
-              zoom: 16,
-              bearing: _driverHeading!,
-              tilt: 45, // Slight tilt for better view
+              zoom: 15,
+              tilt: 30, // Light 3D tilt even when stationary
             ),
           ),
         );
-      } else {
-        // No heading, just center on driver
-        _mapController!.animateCamera(
-          CameraUpdate.newLatLngZoom(_driverLocation!, 16),
-        );
       }
     } else {
-      // Driver is stationary or slow - just center
+      // 2D mode - simple top-down view
       _mapController!.animateCamera(
-        CameraUpdate.newLatLngZoom(_driverLocation!, 15),
+        CameraUpdate.newLatLngZoom(_driverLocation!, 16),
       );
     }
   }
@@ -365,15 +420,19 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
     }
     
     if (_driverLocation != null) {
-      // Create custom driver marker with heading if available
+      // Enhanced driver marker with heading and speed info
       BitmapDescriptor driverIcon = BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueBlue);
       
-      // If heading is available, we could create a custom icon with direction
-      // For now, use default marker but include heading in info
-      String driverInfo = 'On the way';
+      String driverInfo = 'Driver on the way';
       if (_driverSpeed != null && _driverSpeed! > 0) {
         final speedKmh = (_driverSpeed! * 3.6).toStringAsFixed(0);
         driverInfo = 'Moving at ${speedKmh} km/h';
+        if (_driverHeading != null) {
+          final direction = _getDirectionFromHeading(_driverHeading!);
+          driverInfo = '$direction • ${speedKmh} km/h';
+        }
+      } else {
+        driverInfo = 'Driver stopped';
       }
       
       markers.add(
@@ -388,6 +447,7 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
           ),
           icon: driverIcon,
           flat: _driverHeading != null, // Make marker flat (rotate with map) if heading available
+          zIndex: 2, // Ensure driver marker is above other markers
         ),
       );
     }
@@ -569,14 +629,29 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
 
   void _onMapCreated(GoogleMapController controller) {
     _mapController = controller;
-    // Initial camera positioning - wait a bit for locations to load
+    print('[LiveTracking] ✅ Map controller created - 3D tracking ready!');
+    
+    // Initial camera positioning with 3D view - wait a bit for locations to load
     Future.delayed(const Duration(milliseconds: 800), () {
       if (mounted && _mapController != null) {
-        _updateCameraPosition();
+        // If driver location is available, use 3D following
+        if (_driverLocation != null && _driverSpeed != null && _driverSpeed! > 1.0) {
+          _updateCameraToFollowDriver();
+        } else {
+          _updateCameraPosition();
+        }
         // Also update markers to ensure they're visible
         _updateMarkersAndRoute();
       }
     });
+  }
+
+  /// Get direction string from heading (0-360 degrees)
+  String _getDirectionFromHeading(double heading) {
+    // Convert heading to cardinal/ordinal direction
+    final directions = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
+    final index = ((heading + 22.5) / 45.0).floor() % 8;
+    return directions[index];
   }
 
   String _getStatusMessage() {
@@ -673,6 +748,22 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
           },
         ),
         actions: [
+          // Toggle 3D mode
+          IconButton(
+            icon: Icon(
+              _is3DMode ? Icons.view_in_ar : Icons.map,
+              color: _is3DMode ? Colors.blue : Colors.grey,
+            ),
+            tooltip: _is3DMode ? '3D View ON' : '3D View OFF',
+            onPressed: () {
+              setState(() {
+                _is3DMode = !_is3DMode;
+              });
+              if (_driverLocation != null) {
+                _updateCameraToFollowDriver();
+              }
+            },
+          ),
           // Toggle auto-follow driver
           IconButton(
             icon: Icon(
@@ -702,6 +793,9 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
       ),
       body: Stack(
         children: [
+          // Real Google Maps Widget (google_maps_flutter) - Full interactive map like Bolt/Uber
+          // This uses the actual Google Maps SDK, streaming real-time driver location from Firestore
+          // Users can pan, zoom, tilt, and rotate the map without leaving the app
           GoogleMap(
             key: ValueKey('live_tracking_${_driverLocation?.latitude}_${_driverLocation?.longitude}'),
             onMapCreated: _onMapCreated,
@@ -721,20 +815,21 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
                       const LatLng(46.0725, 18.2308), // Default: Pécs, Hungary
               zoom: _driverLocation != null ? 16 : (_customerLocation != null ? 15 : 13),
             ),
-            markers: _markers,
-            polylines: _polylines,
-            myLocationEnabled: true,
+            markers: _markers, // Real-time driver marker that moves as driver moves
+            polylines: _polylines, // Real-time route polylines
+            myLocationEnabled: true, // Shows blue dot for customer location
             myLocationButtonEnabled: true,
-            mapType: MapType.normal,
+            mapType: MapType.normal, // Real Google Maps tiles
             compassEnabled: true,
             zoomControlsEnabled: true,
-            trafficEnabled: true,
-            zoomGesturesEnabled: true,
-            scrollGesturesEnabled: true,
-            tiltGesturesEnabled: true,
-            rotateGesturesEnabled: true,
+            trafficEnabled: true, // Real-time traffic data
+            zoomGesturesEnabled: true, // Pinch to zoom
+            scrollGesturesEnabled: true, // Pan/drag map
+            tiltGesturesEnabled: true, // Two-finger tilt for 3D view
+            rotateGesturesEnabled: true, // Two-finger rotate
             mapToolbarEnabled: false,
-            liteModeEnabled: false, // Ensure full map is shown, not lite mode
+            liteModeEnabled: false, // CRITICAL: Full interactive map, not lite mode
+            buildingsEnabled: true, // Enable 3D buildings (classic map feature)
           ),
           // Status Card
           Positioned(

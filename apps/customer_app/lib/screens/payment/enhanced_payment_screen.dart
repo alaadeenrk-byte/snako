@@ -240,8 +240,6 @@ class _EnhancedPaymentScreenState extends State<EnhancedPaymentScreen> {
           ),
         ),
         const SizedBox(height: 12),
-        _buildStripeStatusIndicator(),
-        const SizedBox(height: 12),
         Card(
           child: Column(
             children: [
@@ -500,52 +498,6 @@ class _EnhancedPaymentScreenState extends State<EnhancedPaymentScreen> {
       onPressed: _isProcessing ? null : _processPayment,
       isFullWidth: true,
       backgroundColor: Colors.green,
-    );
-  }
-
-  Widget _buildStripeStatusIndicator() {
-    final isTestMode = stripe.StripePaymentService.isTestMode();
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: isTestMode ? Colors.orange[50] : Colors.green[50],
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: isTestMode ? Colors.orange[200]! : Colors.green[200]!),
-      ),
-      child: Row(
-        children: [
-          Icon(
-            isTestMode ? Icons.warning : Icons.check_circle,
-            color: isTestMode ? Colors.orange : Colors.green,
-            size: 20,
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  isTestMode ? 'Stripe Test Mode' : 'Stripe Live Mode',
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.bold,
-                    color: isTestMode ? Colors.orange[800] : Colors.green[800],
-                  ),
-                ),
-                Text(
-                  isTestMode 
-                    ? 'Using test cards for development. No real money will be charged.'
-                    : 'Processing real payments with live Stripe integration.',
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: isTestMode ? Colors.orange[700] : Colors.green[700],
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
     );
   }
 

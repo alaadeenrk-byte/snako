@@ -223,7 +223,7 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
                         ),
                       ),
                       const SizedBox(width: 16),
-                      if (_order!.driverId != null) ...[
+                      if (_order!.driverId != null && _order!.status != OrderStatus.delivered) ...[
                         Expanded(
                           child: ElevatedButton.icon(
                             onPressed: () {

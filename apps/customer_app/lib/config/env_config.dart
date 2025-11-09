@@ -1,7 +1,6 @@
 class EnvConfig {
   // Google Maps API Key
-  // Replace AIzaSyBGv_uff1BROVZ2BUq8FRu0Sbf2NVzVDhw with your actual API key
-  static const String googleMapsApiKey = 'AIzaSyBGv_uff1BROVZ2BUq8FRu0Sbf2NVzVDhw';
+  static const String googleMapsApiKey = 'AIzaSyCiGZ5rmlojq_CEtmGz8x0WGoGtLrYq0Fs';
   
   // Firebase Configuration
   static const String firebaseProjectId = 'xioleb-food-delivery';

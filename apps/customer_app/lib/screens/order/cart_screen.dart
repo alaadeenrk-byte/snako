@@ -227,14 +227,14 @@ class CartScreen extends StatelessWidget {
                           );
                           
                           if (orderIds.isNotEmpty) {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(
-                                content: Text('Payment successful! ${orderIds.length} order(s) confirmed.'),
-                                backgroundColor: Colors.green,
-                                duration: const Duration(seconds: 4),
-                              ),
+                            // Navigate to order success screen
+                            Navigator.of(context).pushReplacementNamed(
+                              '/order-success',
+                              arguments: {
+                                'orderIds': orderIds,
+                                'totalAmount': totalAmount,
+                              },
                             );
-                            Navigator.of(context).pushNamedAndRemoveUntil('/', (route) => false);
                           } else {
                             throw Exception('Failed to create order');
                           }

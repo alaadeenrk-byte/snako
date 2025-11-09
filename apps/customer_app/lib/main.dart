@@ -30,6 +30,7 @@ import 'screens/order/live_tracking_screen.dart';
 import 'screens/profile/profile_screen.dart';
 import 'screens/profile/edit_profile_screen.dart';
 import 'screens/profile/order_history_screen.dart';
+import 'screens/order/order_success_screen.dart';
 import 'screens/profile/favorites_screen.dart';
 import 'screens/profile/addresses_screen.dart';
 import 'screens/profile/payment_methods_screen.dart';
@@ -163,6 +164,13 @@ class FoodDeliveryApp extends StatelessWidget {
           '/profile': (context) => const ProfileScreen(),
           '/edit-profile': (context) => const EditProfileScreen(),
           '/order-history': (context) => const OrderHistoryScreen(),
+          '/order-success': (context) {
+            final args = ModalRoute.of(context)?.settings.arguments as Map<String, dynamic>?;
+            return OrderSuccessScreen(
+              orderIds: args?['orderIds'] ?? [],
+              totalAmount: args?['totalAmount'] ?? 0.0,
+            );
+          },
           '/favorites': (context) => const FavoritesScreen(),
           '/addresses': (context) => const AddressesScreen(),
           '/notifications': (context) => const NotificationsScreen(),
