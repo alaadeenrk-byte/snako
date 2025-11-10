@@ -21,6 +21,7 @@ class Driver {
   final int totalDeliveries;
   final bool isVerified;
   final bool isActive;
+  final bool isLocationSharingEnabled;
   final DateTime createdAt;
   final DateTime updatedAt;
 
@@ -38,6 +39,7 @@ class Driver {
     this.totalDeliveries = 0,
     this.isVerified = false,
     this.isActive = true,
+    this.isLocationSharingEnabled = false,
     required this.createdAt,
     required this.updatedAt,
   });
@@ -61,6 +63,7 @@ class Driver {
       totalDeliveries: data['totalDeliveries'] ?? 0,
       isVerified: data['isVerified'] ?? false,
       isActive: data['isActive'] ?? true,
+      isLocationSharingEnabled: data['isLocationSharingEnabled'] ?? false,
       createdAt: (data['createdAt'] as Timestamp).toDate(),
       updatedAt: (data['updatedAt'] as Timestamp).toDate(),
     );
@@ -80,6 +83,7 @@ class Driver {
       'totalDeliveries': totalDeliveries,
       'isVerified': isVerified,
       'isActive': isActive,
+      'isLocationSharingEnabled': isLocationSharingEnabled,
       'createdAt': Timestamp.fromDate(createdAt),
       'updatedAt': Timestamp.fromDate(updatedAt),
     };
@@ -99,6 +103,7 @@ class Driver {
     int? totalDeliveries,
     bool? isVerified,
     bool? isActive,
+    bool? isLocationSharingEnabled,
     DateTime? createdAt,
     DateTime? updatedAt,
   }) {
@@ -116,6 +121,7 @@ class Driver {
       totalDeliveries: totalDeliveries ?? this.totalDeliveries,
       isVerified: isVerified ?? this.isVerified,
       isActive: isActive ?? this.isActive,
+      isLocationSharingEnabled: isLocationSharingEnabled ?? this.isLocationSharingEnabled,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
     );

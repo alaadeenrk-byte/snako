@@ -62,6 +62,35 @@ class Order {
   final DateTime createdAt;
   final DateTime updatedAt;
 
+  // Helper function to parse order status from Firestore
+  static OrderStatus _parseOrderStatus(dynamic statusValue) {
+    if (statusValue == null) return OrderStatus.pending;
+    
+    final statusString = statusValue.toString().toLowerCase();
+    
+    // Try direct enum name match first
+    for (final status in OrderStatus.values) {
+      if (status.name.toLowerCase() == statusString) {
+        return status;
+      }
+    }
+    
+    // Try with "OrderStatus." prefix
+    for (final status in OrderStatus.values) {
+      if (status.toString().toLowerCase() == 'orderstatus.$statusString') {
+        return status;
+      }
+    }
+    
+    // Handle special cases
+    if (statusString == 'pickedup' || statusString == 'picked_up') {
+      return OrderStatus.pickedup;
+    }
+    
+    print('[Order] Warning: Unknown status value "$statusValue", defaulting to pending');
+    return OrderStatus.pending;
+  }
+
   const Order({
     required this.id,
     required this.customerId,
@@ -92,11 +121,15 @@ class Order {
 
   factory Order.fromFirestore(DocumentSnapshot doc) {
     final data = doc.data() as Map<String, dynamic>;
+    // Handle driverId - it can be null, missing (deleted), or a string
+    final driverIdValue = data['driverId'];
+    final driverId = driverIdValue is String && driverIdValue.isNotEmpty ? driverIdValue : null;
+    
     return Order(
       id: doc.id,
       customerId: data['customerId'] ?? '',
       restaurantId: data['restaurantId'] ?? '',
-      driverId: data['driverId'],
+      driverId: driverId,
       items: (data['items'] as List<dynamic>?)
           ?.map((item) => OrderItem.fromMap(item as Map<String, dynamic>))
           .toList() ?? [],
@@ -104,10 +137,7 @@ class Order {
       deliveryFee: (data['deliveryFee'] ?? 0.0).toDouble(),
       tax: (data['tax'] ?? 0.0).toDouble(),
       total: (data['total'] ?? 0.0).toDouble(),
-      status: OrderStatus.values.firstWhere(
-        (e) => e.toString() == 'OrderStatus.${data['status']}',
-        orElse: () => OrderStatus.pending,
-      ),
+      status: _parseOrderStatus(data['status']),
       paymentStatus: PaymentStatus.values.firstWhere(
         (e) => e.toString() == 'PaymentStatus.${data['paymentStatus']}',
         orElse: () => PaymentStatus.pending,

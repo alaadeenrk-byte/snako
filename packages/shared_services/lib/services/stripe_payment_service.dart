@@ -13,8 +13,8 @@ class StripePaymentService {
   static const String _liveSecretKey = 'sk_live_YOUR_STRIPE_LIVE_SECRET_KEY_HERE';
   static const String _livePublishableKey = 'pk_live_YOUR_STRIPE_LIVE_PUBLISHABLE_KEY_HERE';
   
-  // Test mode flag - set to false for production
-  static const bool _isTestMode = false;
+  // Test mode flag - set to true for development/testing (uses mock payments)
+  static const bool _isTestMode = true;
   
   /// Initialize the payment service
   static Future<void> initialize() async {
@@ -23,7 +23,7 @@ class StripePaymentService {
   }
   
   /// Process payment with real Stripe integration
-  static Future<PaymentResult> processPayment({
+  static Future<StripePaymentResult> processPayment({
     required double amount,
     required String currency,
     required String cardNumber,
@@ -38,6 +38,61 @@ class StripePaymentService {
     try {
       print('Processing payment: ${amount} ${currency}');
       
+      // In test mode, use mock payment (no real API calls)
+      if (_isTestMode) {
+        print('Test mode: Using mock payment (no real charges)');
+        
+        // Validate card number format
+        if (cardNumber.length < 13 || cardNumber.length > 19) {
+          return StripePaymentResult(
+            success: false,
+            transactionId: null,
+            message: 'Invalid card number',
+          );
+        }
+        
+        // Validate CVV (3 digits for most cards, 4 for Amex)
+        if (cvv.length != 3 && cvv.length != 4) {
+          return StripePaymentResult(
+            success: false,
+            transactionId: null,
+            message: 'CVV must be 3 digits (or 4 for American Express)',
+          );
+        }
+        
+        // Simulate payment processing delay
+        await Future.delayed(const Duration(seconds: 2));
+        
+        // Check for test decline cards
+        if (cardNumber == '4000000000000002') {
+          return StripePaymentResult(
+            success: false,
+            transactionId: null,
+            message: 'Your card was declined.',
+          );
+        }
+        
+        if (cardNumber == '4000000000009995') {
+          return StripePaymentResult(
+            success: false,
+            transactionId: null,
+            message: 'Your card has insufficient funds.',
+          );
+        }
+        
+        // Mock successful payment
+        final transactionId = 'pi_test_${DateTime.now().millisecondsSinceEpoch}';
+        return StripePaymentResult(
+          success: true,
+          transactionId: transactionId,
+          message: 'Payment processed successfully',
+        );
+      }
+      
+      // Production mode: Use real Stripe API
+      // WARNING: Sending card details directly from client is not recommended
+      // In production, use Stripe Elements or a secure backend
+      
       // Step 1: Create payment method
       final paymentMethodResult = await _createPaymentMethod(
         cardNumber: cardNumber,
@@ -49,7 +104,7 @@ class StripePaymentService {
       );
       
       if (!paymentMethodResult.success) {
-        return PaymentResult(
+        return StripePaymentResult(
           success: false,
           transactionId: null,
           message: paymentMethodResult.message,
@@ -65,7 +120,7 @@ class StripePaymentService {
       );
       
       if (!paymentIntentResult.success) {
-        return PaymentResult(
+        return StripePaymentResult(
           success: false,
           transactionId: null,
           message: paymentIntentResult.error ?? 'Failed to create payment intent',
@@ -80,7 +135,7 @@ class StripePaymentService {
       
       return paymentResult;
     } catch (e) {
-      return PaymentResult(
+      return StripePaymentResult(
         success: false,
         transactionId: null,
         message: 'Payment processing error: $e',
@@ -192,7 +247,7 @@ class StripePaymentService {
   }
   
   /// Confirm payment with Stripe
-  static Future<PaymentResult> _confirmPayment({
+  static Future<StripePaymentResult> _confirmPayment({
     required String clientSecret,
     required String paymentMethodId,
   }) async {
@@ -210,21 +265,21 @@ class StripePaymentService {
       
       if (response.statusCode == 200) {
         final data = json.decode(response.body);
-        return PaymentResult(
+        return StripePaymentResult(
           success: true,
           transactionId: data['id'],
           message: 'Payment processed successfully',
         );
       } else {
         final error = json.decode(response.body);
-        return PaymentResult(
+        return StripePaymentResult(
           success: false,
           transactionId: null,
           message: error['error']['message'] ?? 'Payment confirmation failed',
         );
       }
     } catch (e) {
-      return PaymentResult(
+      return StripePaymentResult(
         success: false,
         transactionId: null,
         message: 'Error confirming payment: $e',
@@ -295,12 +350,12 @@ class StripePaymentService {
 }
 
 // Data classes for payment results
-class PaymentResult {
+class StripePaymentResult {
   final bool success;
   final String? transactionId;
   final String message;
   
-  PaymentResult({
+  StripePaymentResult({
     required this.success,
     this.transactionId,
     required this.message,

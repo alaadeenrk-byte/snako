@@ -3,7 +3,7 @@
 
 cd "$(dirname "$0")/apps/driver_app"
 
-echo "🚀 Starting driver app..."
+echo "Starting driver app..."
 echo "This will run in the background. Check your device for the app."
 echo ""
 
@@ -23,8 +23,8 @@ echo "Waiting for initial build to complete..."
 sleep 5
 
 if ps -p $FLUTTER_PID > /dev/null; then
-    echo "✅ App is building in the background..."
+    echo "App is building in the background..."
     echo "Check your Android device - the app should install shortly."
 else
-    echo "❌ Build failed. Check logs: cat /tmp/driver_app.log"
+    echo "Build failed. Check logs: cat /tmp/driver_app.log"
 fi

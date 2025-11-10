@@ -1,9 +1,9 @@
-import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_widgets/shared_widgets.dart';
 import 'package:shared_models/shared_models.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:geolocator/geolocator.dart';
 import '../../providers/order_provider.dart';
 
 class AssignDriverScreen extends StatefulWidget {
@@ -20,6 +20,7 @@ class AssignDriverScreen extends StatefulWidget {
 
 class _AssignDriverScreenState extends State<AssignDriverScreen> {
   List<Driver> _availableDrivers = [];
+  List<double> _driverDistances = [];
   bool _isLoading = true;
   String? _error;
 
@@ -36,11 +37,93 @@ class _AssignDriverScreenState extends State<AssignDriverScreen> {
         _error = null;
       });
 
+      // Get order to find restaurant location
+      GeoPoint? restaurantLocation;
+      try {
+        final orderDoc = await FirebaseFirestore.instance
+            .collection('orders')
+            .doc(widget.orderId)
+            .get();
+        
+        if (orderDoc.exists) {
+          final orderData = orderDoc.data();
+          final restaurantId = orderData?['restaurantId'] as String?;
+          
+          if (restaurantId != null) {
+            final restaurantDoc = await FirebaseFirestore.instance
+                .collection('restaurants')
+                .doc(restaurantId)
+                .get();
+            
+            if (restaurantDoc.exists) {
+              final restaurantData = restaurantDoc.data();
+              restaurantLocation = restaurantData?['location'] as GeoPoint?;
+            }
+          }
+        }
+      } catch (e) {
+        print('Error fetching restaurant location: $e');
+      }
+
       final orderProvider = Provider.of<OrderProvider>(context, listen: false);
       final drivers = await orderProvider.getAvailableDrivers();
       
+      // Calculate distances and sort drivers by distance (closest first)
+      final driversWithDistance = <MapEntry<Driver, double>>[];
+      
+      print('[AssignDriverScreen] Restaurant location: ${restaurantLocation?.latitude}, ${restaurantLocation?.longitude}');
+      
+      for (final driver in drivers) {
+        if (driver.currentLocation != null && restaurantLocation != null) {
+          final driverLat = driver.currentLocation!.latitude;
+          final driverLng = driver.currentLocation!.longitude;
+          
+          // Check if location is in Budapest area (common incorrect location)
+          final isBudapest = driverLat >= 47.0 && driverLat <= 48.0 &&
+              driverLng >= 19.0 && driverLng <= 20.0;
+          
+          if (isBudapest) {
+            print('[AssignDriverScreen] ❌ REJECTING: Driver ${driver.name} location is in Budapest ($driverLat, $driverLng)');
+            driversWithDistance.add(MapEntry(driver, 999999.0));
+            continue;
+          }
+          
+          print('[AssignDriverScreen] Driver ${driver.name}: $driverLat, $driverLng');
+          
+          final distance = Geolocator.distanceBetween(
+            restaurantLocation.latitude,
+            restaurantLocation.longitude,
+            driverLat,
+            driverLng,
+          ) / 1000; // Convert to kilometers
+          
+          print('[AssignDriverScreen] Distance: ${distance.toStringAsFixed(2)} km');
+          
+          // CRITICAL: If distance is more than 30km, reject it
+          if (distance > 30) {
+            print('[AssignDriverScreen] ❌ REJECTING: Distance ${distance.toStringAsFixed(2)} km is too large!');
+            driversWithDistance.add(MapEntry(driver, 999999.0));
+            continue;
+          }
+          
+          driversWithDistance.add(MapEntry(driver, distance));
+        } else {
+          print('[AssignDriverScreen] Driver ${driver.name}: No location data');
+          // If no location data, assign a very large distance so they appear last
+          driversWithDistance.add(MapEntry(driver, 999999.0));
+        }
+      }
+      
+      // Sort by distance (closest first)
+      driversWithDistance.sort((a, b) => a.value.compareTo(b.value));
+      
+      // Extract sorted drivers and distances
+      final sortedDrivers = driversWithDistance.map((e) => e.key).toList();
+      final sortedDistances = driversWithDistance.map((e) => e.value).toList();
+      
       setState(() {
-        _availableDrivers = drivers;
+        _availableDrivers = sortedDrivers;
+        _driverDistances = sortedDistances;
         _isLoading = false;
       });
     } catch (e) {
@@ -149,41 +232,95 @@ class _AssignDriverScreenState extends State<AssignDriverScreen> {
                       itemCount: _availableDrivers.length,
                       itemBuilder: (context, index) {
                         final driver = _availableDrivers[index];
+                        final distance = index < _driverDistances.length ? _driverDistances[index] : null;
+                        final isClosest = index == 0 && distance != null && distance < 999999.0;
+                        
                         return Card(
                           margin: const EdgeInsets.only(bottom: 12),
+                          color: isClosest ? Colors.green.withOpacity(0.05) : null,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                            side: isClosest 
+                                ? const BorderSide(color: Colors.green, width: 2)
+                                : BorderSide.none,
+                          ),
+                          elevation: isClosest ? 4 : 2,
                           child: ListTile(
-                            leading: CircleAvatar(
-                              backgroundColor: Theme.of(context).primaryColor,
-                              child: Text(
-                                driver.name.isNotEmpty ? driver.name[0].toUpperCase() : 'D',
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                            ),
-                            title: Text(
-                              driver.name,
-                              style: const TextStyle(fontWeight: FontWeight.bold),
-                            ),
-                            subtitle: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
+                            contentPadding: const EdgeInsets.all(16),
+                            leading: Stack(
                               children: [
-                                Text('Phone: ${driver.phone}'),
-                                Text('Vehicle: ${driver.vehicleType}'),
-                                if (driver.currentLocation != null)
-                                  Text(
-                                    'Distance: ${_calculateDistance(driver.currentLocation!)} km',
-                                    style: TextStyle(
-                                      color: Theme.of(context).primaryColor,
-                                      fontWeight: FontWeight.w500,
+                                CircleAvatar(
+                                  backgroundColor: Theme.of(context).primaryColor,
+                                  radius: 24,
+                                  child: Text(
+                                    driver.name.isNotEmpty ? driver.name[0].toUpperCase() : 'D',
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 18,
+                                    ),
+                                  ),
+                                ),
+                                if (isClosest)
+                                  Positioned(
+                                    right: 0,
+                                    bottom: 0,
+                                    child: Container(
+                                      padding: const EdgeInsets.all(4),
+                                      decoration: const BoxDecoration(
+                                        color: Colors.green,
+                                        shape: BoxShape.circle,
+                                      ),
+                                      child: const Icon(
+                                        Icons.star,
+                                        color: Colors.white,
+                                        size: 16,
+                                      ),
                                     ),
                                   ),
                               ],
                             ),
+                            title: Row(
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    driver.name,
+                                    style: const TextStyle(fontWeight: FontWeight.bold),
+                                  ),
+                                ),
+                                if (isClosest)
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                    decoration: BoxDecoration(
+                                      color: Colors.green,
+                                      borderRadius: BorderRadius.circular(12),
+                                    ),
+                                    child: const Text(
+                                      'CLOSEST',
+                                      style: TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 10,
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                            subtitle: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const SizedBox(height: 4),
+                                Text('Phone: ${driver.phone}'),
+                                Text('Vehicle: ${driver.vehicleType}'),
+                              ],
+                            ),
                             trailing: ElevatedButton(
                               onPressed: () => _assignDriver(driver),
-                              child: const Text('Assign'),
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: isClosest ? Colors.green : Theme.of(context).primaryColor,
+                                foregroundColor: Colors.white,
+                              ),
+                              child: Text(isClosest ? 'ASSIGN' : 'Select'),
                             ),
                           ),
                         );
@@ -192,26 +329,4 @@ class _AssignDriverScreenState extends State<AssignDriverScreen> {
     );
   }
 
-  String _calculateDistance(GeoPoint driverLocation) {
-    // Simple distance calculation using Haversine formula
-    // Restaurant location (Budapest city center)
-    const double restaurantLat = 47.4979;
-    const double restaurantLng = 19.0402;
-    
-    const double earthRadius = 6371; // Earth's radius in kilometers
-    
-    double lat1Rad = restaurantLat * (3.14159265359 / 180);
-    double lat2Rad = driverLocation.latitude * (3.14159265359 / 180);
-    double deltaLat = (driverLocation.latitude - restaurantLat) * (3.14159265359 / 180);
-    double deltaLng = (driverLocation.longitude - restaurantLng) * (3.14159265359 / 180);
-    
-    double a = sin(deltaLat / 2) * sin(deltaLat / 2) +
-        cos(lat1Rad) * cos(lat2Rad) *
-        sin(deltaLng / 2) * sin(deltaLng / 2);
-    double c = 2 * asin(sqrt(a));
-    
-    double distance = earthRadius * c;
-    
-    return distance.toStringAsFixed(1);
-  }
 }

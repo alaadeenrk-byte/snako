@@ -4,6 +4,8 @@ import 'package:shared_widgets/shared_widgets.dart';
 import 'package:shared_utils/shared_utils.dart';
 import 'package:shared_models/shared_models.dart';
 import 'package:shared_services/shared_services.dart';
+import 'package:geolocator/geolocator.dart';
+import 'package:cloud_firestore/cloud_firestore.dart' hide Order;
 import '../../providers/order_provider.dart';
 import '../../providers/auth_provider.dart';
 
@@ -98,24 +100,23 @@ class _SimplifiedOrderManagementState extends State<SimplifiedOrderManagement> {
             );
           }
 
-          // Filter to show only active orders (not picked up, delivered, or cancelled)
-          // BUT: Include orders that are unassigned (driverId == null) even if they were pickedUp
-          // This ensures rejected orders are visible for reassignment
-          final activeOrders = orderProvider.orders.where((order) {
-            // Always show unassigned orders that need a driver (regardless of status)
-            if (order.driverId == null && 
-                (order.status == OrderStatus.confirmed || 
-                 order.status == OrderStatus.preparing || 
-                 order.status == OrderStatus.ready ||
-                 order.status == OrderStatus.pickedUp ||
-                 order.status == OrderStatus.pickedup)) {
-              return true;
-            }
-            // Show other active orders
-            return order.status != OrderStatus.pickedUp &&
-                   order.status != OrderStatus.delivered &&
-                   order.status != OrderStatus.cancelled;
-          }).toList();
+          // Show ALL orders - unassigned (rejected) orders first, then active assigned orders
+          final allOrders = orderProvider.orders;
+          print('📋 UI: Total orders in provider: ${allOrders.length}');
+          
+          final unassignedOrders = allOrders.where((o) => o.driverId == null).toList();
+          print('📋 UI: Unassigned orders: ${unassignedOrders.length}');
+          
+          final assignedActiveOrders = allOrders.where((o) => 
+            o.driverId != null && 
+            o.status != OrderStatus.pickedUp &&
+            o.status != OrderStatus.delivered &&
+            o.status != OrderStatus.cancelled
+          ).toList();
+          
+          // Combine: unassigned first (rejected orders), then assigned active orders
+          final activeOrders = <Order>[...unassignedOrders, ...assignedActiveOrders];
+          print('📋 UI: Active orders to display: ${activeOrders.length}');
 
           if (activeOrders.isEmpty) {
             return const Center(
@@ -127,14 +128,6 @@ class _SimplifiedOrderManagementState extends State<SimplifiedOrderManagement> {
             );
           }
           
-          // Debug: Print unassigned orders
-          final unassignedOrders = activeOrders.where((o) => o.driverId == null).toList();
-          if (unassignedOrders.isNotEmpty) {
-            print(' RESTAURANT APP: Found ${unassignedOrders.length} unassigned orders that need drivers:');
-            for (final order in unassignedOrders) {
-              print('   - Order ${order.id.substring(0, 8)}: status=${order.status.name}, driverId=${order.driverId}');
-            }
-          }
           
           // Sort orders by latest first
           final sortedOrders = List<Order>.from(activeOrders)
@@ -142,7 +135,12 @@ class _SimplifiedOrderManagementState extends State<SimplifiedOrderManagement> {
 
           return RefreshIndicator(
             onRefresh: () async {
-              _loadOrders();
+              final authProvider = context.read<AuthProvider>();
+              if (authProvider.user != null) {
+                // Force refresh by calling loadRestaurantOrders again
+                context.read<OrderProvider>().loadRestaurantOrders(authProvider.user!.id);
+                await Future.delayed(const Duration(milliseconds: 1000));
+              }
             },
             child: ListView.builder(
               padding: const EdgeInsets.all(16),
@@ -481,9 +479,43 @@ class _SimplifiedOrderManagementState extends State<SimplifiedOrderManagement> {
     );
 
     try {
-      // Find available drivers
+      // Get restaurant location
+      GeoPoint? restaurantLocation;
+      try {
+        final restaurantDoc = await FirebaseFirestore.instance
+            .collection('restaurants')
+            .doc(order.restaurantId)
+            .get();
+        
+        if (restaurantDoc.exists) {
+          final restaurantData = restaurantDoc.data();
+          restaurantLocation = restaurantData?['location'] as GeoPoint?;
+          print('[AssignDriver] Restaurant location: ${restaurantLocation?.latitude}, ${restaurantLocation?.longitude}');
+        } else {
+          print('[AssignDriver] ⚠️ Restaurant document not found: ${order.restaurantId}');
+        }
+      } catch (e) {
+        print('[AssignDriver] Error fetching restaurant location: $e');
+      }
+      
+      if (restaurantLocation == null) {
+        Navigator.of(context).pop(); // Close loading dialog
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Error: Restaurant location not found. Please check restaurant settings.'),
+            backgroundColor: Colors.red,
+          ),
+        );
+        return;
+      }
+      
+      print('[AssignDriver] Fetching available drivers with location sharing enabled...');
+      
+      // Find available drivers (only those with location sharing enabled)
       final orderProvider = context.read<OrderProvider>();
       final drivers = await orderProvider.getAvailableDrivers();
+      
+      print('[AssignDriver] Found ${drivers.length} drivers with location sharing enabled');
       
       Navigator.of(context).pop(); // Close loading dialog
       
@@ -492,8 +524,93 @@ class _SimplifiedOrderManagementState extends State<SimplifiedOrderManagement> {
         return;
       }
       
-      // Show driver selection dialog
-      _showDriverSelectionDialog(order, drivers);
+      // Calculate distances and sort drivers by distance (closest first)
+      // ONLY use drivers with valid recent real-time locations
+      final driversWithDistance = <MapEntry<Driver, double>>[];
+      
+      print('[DistanceCalc] Restaurant location: ${restaurantLocation?.latitude}, ${restaurantLocation?.longitude}');
+      
+      if (restaurantLocation == null) {
+        print('[DistanceCalc] ⚠️ ERROR: Restaurant location is NULL! Cannot calculate distances.');
+        // Show all drivers without distance
+        for (final driver in drivers) {
+          driversWithDistance.add(MapEntry(driver, 999999.0));
+        }
+      } else {
+        for (final driver in drivers) {
+          // CRITICAL: Only calculate distance if driver has a currentLocation
+          // This means they have a recent real-time location from driver_locations
+          if (driver.currentLocation != null) {
+            final driverLat = driver.currentLocation!.latitude;
+            final driverLng = driver.currentLocation!.longitude;
+            
+            // Validate coordinates are in Hungary/Pécs area
+            final isValidHungaryLocation = driverLat >= 45.0 && driverLat <= 49.0 &&
+                driverLng >= 16.0 && driverLng <= 23.0 &&
+                !(driverLat == 0.0 && driverLng == 0.0);
+            
+            // Check if location is in Budapest area (common incorrect location)
+            // Budapest is around 47.4979, 19.0402
+            final isBudapest = driverLat >= 47.0 && driverLat <= 48.0 &&
+                driverLng >= 19.0 && driverLng <= 20.0;
+            
+            if (!isValidHungaryLocation) {
+              print('[DistanceCalc] ⚠️ Driver ${driver.name}: Invalid location coordinates ($driverLat, $driverLng) - outside Hungary');
+              driversWithDistance.add(MapEntry(driver, 999999.0));
+              continue;
+            }
+            
+            if (isBudapest) {
+              print('[DistanceCalc] ❌ REJECTING: Driver ${driver.name} location is in Budapest area ($driverLat, $driverLng)');
+              print('[DistanceCalc]   This is likely incorrect for a Pécs-based delivery service.');
+              print('[DistanceCalc]   Driver needs to be in Pécs area or update their location.');
+              driversWithDistance.add(MapEntry(driver, 999999.0));
+              continue;
+            }
+            
+            print('[DistanceCalc] Driver ${driver.name} (${driver.id.substring(0, 8)}): $driverLat, $driverLng');
+            
+            final distance = Geolocator.distanceBetween(
+              restaurantLocation.latitude,
+              restaurantLocation.longitude,
+              driverLat,
+              driverLng,
+            ) / 1000; // Convert to kilometers
+            
+            print('[DistanceCalc] Distance: ${distance.toStringAsFixed(2)} km');
+            
+            // CRITICAL: If distance is more than 30km, reject it for local delivery
+            // Pécs is a small city, drivers should be within 30km
+            if (distance > 30) {
+              print('[DistanceCalc] ❌ REJECTING: Distance ${distance.toStringAsFixed(2)} km is too large for local delivery!');
+              print('[DistanceCalc]   Restaurant: ${restaurantLocation.latitude}, ${restaurantLocation.longitude}');
+              print('[DistanceCalc]   Driver: $driverLat, $driverLng');
+              print('[DistanceCalc]   For Pécs delivery, drivers should be within 30km.');
+              print('[DistanceCalc]   This location is likely incorrect or driver is too far away.');
+              // Don't add this driver with distance - mark as unavailable
+              driversWithDistance.add(MapEntry(driver, 999999.0));
+              continue;
+            }
+            
+            print('[DistanceCalc] ✅ Valid distance: ${distance.toStringAsFixed(2)} km');
+            driversWithDistance.add(MapEntry(driver, distance));
+          } else {
+            print('[DistanceCalc] Driver ${driver.name}: No real-time location available (driver needs to enable location tracking)');
+            // If no location data, assign a very large distance so they appear last
+            driversWithDistance.add(MapEntry(driver, 999999.0));
+          }
+        }
+      }
+      
+      // Sort by distance (closest first)
+      driversWithDistance.sort((a, b) => a.value.compareTo(b.value));
+      
+      // Extract sorted drivers
+      final sortedDrivers = driversWithDistance.map((e) => e.key).toList();
+      final distances = driversWithDistance.map((e) => e.value).toList();
+      
+      // Show driver selection dialog with sorted drivers and distances
+      _showDriverSelectionDialog(order, sortedDrivers, distances, restaurantLocation);
       
     } catch (e) {
       Navigator.of(context).pop(); // Close loading dialog
@@ -522,7 +639,7 @@ class _SimplifiedOrderManagementState extends State<SimplifiedOrderManagement> {
     );
   }
 
-  void _showDriverSelectionDialog(Order order, List<Driver> drivers) {
+  void _showDriverSelectionDialog(Order order, List<Driver> drivers, List<double> distances, GeoPoint? restaurantLocation) {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -606,11 +723,15 @@ class _SimplifiedOrderManagementState extends State<SimplifiedOrderManagement> {
             itemCount: drivers.length,
             itemBuilder: (context, index) {
               final driver = drivers[index];
-                          return Container(
+              final distance = index < distances.length ? distances[index] : null;
+              final isClosest = index == 0 && distance != null && distance < 999999.0;
+              
+              return Container(
                             margin: const EdgeInsets.only(bottom: 12),
                             decoration: BoxDecoration(
-                              color: Colors.white,
+                              color: isClosest ? Colors.green.withOpacity(0.05) : Colors.white,
                               borderRadius: BorderRadius.circular(12),
+                              border: isClosest ? Border.all(color: Colors.green, width: 2) : null,
                               boxShadow: [
                                 BoxShadow(
                                   color: Colors.grey.withOpacity(0.1),
@@ -622,7 +743,9 @@ class _SimplifiedOrderManagementState extends State<SimplifiedOrderManagement> {
                             ),
                 child: ListTile(
                               contentPadding: const EdgeInsets.all(16),
-                  leading: CircleAvatar(
+                  leading: Stack(
+                    children: [
+                      CircleAvatar(
                                 radius: 24,
                     backgroundColor: Colors.green.withOpacity(0.1),
                     child: driver.profileImageUrl != null
@@ -635,13 +758,54 @@ class _SimplifiedOrderManagementState extends State<SimplifiedOrderManagement> {
                             ),
                           )
                                     : const Icon(Icons.person, color: Colors.green, size: 24),
+                      ),
+                      if (isClosest)
+                        Positioned(
+                          right: 0,
+                          bottom: 0,
+                          child: Container(
+                            padding: const EdgeInsets.all(4),
+                            decoration: const BoxDecoration(
+                              color: Colors.green,
+                              shape: BoxShape.circle,
+                            ),
+                            child: const Icon(
+                              Icons.star,
+                              color: Colors.white,
+                              size: 16,
+                            ),
+                          ),
+                        ),
+                    ],
                   ),
-                  title: Text(
-                    driver.name,
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 16,
-                                ),
+                  title: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          driver.name,
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 16,
+                                  ),
+                        ),
+                      ),
+                      if (isClosest)
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                          decoration: BoxDecoration(
+                            color: Colors.green,
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: const Text(
+                            'CLOSEST',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 10,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ),
+                    ],
                   ),
                   subtitle: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -654,36 +818,25 @@ class _SimplifiedOrderManagementState extends State<SimplifiedOrderManagement> {
                                       fontSize: 14,
                                     ),
                                   ),
-                                  const SizedBox(height: 8),
-                      Row(
-                        children: [
-                          Icon(
-                            Icons.location_on,
-                                        size: 16,
-                                        color: Colors.green[600],
-                          ),
-                                      const SizedBox(width: 6),
-                          Text(
-                            'Active & Available',
-                            style: TextStyle(
-                              color: Colors.green[600],
-                                          fontSize: 13,
-                              fontWeight: FontWeight.w500,
-                            ),
-                          ),
-                        ],
-                      ),
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    'Vehicle: ${driver.vehicleType}',
+                                    style: TextStyle(
+                                      color: Colors.grey[600],
+                                      fontSize: 13,
+                                    ),
+                                  ),
                     ],
                   ),
                   trailing: Container(
                                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                     decoration: BoxDecoration(
-                                  color: Colors.green,
+                                  color: isClosest ? Colors.green : Colors.blue,
                                   borderRadius: BorderRadius.circular(20),
                     ),
-                    child: const Text(
-                      'ASSIGN',
-                      style: TextStyle(
+                    child: Text(
+                      isClosest ? 'ASSIGN' : 'SELECT',
+                      style: const TextStyle(
                                     color: Colors.white,
                         fontSize: 12,
                         fontWeight: FontWeight.bold,

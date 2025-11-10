@@ -16,4 +16,6 @@ export 'services/money_distribution_service.dart';
 export 'services/google_maps_service.dart';
 export 'services/payment_method_service.dart';
 export 'services/directions_service.dart';
+export 'services/dynamic_delivery_calculation_service.dart';
+export 'services/stripe_payment_service.dart';
 // export 'package:shared_models/shared_models.dart'; // Temporarily disabled to avoid conflicts

@@ -9,7 +9,7 @@ class DirectionsService {
   static final PolylinePoints _polylinePoints = PolylinePoints();
   
   // API key - should be passed from the app configuration
-  static String _apiKey = 'AIzaSyBGv_uff1BROVZ2BUq8FRu0Sbf2NVzVDhw';
+  static String _apiKey = 'AIzaSyCiGZ5rmlojq_CEtmGz8x0WGoGtLrYq0Fs';
   
   /// Set the Google Maps API key (call this from app initialization)
   static void setApiKey(String key) {

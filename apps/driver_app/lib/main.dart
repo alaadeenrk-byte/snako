@@ -19,7 +19,6 @@ import 'screens/orders/available_orders_screen.dart';
 import 'screens/orders/my_orders_screen.dart';
 import 'screens/orders/order_detail_screen.dart';
 import 'screens/navigation/navigation_screen.dart';
-import 'screens/navigation/navigation_screen_test.dart';
 import 'screens/profile/profile_screen.dart';
 import 'screens/profile/edit_profile_screen.dart';
 import 'screens/profile/earnings_screen.dart';

@@ -70,8 +70,30 @@ class LocationTrackingService {
   }
 
   /// Update driver location in Firestore (public method for manual updates)
+  /// Only updates if driver has location sharing enabled
   static Future<void> updateDriverLocation(String driverId, Position position) async {
     try {
+      print('[LocationTracking] Updating location for driver $driverId: ${position.latitude}, ${position.longitude}');
+      
+      // Check if driver has location sharing enabled
+      final driverDoc = await _firestore.collection('drivers').doc(driverId).get();
+      if (driverDoc.exists) {
+        final driverData = driverDoc.data();
+        final isLocationSharingEnabled = driverData?['isLocationSharingEnabled'] ?? false;
+        
+        print('[LocationTracking] Driver $driverId - isLocationSharingEnabled: $isLocationSharingEnabled');
+        
+        if (!isLocationSharingEnabled) {
+          print('[LocationTracking] ❌ Driver $driverId has location sharing disabled - not updating location');
+          return;
+        }
+      } else {
+        print('[LocationTracking] ⚠️ Driver document not found: $driverId');
+        return;
+      }
+      
+      print('[LocationTracking] ✅ Location sharing enabled - updating driver_locations collection');
+      
       await _firestore.collection('driver_locations').doc(driverId).set({
         'driverId': driverId,
         'latitude': position.latitude,
@@ -81,8 +103,10 @@ class LocationTrackingService {
         'heading': position.heading,
         'speed': position.speed,
       }, SetOptions(merge: true));
+      
+      print('[LocationTracking] ✅ Location updated successfully to driver_locations/$driverId');
     } catch (e) {
-      print('Error updating driver location: $e');
+      print('[LocationTracking] ❌ Error updating driver location: $e');
     }
   }
 

@@ -1,72 +1,117 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:shared_services/shared_services.dart';
-import 'package:shared_models/shared_models.dart';
+import 'package:shared_models/shared_models.dart' as models;
 
 class OrderProvider extends ChangeNotifier {
   final FirestoreService _firestoreService = FirestoreService();
 
-  List<Order> _orders = [];
+  List<models.Order> _orders = [];
   bool _isLoading = false;
   String? _error;
+  StreamSubscription<List<models.Order>>? _ordersSubscription;
 
-  List<Order> get orders => _orders;
+  List<models.Order> get orders => _orders;
   bool get isLoading => _isLoading;
   String? get error => _error;
 
+  @override
+  void dispose() {
+    _ordersSubscription?.cancel();
+    _ordersSubscription = null;
+    super.dispose();
+  }
+
   void loadRestaurantOrders(String restaurantId) {
+    // Cancel existing subscription if any
+    _ordersSubscription?.cancel();
+    
+    // Fetch orders directly (more reliable than stream)
+    _fetchOrdersDirectly(restaurantId);
+    
+    // Also set up stream for real-time updates
+    _ordersSubscription = _firestoreService.getRestaurantOrders(restaurantId).listen(
+      (orders) {
+        _orders = orders;
+        _isLoading = false;
+        notifyListeners();
+      },
+      onError: (e, stackTrace) {
+        print('Stream error: $e');
+        _error = e.toString();
+        _isLoading = false;
+        notifyListeners();
+      },
+      cancelOnError: false,
+    );
+  }
+  
+  Future<void> _fetchOrdersDirectly(String restaurantId) async {
     try {
-      print('🔄 Loading restaurant orders for restaurantId: $restaurantId');
       _isLoading = true;
       _error = null;
       notifyListeners();
-
-      _firestoreService.getRestaurantOrders(restaurantId).listen(
-        (orders) {
-          print(' ========================================');
-          print(' RESTAURANT: Received ${orders.length} orders for restaurant $restaurantId');
-          print(' ========================================');
+      
+      print('📥 DIRECT FETCH: Getting orders for restaurant $restaurantId');
+      final firestore = FirebaseFirestore.instance;
+      final snapshot = await firestore
+          .collection('orders')
+          .where('restaurantId', isEqualTo: restaurantId)
+          .get();
+      
+      print('📥 DIRECT FETCH: Found ${snapshot.docs.length} documents in Firestore');
+      
+      final orders = <models.Order>[];
+      int unassignedCount = 0;
+      
+      for (final doc in snapshot.docs) {
+        try {
+          final data = doc.data();
+          final order = models.Order.fromFirestore(doc);
           
-          // Count unassigned orders
-          int unassignedCount = 0;
-          for (final order in orders) {
-            final isUnassigned = order.driverId == null;
-            final needsDriver = isUnassigned && (order.status == OrderStatus.confirmed || 
-                                                 order.status == OrderStatus.preparing || 
-                                                 order.status == OrderStatus.ready);
-            
-            print('   - Order ${order.id.substring(0, 8)}:');
-            print('     status=${order.status.name}, driverId=${order.driverId ?? "NULL"}');
-            if (needsDriver) {
-              unassignedCount++;
-              print('           UNASSIGNED - NEEDS DRIVER!     ');
-            }
+          // Check if deleted
+          if (order.specialInstructions?.contains('[DELETED BY RESTAURANT]') ?? false) {
+            continue;
           }
           
-          if (unassignedCount > 0) {
-            print('   TOTAL: $unassignedCount unassigned orders need drivers!');
-          }
-          print(' ========================================');
+          orders.add(order);
           
-          _orders = orders;
-          _isLoading = false;
-          notifyListeners();
-        },
-        onError: (e) {
-          print('Error loading restaurant orders: $e');
-          _error = e.toString();
-          _isLoading = false;
-          notifyListeners();
-        },
-      );
-    } catch (e) {
-      print('Exception loading restaurant orders: $e');
+          // Check if unassigned
+          if (order.driverId == null) {
+            unassignedCount++;
+            print('📥 ⚠️ UNASSIGNED ORDER: ${doc.id.substring(0, 8)} status=${order.status.name}');
+            print('   Raw data driverId: ${data['driverId']}');
+            print('   Parsed driverId: ${order.driverId}');
+          }
+        } catch (e) {
+          print('📥 Error parsing order ${doc.id}: $e');
+        }
+      }
+      
+      print('📥 DIRECT FETCH RESULT: ${orders.length} orders, ${unassignedCount} unassigned');
+      
+      _orders = orders;
+      _isLoading = false;
+      notifyListeners();
+      
+      print('📥 Orders list updated, UI should refresh');
+    } catch (e, stackTrace) {
+      print('📥 ERROR in direct fetch: $e');
+      print('Stack: ${stackTrace.toString().split('\n').take(3).join('\n')}');
       _error = e.toString();
       _isLoading = false;
       notifyListeners();
     }
   }
+  
+  /// Force refresh orders by reloading the stream
+  void refreshOrders(String restaurantId) {
+    print('🔄 Force refreshing orders for restaurant: $restaurantId');
+    loadRestaurantOrders(restaurantId);
+  }
 
-  Future<List<Driver>> getAvailableDrivers() async {
+  Future<List<models.Driver>> getAvailableDrivers() async {
     try {
       return await _firestoreService.getAvailableDrivers();
     } catch (e) {
@@ -89,7 +134,7 @@ class OrderProvider extends ChangeNotifier {
         // Update the order with the new status from the service
         _orders[index] = _orders[index].copyWith(
           driverId: driverId,
-          status: OrderStatus.confirmed, // The service will set the appropriate status
+          status: models.OrderStatus.confirmed, // The service will set the appropriate status
           updatedAt: DateTime.now(),
         );
       }
@@ -104,7 +149,7 @@ class OrderProvider extends ChangeNotifier {
     }
   }
 
-  Future<void> updateOrderStatus(String orderId, OrderStatus status) async {
+  Future<void> updateOrderStatus(String orderId, models.OrderStatus status) async {
     try {
       _isLoading = true;
       _error = null;
@@ -130,19 +175,19 @@ class OrderProvider extends ChangeNotifier {
   }
 
   Future<void> acceptOrder(String orderId) async {
-    await updateOrderStatus(orderId, OrderStatus.confirmed);
+    await updateOrderStatus(orderId, models.OrderStatus.confirmed);
   }
 
   Future<void> startPreparing(String orderId) async {
-    await updateOrderStatus(orderId, OrderStatus.preparing);
+    await updateOrderStatus(orderId, models.OrderStatus.preparing);
   }
 
   Future<void> markReady(String orderId) async {
-    await updateOrderStatus(orderId, OrderStatus.ready);
+    await updateOrderStatus(orderId, models.OrderStatus.ready);
   }
 
   Future<void> cancelOrder(String orderId) async {
-    await updateOrderStatus(orderId, OrderStatus.cancelled);
+    await updateOrderStatus(orderId, models.OrderStatus.cancelled);
   }
 
   Future<bool> deleteOrder(String orderId) async {
@@ -225,14 +270,14 @@ class OrderProvider extends ChangeNotifier {
   }
 
   /// Get visible orders (excluding hidden ones)
-  List<Order> get visibleOrders {
+  List<models.Order> get visibleOrders {
     return _orders.where((order) => !_hiddenOrderIds.contains(order.id)).toList();
   }
 
-  List<Order> get pendingOrders => _orders.where((order) => order.status == OrderStatus.pending).toList();
-  List<Order> get confirmedOrders => _orders.where((order) => order.status == OrderStatus.confirmed).toList();
-  List<Order> get preparingOrders => _orders.where((order) => order.status == OrderStatus.preparing).toList();
-  List<Order> get readyOrders => _orders.where((order) => order.status == OrderStatus.ready).toList();
+  List<models.Order> get pendingOrders => _orders.where((order) => order.status == models.OrderStatus.pending).toList();
+  List<models.Order> get confirmedOrders => _orders.where((order) => order.status == models.OrderStatus.confirmed).toList();
+  List<models.Order> get preparingOrders => _orders.where((order) => order.status == models.OrderStatus.preparing).toList();
+  List<models.Order> get readyOrders => _orders.where((order) => order.status == models.OrderStatus.ready).toList();
 
   void clearError() {
     _error = null;

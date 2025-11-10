@@ -235,7 +235,7 @@ class _HomeTabState extends State<HomeTab> {
                 ),
                 const SizedBox(height: 24),
 
-                // Recent Orders
+                // Recent Orders - Show ALL orders including rejected/unassigned ones
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
@@ -256,55 +256,91 @@ class _HomeTabState extends State<HomeTab> {
                   ],
                 ),
                 const SizedBox(height: 16),
-                if (orderProvider.visibleOrders.isEmpty)
-                  const Card(
-                    child: Padding(
-                      padding: EdgeInsets.all(32),
-                      child: EmptyStateWidget(
-                        title: 'No orders yet',
-                        message: 'Orders will appear here when customers place them',
-                        icon: Icons.receipt_long,
-                      ),
-                    ),
-                  )
-                else
-                  ListView.builder(
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    itemCount: orderProvider.visibleOrders.take(5).length,
-                    itemBuilder: (context, index) {
-                      final order = orderProvider.visibleOrders[index];
-                      return Card(
-                        margin: const EdgeInsets.only(bottom: 8),
-                        child: ListTile(
-                          leading: CircleAvatar(
-                            backgroundColor: _getStatusColor(order.status),
-                            child: Icon(
-                              _getStatusIcon(order.status),
-                              color: Colors.white,
-                            ),
+                // Show all orders from provider (including rejected/unassigned)
+                Builder(
+                  builder: (context) {
+                    // Get all orders, prioritizing unassigned (rejected) orders
+                    final allOrders = orderProvider.visibleOrders;
+                    final unassignedOrders = allOrders.where((o) => o.driverId == null).toList();
+                    final assignedOrders = allOrders.where((o) => o.driverId != null).toList();
+                    // Show unassigned first, then assigned
+                    final sortedOrders = [...unassignedOrders, ...assignedOrders].take(5).toList();
+                    
+                    if (sortedOrders.isEmpty) {
+                      return const Card(
+                        child: Padding(
+                          padding: EdgeInsets.all(32),
+                          child: EmptyStateWidget(
+                            title: 'No orders yet',
+                            message: 'Orders will appear here when customers place them',
+                            icon: Icons.receipt_long,
                           ),
-                          title: Text('Order #${order.id.substring(0, 8)}'),
-                          subtitle: Text(
-                            '${order.items.length} items • ${Formatters.formatHungarianForint(order.totalAmount)}',
-                          ),
-                          trailing: Text(
-                            Formatters.formatOrderStatus(order.status.name),
-                            style: TextStyle(
-                              color: _getStatusColor(order.status),
-                              fontWeight: FontWeight.w500,
-                            ),
-                          ),
-                          onTap: () {
-                            Navigator.of(context).pushNamed(
-                              '/order-detail',
-                              arguments: order.id,
-                            );
-                          },
                         ),
                       );
-                    },
-                  ),
+                    }
+                    
+                    return ListView.builder(
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      itemCount: sortedOrders.length,
+                      itemBuilder: (context, index) {
+                        final order = sortedOrders[index];
+                        return Card(
+                          margin: const EdgeInsets.only(bottom: 8),
+                          child: ListTile(
+                            leading: CircleAvatar(
+                              backgroundColor: _getStatusColor(order.status),
+                              child: Icon(
+                                _getStatusIcon(order.status),
+                                color: Colors.white,
+                              ),
+                            ),
+                            title: Text('Order #${order.id.substring(0, 8)}'),
+                            subtitle: Text(
+                              '${order.items.length} items • ${Formatters.formatHungarianForint(order.totalAmount)}',
+                            ),
+                            trailing: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              crossAxisAlignment: CrossAxisAlignment.end,
+                              children: [
+                                if (order.driverId == null)
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                    decoration: BoxDecoration(
+                                      color: Colors.red[100],
+                                      borderRadius: BorderRadius.circular(12),
+                                    ),
+                                    child: const Text(
+                                      'No Driver',
+                                      style: TextStyle(
+                                        color: Colors.red,
+                                        fontSize: 10,
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                    ),
+                                  ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  Formatters.formatOrderStatus(order.status.name),
+                                  style: TextStyle(
+                                    color: _getStatusColor(order.status),
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            onTap: () {
+                              Navigator.of(context).pushNamed(
+                                '/order-detail',
+                                arguments: order.id,
+                              );
+                            },
+                          ),
+                        );
+                      },
+                    );
+                  },
+                ),
               ],
             ),
           );
