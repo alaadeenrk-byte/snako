@@ -1,20 +1,18 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
+import 'stripe_config_local.dart';
 
 class StripePaymentService {
   // Stripe Configuration
   static const String _baseUrl = 'https://api.stripe.com/v1';
   
-  // Stripe Test Keys (for development)
-  static const String _testSecretKey = 'sk_test_YOUR_STRIPE_SECRET_KEY_HERE';
-  static const String _testPublishableKey = 'pk_test_YOUR_STRIPE_PUBLISHABLE_KEY_HERE';
-  
-  // Stripe Live Keys (for production)
-  // IMPORTANT: Never commit real API keys to version control!
-  // Use environment variables or a secure config file that is gitignored
-  // For local development, create a file like 'stripe_config_local.dart' and add it to .gitignore
-  static const String _liveSecretKey = 'sk_live_YOUR_STRIPE_LIVE_SECRET_KEY_HERE';
-  static const String _livePublishableKey = 'pk_live_YOUR_STRIPE_LIVE_PUBLISHABLE_KEY_HERE';
+  // Stripe Keys - Loaded from secure local config file (gitignored)
+  // The stripe_config_local.dart file contains your actual API keys
+  // and is never committed to version control
+  static String get _testSecretKey => StripeConfigLocal.testSecretKey;
+  static String get _testPublishableKey => StripeConfigLocal.testPublishableKey;
+  static String get _liveSecretKey => StripeConfigLocal.liveSecretKey;
+  static String get _livePublishableKey => StripeConfigLocal.livePublishableKey;
   
   // Test mode flag - set to true for development/testing (uses mock payments)
   static const bool _isTestMode = true;
