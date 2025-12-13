@@ -6,6 +6,8 @@ import 'package:shared_utils/shared_utils.dart';
 import 'package:shared_services/shared_services.dart';
 import 'package:shared_models/shared_models.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:geocoding/geocoding.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/restaurant_provider.dart';
 
@@ -99,11 +101,35 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       final currentRestaurant = restaurantProvider.restaurant;
       
       if (currentRestaurant != null) {
+        // Check if address changed - if so, geocode it
+        GeoPoint restaurantLocation = currentRestaurant.location;
+        final newAddress = _addressController.text.trim();
+        final addressChanged = newAddress != currentRestaurant.address;
+        
+        if (addressChanged) {
+          try {
+            print('[EditProfile] Address changed, geocoding new address: $newAddress');
+            final locations = await locationFromAddress(newAddress);
+            
+            if (locations.isNotEmpty) {
+              final location = locations.first;
+              restaurantLocation = GeoPoint(location.latitude, location.longitude);
+              print('[EditProfile] ✅ Address geocoded successfully: ${location.latitude}, ${location.longitude}');
+            } else {
+              print('[EditProfile] ⚠️ Could not geocode new address, keeping existing location');
+              // Keep existing location if geocoding fails
+            }
+          } catch (e) {
+            print('[EditProfile] ❌ Error geocoding address: $e');
+            // Keep existing location if geocoding fails
+          }
+        }
+        
         final updatedRestaurant = Restaurant(
           id: currentRestaurant.id,
           name: _nameController.text.trim(),
           description: _descriptionController.text.trim(),
-          address: _addressController.text.trim(),
+          address: newAddress,
           phone: _phoneController.text.trim(),
           email: _emailController.text.trim(),
           imageUrl: _imageUrl,
@@ -114,7 +140,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
           estimatedDeliveryTime: currentRestaurant.estimatedDeliveryTime,
           categories: currentRestaurant.categories,
           menuItems: currentRestaurant.menuItems,
-          location: currentRestaurant.location,
+          location: restaurantLocation,
           ownerId: currentRestaurant.ownerId,
           createdAt: currentRestaurant.createdAt,
           updatedAt: DateTime.now(),

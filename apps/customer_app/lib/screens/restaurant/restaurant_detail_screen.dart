@@ -25,6 +25,14 @@ class _RestaurantDetailScreenState extends State<RestaurantDetailScreen> {
   }
 
   @override
+  void dispose() {
+    // Stop menu items stream when leaving the screen to save resources
+    // The stream will restart when selecting a restaurant again
+    context.read<RestaurantProvider>().stopMenuItemsStream();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     return Scaffold(
       body: Consumer2<RestaurantProvider, OrderProvider>(

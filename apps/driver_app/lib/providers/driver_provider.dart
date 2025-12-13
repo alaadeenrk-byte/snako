@@ -136,6 +136,26 @@ class DriverProvider extends ChangeNotifier {
   /// Start location tracking
   Future<void> startLocationTracking(String driverId) async {
     try {
+      // Enable location sharing in driver document
+      if (_driver != null) {
+        final updatedDriver = _driver!.copyWith(
+          isLocationSharingEnabled: true,
+          updatedAt: DateTime.now(),
+        );
+        await updateDriver(updatedDriver);
+        print('[DriverProvider] Location sharing enabled for driver: $driverId');
+      } else {
+        // If driver not loaded, update directly in Firestore
+        await FirebaseFirestore.instance
+            .collection('drivers')
+            .doc(driverId)
+            .update({
+          'isLocationSharingEnabled': true,
+          'updatedAt': FieldValue.serverTimestamp(),
+        });
+        print('[DriverProvider] Location sharing enabled directly in Firestore for driver: $driverId');
+      }
+      
       // Initialize background service only when needed (lazy initialization)
       // This prevents system crashes on app startup
       try {
@@ -157,6 +177,16 @@ class DriverProvider extends ChangeNotifier {
   /// Stop location tracking
   Future<void> stopLocationTracking() async {
     try {
+      // Disable location sharing in driver document
+      if (_driver != null) {
+        final updatedDriver = _driver!.copyWith(
+          isLocationSharingEnabled: false,
+          updatedAt: DateTime.now(),
+        );
+        await updateDriver(updatedDriver);
+        print('[DriverProvider] Location sharing disabled for driver: ${_driver!.id}');
+      }
+      
       await LocationTrackingService.stopTracking();
       await BackgroundTrackingService.stop();
     } catch (e) {

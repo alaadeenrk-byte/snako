@@ -4,6 +4,7 @@ import 'package:shared_widgets/shared_widgets.dart';
 import 'package:shared_utils/shared_utils.dart';
 import 'package:shared_models/shared_models.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:geocoding/geocoding.dart';
 import '../../providers/restaurant_provider.dart';
 
 class RestaurantSetupScreen extends StatefulWidget {
@@ -47,17 +48,40 @@ class _RestaurantSetupScreenState extends State<RestaurantSetupScreen> {
     final restaurantProvider = Provider.of<RestaurantProvider>(context, listen: false);
 
     try {
+      // Geocode the address to get coordinates
+      GeoPoint restaurantLocation;
+      final address = _addressController.text.trim();
+      
+      try {
+        print('[RestaurantSetup] Geocoding address: $address');
+        final locations = await locationFromAddress(address);
+        
+        if (locations.isNotEmpty) {
+          final location = locations.first;
+          restaurantLocation = GeoPoint(location.latitude, location.longitude);
+          print('[RestaurantSetup] ✅ Address geocoded successfully: ${location.latitude}, ${location.longitude}');
+        } else {
+          print('[RestaurantSetup] ⚠️ Could not geocode address, using default location (Pécs)');
+          // Default to Pécs, Hungary if geocoding fails
+          restaurantLocation = const GeoPoint(46.0725, 18.2308);
+        }
+      } catch (e) {
+        print('[RestaurantSetup] ❌ Error geocoding address: $e');
+        // Default to Pécs, Hungary if geocoding fails
+        restaurantLocation = const GeoPoint(46.0725, 18.2308);
+      }
+
       final restaurant = Restaurant(
         id: restaurantProvider.restaurant?.id ?? '',
         name: _nameController.text.trim(),
         description: _descriptionController.text.trim(),
-        address: _addressController.text.trim(),
+        address: address,
         phone: _phoneController.text.trim(),
         email: restaurantProvider.restaurant?.email ?? '',
         deliveryFee: double.parse(_deliveryFeeController.text),
         estimatedDeliveryTime: int.parse(_deliveryTimeController.text),
         isOpen: true,
-        location: const GeoPoint(47.4979, 19.0402), // Budapest coordinates
+        location: restaurantLocation,
         ownerId: restaurantProvider.restaurant?.ownerId ?? '',
         createdAt: restaurantProvider.restaurant?.createdAt ?? DateTime.now(),
         updatedAt: DateTime.now(),

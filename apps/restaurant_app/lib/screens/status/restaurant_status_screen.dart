@@ -4,6 +4,7 @@ import 'package:shared_widgets/shared_widgets.dart';
 import 'package:shared_utils/shared_utils.dart';
 import 'package:shared_models/shared_models.dart';
 import '../../providers/restaurant_provider.dart';
+import '../../providers/auth_provider.dart';
 
 class RestaurantStatusScreen extends StatefulWidget {
   const RestaurantStatusScreen({super.key});
@@ -27,7 +28,10 @@ class _RestaurantStatusScreenState extends State<RestaurantStatusScreen> {
           IconButton(
             icon: const Icon(Icons.refresh),
             onPressed: () {
-              context.read<RestaurantProvider>().loadRestaurant();
+              final authProvider = context.read<AuthProvider>();
+              if (authProvider.user != null) {
+                context.read<RestaurantProvider>().loadRestaurant(authProvider.user!.id);
+              }
             },
           ),
         ],
@@ -42,7 +46,10 @@ class _RestaurantStatusScreenState extends State<RestaurantStatusScreen> {
             return CustomErrorWidget(
               message: restaurantProvider.error!,
               onRetry: () {
-                restaurantProvider.loadRestaurant();
+                final authProvider = context.read<AuthProvider>();
+                if (authProvider.user != null) {
+                  restaurantProvider.loadRestaurant(authProvider.user!.id);
+                }
               },
             );
           }
@@ -498,9 +505,9 @@ class _RestaurantStatusScreenState extends State<RestaurantStatusScreen> {
         updatedAt: DateTime.now(),
       );
 
-      final success = await restaurantProvider.updateRestaurant(updatedRestaurant);
+      await restaurantProvider.updateRestaurant(updatedRestaurant);
       
-      if (success) {
+      if (restaurantProvider.error == null) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(

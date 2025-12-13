@@ -131,6 +131,20 @@ class FirestoreService {
     }
   }
 
+  // Stream menu items for real-time updates
+  Stream<List<models.MenuItem>> streamMenuItems(String restaurantId) {
+    return _firestore
+        .collection('menuItems')
+        .where('restaurantId', isEqualTo: restaurantId)
+        .where('isAvailable', isEqualTo: true)
+        .snapshots()
+        .map((snapshot) {
+      return snapshot.docs
+          .map((doc) => models.MenuItem.fromFirestore(doc))
+          .toList();
+    });
+  }
+
   // Get all menu items from all restaurants
   Future<List<models.MenuItem>> getAllMenuItems() async {
     try {

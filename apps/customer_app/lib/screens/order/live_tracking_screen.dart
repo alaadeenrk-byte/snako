@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import 'package:cloud_firestore/cloud_firestore.dart' hide Order;
 import 'package:shared_models/shared_models.dart';
 import 'package:shared_services/shared_services.dart';
+import 'package:geocoding/geocoding.dart';
 import '../../providers/order_provider.dart';
 import '../../providers/auth_provider.dart';
 import '../../config/env_config.dart';
@@ -84,17 +85,112 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
           if (restaurantDoc.exists) {
             final restaurantData = restaurantDoc.data();
             final location = restaurantData?['location'] as GeoPoint?;
+            final restaurantAddress = restaurantData?['address'] as String?;
+            
+            bool useLocation = false;
+            
             if (location != null) {
-              setState(() {
-                _restaurantLocation = LatLng(
-                  location.latitude,
-                  location.longitude,
-                );
-              });
+              final lat = location.latitude;
+              final lng = location.longitude;
+              
+              // Check if location is valid (not Budapest or 0,0)
+              // Budapest is around 47.4979, 19.0402
+              // Pécs is around 46.0725, 18.2308
+              final isInvalid = lat == 0.0 && lng == 0.0;
+              final isBudapest = lat > 47.0 && lat < 48.0 && lng > 19.0 && lng < 20.0;
+              
+              if (!isInvalid && !isBudapest) {
+                // Location looks valid - use it
+                setState(() {
+                  _restaurantLocation = LatLng(lat, lng);
+                });
+                useLocation = true;
+                print('[LiveTracking] ✅ Restaurant location from Firestore: $lat, $lng');
+              } else {
+                print('[LiveTracking] ⚠️ Restaurant location is invalid (Budapest or 0,0), will try geocoding address');
+              }
+            }
+            
+            // If location is invalid or missing, try geocoding the address
+            if (!useLocation && restaurantAddress != null && restaurantAddress.isNotEmpty) {
+              try {
+                // Make address more specific by adding city if not present
+                String addressToGeocode = restaurantAddress;
+                if (!addressToGeocode.toLowerCase().contains('pécs') && 
+                    !addressToGeocode.toLowerCase().contains('pecs')) {
+                  addressToGeocode = '$restaurantAddress, Pécs, Hungary';
+                }
+                
+                print('[LiveTracking] Geocoding restaurant address: $addressToGeocode');
+                final locations = await locationFromAddress(addressToGeocode);
+                
+                if (locations.isNotEmpty) {
+                  final geocodedLocation = locations.first;
+                  final geocodedLat = geocodedLocation.latitude;
+                  final geocodedLng = geocodedLocation.longitude;
+                  
+                  // Validate geocoded result - reject Budapest coordinates
+                  final isInvalid = geocodedLat == 0.0 && geocodedLng == 0.0;
+                  final isBudapest = geocodedLat > 47.0 && geocodedLat < 48.0 && 
+                                     geocodedLng > 19.0 && geocodedLng < 20.0;
+                  
+                  if (!isInvalid && !isBudapest) {
+                    setState(() {
+                      _restaurantLocation = LatLng(geocodedLat, geocodedLng);
+                    });
+                    print('[LiveTracking] ✅ Restaurant location geocoded: $geocodedLat, $geocodedLng');
+                    useLocation = true;
+                  } else {
+                    print('[LiveTracking] ⚠️ Geocoded location is invalid (Budapest or 0,0), will try order restaurantAddress');
+                  }
+                } else {
+                  print('[LiveTracking] ❌ Could not geocode restaurant address');
+                }
+              } catch (e) {
+                print('[LiveTracking] ❌ Error geocoding restaurant address: $e');
+              }
+            }
+            
+            // Final fallback: try geocoding order's restaurantAddress if still no location
+            if (!useLocation && order.restaurantAddress != null && 
+                order.restaurantAddress!.isNotEmpty && 
+                order.restaurantAddress != restaurantAddress) {
+              try {
+                String addressToGeocode = order.restaurantAddress!;
+                if (!addressToGeocode.toLowerCase().contains('pécs') && 
+                    !addressToGeocode.toLowerCase().contains('pecs')) {
+                  addressToGeocode = '${order.restaurantAddress}, Pécs, Hungary';
+                }
+                
+                print('[LiveTracking] Fallback: Geocoding order restaurantAddress: $addressToGeocode');
+                final locations = await locationFromAddress(addressToGeocode);
+                
+                if (locations.isNotEmpty) {
+                  final geocodedLocation = locations.first;
+                  final geocodedLat = geocodedLocation.latitude;
+                  final geocodedLng = geocodedLocation.longitude;
+                  
+                  // Validate geocoded result - reject Budapest coordinates
+                  final isInvalid = geocodedLat == 0.0 && geocodedLng == 0.0;
+                  final isBudapest = geocodedLat > 47.0 && geocodedLat < 48.0 && 
+                                     geocodedLng > 19.0 && geocodedLng < 20.0;
+                  
+                  if (!isInvalid && !isBudapest) {
+                    setState(() {
+                      _restaurantLocation = LatLng(geocodedLat, geocodedLng);
+                    });
+                    print('[LiveTracking] ✅ Restaurant location geocoded from order address: $geocodedLat, $geocodedLng');
+                  } else {
+                    print('[LiveTracking] ❌ Order restaurantAddress also geocoded to invalid location (Budapest or 0,0)');
+                  }
+                }
+              } catch (e) {
+                print('[LiveTracking] ❌ Error geocoding order restaurantAddress: $e');
+              }
             }
           }
         } catch (e) {
-          print('Error fetching restaurant location: $e');
+          print('[LiveTracking] Error fetching restaurant location: $e');
         }
         
         await _updateMarkersAndRoute();

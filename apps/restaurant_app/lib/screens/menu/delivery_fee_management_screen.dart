@@ -4,6 +4,7 @@ import 'package:shared_widgets/shared_widgets.dart';
 import 'package:shared_utils/shared_utils.dart';
 import 'package:shared_models/shared_models.dart';
 import '../../providers/menu_provider.dart';
+import '../../providers/auth_provider.dart';
 
 class DeliveryFeeManagementScreen extends StatefulWidget {
   const DeliveryFeeManagementScreen({super.key});
@@ -24,7 +25,10 @@ class _DeliveryFeeManagementScreenState extends State<DeliveryFeeManagementScree
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      context.read<MenuProvider>().loadMenuItems();
+      final authProvider = context.read<AuthProvider>();
+      if (authProvider.user != null) {
+        context.read<MenuProvider>().loadMenuItems(authProvider.user!.id);
+      }
     });
   }
   
@@ -45,7 +49,10 @@ class _DeliveryFeeManagementScreenState extends State<DeliveryFeeManagementScree
           IconButton(
             icon: const Icon(Icons.refresh),
             onPressed: () {
-              context.read<MenuProvider>().loadMenuItems();
+              final authProvider = context.read<AuthProvider>();
+              if (authProvider.user != null) {
+                context.read<MenuProvider>().loadMenuItems(authProvider.user!.id);
+              }
             },
           ),
         ],
@@ -60,7 +67,10 @@ class _DeliveryFeeManagementScreenState extends State<DeliveryFeeManagementScree
             return CustomErrorWidget(
               message: menuProvider.error!,
               onRetry: () {
-                menuProvider.loadMenuItems();
+                final authProvider = context.read<AuthProvider>();
+                if (authProvider.user != null) {
+                  menuProvider.loadMenuItems(authProvider.user!.id);
+                }
               },
             );
           }
@@ -435,8 +445,8 @@ class _DeliveryFeeManagementScreenState extends State<DeliveryFeeManagementScree
       updatedAt: DateTime.now(),
     );
     
-    menuProvider.updateMenuItem(updatedMenuItem).then((success) {
-      if (success) {
+    menuProvider.updateMenuItem(updatedMenuItem).then((_) {
+      if (menuProvider.error == null) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('Delivery fee updated to ${Formatters.formatHungarianForint(newFee)}'),
@@ -445,8 +455,8 @@ class _DeliveryFeeManagementScreenState extends State<DeliveryFeeManagementScree
         );
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Failed to update delivery fee'),
+          SnackBar(
+            content: Text('Failed to update delivery fee: ${menuProvider.error}'),
             backgroundColor: Colors.red,
           ),
         );

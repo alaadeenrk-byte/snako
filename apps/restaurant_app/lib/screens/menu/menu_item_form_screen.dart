@@ -515,7 +515,8 @@ class _MenuItemFormScreenState extends State<MenuItemFormScreen> {
       if (widget.menuItem == null) {
         success = await menuProvider.addMenuItem(menuItem);
       } else {
-        success = await menuProvider.updateMenuItem(menuItem);
+        await menuProvider.updateMenuItem(menuItem);
+        success = menuProvider.error == null;
       }
       
       if (success) {
@@ -554,9 +555,9 @@ class _MenuItemFormScreenState extends State<MenuItemFormScreen> {
     
     try {
       final menuProvider = context.read<MenuProvider>();
-      final success = await menuProvider.deleteMenuItem(widget.menuItem!.id);
+      await menuProvider.deleteMenuItem(widget.menuItem!.id);
       
-      if (success) {
+      if (menuProvider.error == null) {
         Navigator.of(context).pop();
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(

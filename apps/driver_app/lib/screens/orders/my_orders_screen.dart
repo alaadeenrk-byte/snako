@@ -176,12 +176,19 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> with SingleTickerProvid
                     tooltip: 'Navigate',
                   ),
                 _buildOrderActions(order),
-                // Delete button for delivered/cancelled orders
-                if (order.status == OrderStatus.delivered || order.status == OrderStatus.cancelled)
+                // Delete button - show for all orders except active ones (pending, confirmed, preparing, ready, pickedup)
+                // Also check if order is already deleted
+                if (!_isOrderActive(order) && !_isOrderAlreadyDeleted(order))
                   IconButton(
                     icon: const Icon(Icons.delete_outline, color: Colors.red),
                     onPressed: () => _showDeleteConfirmation(order),
                     tooltip: 'Delete Order',
+                  )
+                else if (_isOrderActive(order))
+                  IconButton(
+                    icon: const Icon(Icons.delete_outline, color: Colors.grey),
+                    onPressed: null,
+                    tooltip: 'Cannot delete active order',
                   ),
               ],
             ),
@@ -262,6 +269,27 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> with SingleTickerProvid
 
 
   void _showDeleteConfirmation(Order order) {
+    // Don't show dialog if order is active or already deleted
+    if (_isOrderActive(order)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Cannot delete active order. Please complete or cancel it first.'),
+          backgroundColor: Colors.orange,
+        ),
+      );
+      return;
+    }
+    
+    if (_isOrderAlreadyDeleted(order)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('This order has already been deleted.'),
+          backgroundColor: Colors.grey,
+        ),
+      );
+      return;
+    }
+    
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
@@ -275,6 +303,14 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> with SingleTickerProvid
             Text(
               'Order #${order.id.substring(0, 8)}',
               style: const TextStyle(fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              'Status: ${Formatters.formatOrderStatus(order.status.name)}',
+              style: TextStyle(
+                color: _getStatusColor(order.status),
+                fontWeight: FontWeight.w500,
+              ),
             ),
             const SizedBox(height: 12),
             Container(
@@ -333,10 +369,55 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> with SingleTickerProvid
     );
   }
 
+  bool _isOrderActive(Order order) {
+    // Active orders are those that are still in progress
+    return order.status == OrderStatus.pending ||
+        order.status == OrderStatus.confirmed ||
+        order.status == OrderStatus.preparing ||
+        order.status == OrderStatus.ready ||
+        order.status == OrderStatus.pickedup ||
+        order.status == OrderStatus.pickedUp;
+  }
+
+  bool _isOrderAlreadyDeleted(Order order) {
+    // Check if order has already been deleted by driver
+    return order.specialInstructions?.contains('[DELETED BY DRIVER]') ?? false;
+  }
+
   void _deleteOrder(String orderId) async {
     final orderProvider = context.read<OrderProvider>();
     
     try {
+      // Check if order is active before deleting
+      final order = orderProvider.myOrders.firstWhere(
+        (o) => o.id == orderId,
+        orElse: () => throw Exception('Order not found'),
+      );
+      
+      if (_isOrderActive(order)) {
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Cannot delete active order. Please complete or cancel it first.'),
+              backgroundColor: Colors.orange,
+            ),
+          );
+        }
+        return;
+      }
+      
+      if (_isOrderAlreadyDeleted(order)) {
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('This order has already been deleted.'),
+              backgroundColor: Colors.grey,
+            ),
+          );
+        }
+        return;
+      }
+      
       await orderProvider.deleteOrder(orderId);
       
       if (context.mounted) {

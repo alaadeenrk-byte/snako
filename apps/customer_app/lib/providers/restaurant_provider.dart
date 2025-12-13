@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:shared_services/shared_services.dart';
 import 'package:shared_models/models/restaurant.dart' as RestaurantModel;
@@ -16,6 +17,7 @@ class RestaurantProvider with ChangeNotifier {
   RestaurantModel.Restaurant? _selectedRestaurant;
   bool _isLoading = false;
   String? _error;
+  StreamSubscription<List<MenuItemModel.MenuItem>>? _menuItemsSubscription;
 
   List<RestaurantModel.Restaurant> get restaurants => _filteredRestaurants.isNotEmpty ? _filteredRestaurants : _restaurants;
   List<MenuItemModel.MenuItem> get menuItems => _menuItems;
@@ -93,12 +95,57 @@ class RestaurantProvider with ChangeNotifier {
     }
   }
 
+  /// Start listening to real-time menu item updates for a restaurant
+  void startMenuItemsStream(String restaurantId) {
+    // Cancel existing subscription if any
+    _menuItemsSubscription?.cancel();
+    
+    print('[RestaurantProvider] Starting real-time menu items stream for restaurant: $restaurantId');
+    
+    // Subscribe to real-time updates
+    _menuItemsSubscription = _firestoreService.streamMenuItems(restaurantId).listen(
+      (menuItems) {
+        print('[RestaurantProvider] Menu items updated: ${menuItems.length} items');
+        _menuItems = menuItems;
+        // Clear category cache when menu items change
+        _categoryCache.clear();
+        _categoryMenuItems = [];
+        _currentCategory = '';
+        notifyListeners();
+      },
+      onError: (error) {
+        print('[RestaurantProvider] Error in menu items stream: $error');
+        _error = error.toString();
+        notifyListeners();
+      },
+    );
+  }
+
+  /// Stop listening to menu items stream
+  void stopMenuItemsStream() {
+    _menuItemsSubscription?.cancel();
+    _menuItemsSubscription = null;
+    print('[RestaurantProvider] Stopped menu items stream');
+  }
+
   void selectRestaurant(String restaurantId) async {
+    // Stop previous stream if any
+    stopMenuItemsStream();
+    
     _selectedRestaurant = await getRestaurant(restaurantId);
     if (_selectedRestaurant != null) {
+      // Load menu items initially
       await getRestaurantMenu(restaurantId);
+      // Start real-time stream for updates
+      startMenuItemsStream(restaurantId);
     }
     notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _menuItemsSubscription?.cancel();
+    super.dispose();
   }
 
   // Load all menu items from all restaurants
