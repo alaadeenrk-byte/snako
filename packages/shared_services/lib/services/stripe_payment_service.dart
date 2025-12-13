@@ -10,6 +10,9 @@ class StripePaymentService {
   static const String _testPublishableKey = 'pk_test_YOUR_STRIPE_PUBLISHABLE_KEY_HERE';
   
   // Stripe Live Keys (for production)
+  // IMPORTANT: Never commit real API keys to version control!
+  // Use environment variables or a secure config file that is gitignored
+  // For local development, create a file like 'stripe_config_local.dart' and add it to .gitignore
   static const String _liveSecretKey = 'sk_live_YOUR_STRIPE_LIVE_SECRET_KEY_HERE';
   static const String _livePublishableKey = 'pk_live_YOUR_STRIPE_LIVE_PUBLISHABLE_KEY_HERE';
   

@@ -1,0 +1,19 @@
+// COPY THIS FILE TO stripe_config_local.dart AND ADD YOUR REAL KEYS
+// This file is gitignored and will never be committed
+// 
+// Instructions:
+// 1. Copy this file: cp stripe_config_local.dart.example stripe_config_local.dart
+// 2. Replace the placeholder values with your actual Stripe keys
+// 3. Never commit stripe_config_local.dart to git!
+
+class StripeConfigLocal {
+  // Stripe Test Keys (for development)
+  static const String testSecretKey = 'sk_test_YOUR_STRIPE_TEST_SECRET_KEY_HERE';
+  static const String testPublishableKey = 'pk_test_YOUR_STRIPE_TEST_PUBLISHABLE_KEY_HERE';
+  
+  // Stripe Live Keys (for production)
+  // WARNING: Only use live keys in production builds, never commit them!
+  static const String liveSecretKey = 'sk_live_YOUR_STRIPE_LIVE_SECRET_KEY_HERE';
+  static const String livePublishableKey = 'pk_live_YOUR_STRIPE_LIVE_PUBLISHABLE_KEY_HERE';
+}
+

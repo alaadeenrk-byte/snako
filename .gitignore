@@ -97,6 +97,14 @@ lib/generated_plugin_registrant.dart
 .env.local
 .env.*.local
 
+# Secret configuration files (never commit these!)
+**/config/*_local.dart
+**/config/*_secrets.dart
+**/stripe_config_local.dart
+**/stripe_secrets.dart
+**/*_secrets.dart
+**/*_local_config.dart
+
 # Logs
 logs
 *.log
