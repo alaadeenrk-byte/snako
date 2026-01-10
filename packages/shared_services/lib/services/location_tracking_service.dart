@@ -84,15 +84,15 @@ class LocationTrackingService {
         print('[LocationTracking] Driver $driverId - isLocationSharingEnabled: $isLocationSharingEnabled');
         
         if (!isLocationSharingEnabled) {
-          print('[LocationTracking] ❌ Driver $driverId has location sharing disabled - not updating location');
+          print('[LocationTracking] ERROR: Driver $driverId has location sharing disabled - not updating location');
           return;
         }
       } else {
-        print('[LocationTracking] ⚠️ Driver document not found: $driverId');
+        print('[LocationTracking] WARNING: Driver document not found: $driverId');
         return;
       }
       
-      print('[LocationTracking] ✅ Location sharing enabled - updating driver_locations collection');
+      print('[LocationTracking]  Location sharing enabled - updating driver_locations collection');
       
       await _firestore.collection('driver_locations').doc(driverId).set({
         'driverId': driverId,
@@ -104,9 +104,9 @@ class LocationTrackingService {
         'speed': position.speed,
       }, SetOptions(merge: true));
       
-      print('[LocationTracking] ✅ Location updated successfully to driver_locations/$driverId');
+      print('[LocationTracking]  Location updated successfully to driver_locations/$driverId');
     } catch (e) {
-      print('[LocationTracking] ❌ Error updating driver location: $e');
+      print('[LocationTracking] ERROR: Error updating driver location: $e');
     }
   }
 

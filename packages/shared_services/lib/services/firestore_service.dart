@@ -338,7 +338,7 @@ class FirestoreService {
                 orders.add(order);
                 if (order.driverId == null) {
                   unassignedCount++;
-                  print('[FirestoreService] ⚠️ UNASSIGNED: ${doc.id.substring(0, 8)} status=${order.status.name}');
+                  print('[FirestoreService] WARNING: UNASSIGNED: ${doc.id.substring(0, 8)} status=${order.status.name}');
                 }
               }
             } catch (e) {
@@ -380,12 +380,12 @@ class FirestoreService {
               // Filter out deleted orders
               if (!(order.specialInstructions?.contains('[DELETED BY DRIVER]') ?? false)) {
                 orders.add(order);
-                print('[FirestoreService] ✅ Order ${doc.id.substring(0, 8)}: status=${order.status.name}, driverId=${order.driverId}');
+                print('[FirestoreService]  Order ${doc.id.substring(0, 8)}: status=${order.status.name}, driverId=${order.driverId}');
               } else {
-                print('[FirestoreService] ⏭️ Skipping deleted order ${doc.id.substring(0, 8)}');
+                print('[FirestoreService]  Skipping deleted order ${doc.id.substring(0, 8)}');
               }
             } catch (e) {
-              print('[FirestoreService] ❌ Error parsing order ${doc.id}: $e');
+              print('[FirestoreService] ERROR: Error parsing order ${doc.id}: $e');
             }
           }
           
@@ -397,7 +397,7 @@ class FirestoreService {
           return orders;
         })
         .handleError((error, stackTrace) {
-          print('[FirestoreService] ❌ ERROR in getDriverOrders stream: $error');
+          print('[FirestoreService] ERROR: ERROR in getDriverOrders stream: $error');
           print('[FirestoreService] Stack: ${stackTrace.toString().split('\n').take(5).join('\n')}');
           return <models.Order>[];
         });
@@ -546,7 +546,7 @@ class FirestoreService {
               
               print('[FirestoreService] Driver ${driver.id} location age: $ageInMinutes min ${ageInSeconds % 60} sec (${ageInSeconds} total seconds)');
             } else {
-              print('[FirestoreService] ⚠️ Driver ${driver.id}: No timestamp in location document');
+              print('[FirestoreService] WARNING: Driver ${driver.id}: No timestamp in location document');
             }
             
             // Validate location coordinates (should be in Hungary/Pécs area)
@@ -572,7 +572,7 @@ class FirestoreService {
             if (lat != null && lng != null && isLocationRecent && isValidHungaryLocation) {
               // REJECT Budapest coordinates - they're too far for Pécs delivery
               if (isBudapest) {
-                print('[FirestoreService] ❌ REJECTING: Driver ${driver.id} location is in Budapest ($lat, $lng)');
+                print('[FirestoreService] ERROR: REJECTING: Driver ${driver.id} location is in Budapest ($lat, $lng)');
                 print('[FirestoreService]   Budapest is ~170km from Pécs - too far for local delivery');
                 print('[FirestoreService]   Driver needs to be in Pécs area.');
                 // Don't use this location - driverToProcess already has currentLocation: null
@@ -580,17 +580,17 @@ class FirestoreService {
               } else if (!isNearPecs) {
                 // Calculate approximate distance from Pécs
                 final approxDistance = ((lat - 46.0725).abs() * 111 + (lng - 18.2308).abs() * 111 * 0.6);
-                print('[FirestoreService] ⚠️ Driver ${driver.id}: Location is in Hungary but far from Pécs ($lat, $lng)');
+                print('[FirestoreService] WARNING: Driver ${driver.id}: Location is in Hungary but far from Pécs ($lat, $lng)');
                 print('[FirestoreService]   Approximate distance from Pécs: ~${approxDistance.toStringAsFixed(1)} km');
                 
                 // If more than 30km from Pécs, reject it
                 if (approxDistance > 30) {
-                  print('[FirestoreService] ❌ REJECTING: Location is more than 30km from Pécs - too far for local delivery');
+                  print('[FirestoreService] ERROR: REJECTING: Location is more than 30km from Pécs - too far for local delivery');
                   // driverToProcess already has currentLocation: null
                   driversWithLocations.add(driverToProcess);
                 } else {
                   // Within 30km but not near Pécs - still use it but log warning
-                  print('[FirestoreService] ✅ Using location (within 30km of Pécs): $lat, $lng');
+                  print('[FirestoreService]  Using location (within 30km of Pécs): $lat, $lng');
                   final updatedDriver = driverToProcess.copyWith(
                     currentLocation: GeoPoint(lat, lng),
                   );
@@ -598,7 +598,7 @@ class FirestoreService {
                 }
               } else {
                 // Near Pécs - use it
-                print('[FirestoreService] ✅ Using REAL-TIME location for driver ${driver.id}: $lat, $lng (age: $ageInMinutes min)');
+                print('[FirestoreService]  Using REAL-TIME location for driver ${driver.id}: $lat, $lng (age: $ageInMinutes min)');
                 final updatedDriver = driverToProcess.copyWith(
                   currentLocation: GeoPoint(lat, lng),
                 );
@@ -606,21 +606,21 @@ class FirestoreService {
               }
             } else {
               if (lat == null || lng == null) {
-                print('[FirestoreService] ⚠️ Driver ${driver.id}: Location data missing (lat: $lat, lng: $lng)');
+                print('[FirestoreService] WARNING: Driver ${driver.id}: Location data missing (lat: $lat, lng: $lng)');
               } else if (!isLocationRecent) {
-                print('[FirestoreService] ⚠️ Driver ${driver.id}: Location is too old ($ageInMinutes min ${ageInSeconds % 60} sec, max 5 min allowed) - NOT USING');
+                print('[FirestoreService] WARNING: Driver ${driver.id}: Location is too old ($ageInMinutes min ${ageInSeconds % 60} sec, max 5 min allowed) - NOT USING');
               } else if (!isValidHungaryLocation) {
-                print('[FirestoreService] ⚠️ Driver ${driver.id}: Location coordinates invalid or outside Hungary ($lat, $lng) - NOT USING');
+                print('[FirestoreService] WARNING: Driver ${driver.id}: Location coordinates invalid or outside Hungary ($lat, $lng) - NOT USING');
               }
               // CRITICAL: Don't use old currentLocation from drivers collection
               // Only include driver if we have valid recent real-time location
               // Clear the currentLocation to prevent using stale data
-              print('[FirestoreService] ❌ Driver ${driver.id}: Clearing location - will show as "Location unavailable"');
+              print('[FirestoreService] ERROR: Driver ${driver.id}: Clearing location - will show as "Location unavailable"');
               // driverToProcess already has currentLocation: null
               driversWithLocations.add(driverToProcess);
             }
           } else {
-            print('[FirestoreService] ⚠️ Driver ${driver.id}: No location document in driver_locations collection');
+            print('[FirestoreService] WARNING: Driver ${driver.id}: No location document in driver_locations collection');
             // CRITICAL: Clear old location from drivers collection
             // driverToProcess already has currentLocation: null
             driversWithLocations.add(driverToProcess);
@@ -672,7 +672,7 @@ class FirestoreService {
       // Get current order to check status
       final orderDoc = await _firestore.collection('orders').doc(orderId).get();
       if (!orderDoc.exists) {
-        print('[FirestoreService] ❌ ERROR: Order not found: $orderId');
+        print('[FirestoreService] ERROR: ERROR: Order not found: $orderId');
         throw Exception('Order not found');
       }
       
@@ -690,7 +690,7 @@ class FirestoreService {
       final bool shouldConfirmOnAssign = currentStatus == 'pending';
       final bool canAssign = currentStatus == 'pending' || currentStatus == 'confirmed' || currentStatus == 'ready' || currentStatus == 'preparing';
       if (!canAssign) {
-        print('[FirestoreService] ❌ ERROR: Cannot assign driver to order with status: $currentStatus');
+        print('[FirestoreService] ERROR: ERROR: Cannot assign driver to order with status: $currentStatus');
         throw Exception('Cannot assign driver to order with status: $currentStatus');
       }
 
@@ -719,7 +719,7 @@ class FirestoreService {
           .doc(orderId)
           .update(updateData);
       
-      print('[FirestoreService] ✅ Order updated with pending assignment');
+      print('[FirestoreService]  Order updated with pending assignment');
       print('[FirestoreService] Order will appear in driver\'s "Available Orders" until accepted');
       
       // DON'T update driver status to busy yet - wait until driver accepts
@@ -729,7 +729,7 @@ class FirestoreService {
       print('[FirestoreService] Pending assignment complete. Driver must accept in app.');
       print('[FirestoreService] ========================================');
     } catch (e) {
-      print('[FirestoreService] ❌❌❌ ERROR in assignDriverToOrder: $e');
+      print('[FirestoreService] ERROR:ERROR:ERROR: ERROR in assignDriverToOrder: $e');
       throw Exception('Failed to assign driver to order: $e');
     }
   }
@@ -754,7 +754,7 @@ class FirestoreService {
       
       // Verify this order is pending for this driver
       if (pendingDriverId != driverId) {
-        print('[FirestoreService] ❌ ERROR: Order is not pending for this driver');
+        print('[FirestoreService] ERROR: ERROR: Order is not pending for this driver');
         print('  Expected pendingDriverId: $driverId');
         print('  Actual pendingDriverId: ${pendingDriverId ?? "NULL"}');
         throw Exception('Order is not pending for this driver');
@@ -773,7 +773,7 @@ class FirestoreService {
           .doc(orderId)
           .update(updateData);
       
-      print('[FirestoreService] ✅ Order accepted - moved from pending to active');
+      print('[FirestoreService]  Order accepted - moved from pending to active');
       
       // NOW update driver status to busy
       final driverSnap = await _firestore.collection('drivers').doc(driverId).get();
@@ -787,13 +787,13 @@ class FirestoreService {
             'status': 'busy',
             'updatedAt': Timestamp.fromDate(DateTime.now()),
           });
-          print('[FirestoreService] ✅ Driver status updated to busy');
+          print('[FirestoreService]  Driver status updated to busy');
         }
       }
       
       print('[FirestoreService] ========================================');
     } catch (e) {
-      print('[FirestoreService] ❌❌❌ ERROR in acceptDriverAssignment: $e');
+      print('[FirestoreService] ERROR:ERROR:ERROR: ERROR in acceptDriverAssignment: $e');
       throw Exception('Failed to accept driver assignment: $e');
     }
   }
@@ -914,9 +914,9 @@ class FirestoreService {
       print('  - restaurantId: ${verifyData?['restaurantId']}');
       
       if (verifyData != null && !verifyData.containsKey('driverId') && verifyData['status'] == 'confirmed') {
-        print('[FirestoreService] ✅✅✅ VERIFIED: Order is correctly updated in Firestore ✅✅✅');
+        print('[FirestoreService]  VERIFIED: Order is correctly updated in Firestore ');
       } else {
-        print('[FirestoreService] ⚠️ WARNING: Order update may not be correct');
+        print('[FirestoreService] WARNING: WARNING: Order update may not be correct');
       }
       
       print('[FirestoreService] Order is now available for reassignment');

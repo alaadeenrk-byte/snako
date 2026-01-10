@@ -8,12 +8,20 @@ import 'package:flutter_polyline_points/flutter_polyline_points.dart';
 class DirectionsService {
   static final PolylinePoints _polylinePoints = PolylinePoints();
   
-  // API key - should be passed from the app configuration
-  static String _apiKey = 'AIzaSyCiGZ5rmlojq_CEtmGz8x0WGoGtLrYq0Fs';
+  // API key - must be set via setApiKey() before use
+  static String? _apiKey;
   
   /// Set the Google Maps API key (call this from app initialization)
   static void setApiKey(String key) {
     _apiKey = key;
+  }
+  
+  /// Get the API key, throwing an error if not set
+  static String get _requireApiKey {
+    if (_apiKey == null || _apiKey!.isEmpty) {
+      throw Exception('Google Maps API key not configured. Call DirectionsService.setApiKey() during app initialization.');
+    }
+    return _apiKey!;
   }
 
   /// Fetch route from Google Directions API
@@ -30,7 +38,7 @@ class DirectionsService {
         'origin=$startLat,$startLng&'
         'destination=$endLat,$endLng&'
         'mode=$mode&'
-        'key=$_apiKey'
+        'key=$_requireApiKey'
       );
       final response = await http.get(uri);
       if (response.statusCode != 200) {
@@ -104,7 +112,7 @@ class DirectionsService {
         'origin=$startLat,$startLng&'
         'destination=$endLat,$endLng&'
         'mode=$mode&'
-        'key=$_apiKey'
+        'key=$_requireApiKey'
       );
       
       final response = await http.get(uri);

@@ -97,7 +97,11 @@ lib/generated_plugin_registrant.dart
 .env.local
 .env.*.local
 
-# Secret configuration files (never commit these!)
+# Android local properties (contains API keys)
+**/local.properties
+**/android/local.properties
+
+# Secret configuration files
 **/config/*_local.dart
 **/config/*_secrets.dart
 **/stripe_config_local.dart

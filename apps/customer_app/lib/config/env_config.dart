@@ -1,6 +1,8 @@
+import 'env_config_local.dart';
+
 class EnvConfig {
-  // Google Maps API Key
-  static const String googleMapsApiKey = 'AIzaSyCiGZ5rmlojq_CEtmGz8x0WGoGtLrYq0Fs';
+  // Google Maps API Key - Loaded from gitignored local config file
+  static const String googleMapsApiKey = EnvConfigLocal.googleMapsApiKey;
   
   // Firebase Configuration
   static const String firebaseProjectId = 'xioleb-food-delivery';
@@ -109,7 +111,7 @@ class EnvConfig {
   static const int compileSdkVersion = 34;
   
   // App Store Configuration
-  static const String appStoreId = 'YOUR_APP_STORE_ID';
+  static const String appStoreId = 'YOUR_APP_STORE_ID'; // App Store ID placeholder
   static const String playStorePackageName = 'com.fooddelivery.customer';
   
   // Analytics Configuration
@@ -118,7 +120,7 @@ class EnvConfig {
   
   // Error Handling
   static const bool enableErrorReporting = true;
-  static const String errorReportingUrl = 'https://your-error-reporting-service.com';
+  static const String errorReportingUrl = 'https://your-error-reporting-service.com'; // Error reporting service URL
   
   // Backup Configuration
   static const bool enableAutoBackup = true;

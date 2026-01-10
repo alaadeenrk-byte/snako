@@ -492,7 +492,7 @@ class _SimplifiedOrderManagementState extends State<SimplifiedOrderManagement> {
           restaurantLocation = restaurantData?['location'] as GeoPoint?;
           print('[AssignDriver] Restaurant location: ${restaurantLocation?.latitude}, ${restaurantLocation?.longitude}');
         } else {
-          print('[AssignDriver] ⚠️ Restaurant document not found: ${order.restaurantId}');
+          print('[AssignDriver] WARNING: Restaurant document not found: ${order.restaurantId}');
         }
       } catch (e) {
         print('[AssignDriver] Error fetching restaurant location: $e');
@@ -531,7 +531,7 @@ class _SimplifiedOrderManagementState extends State<SimplifiedOrderManagement> {
       print('[DistanceCalc] Restaurant location: ${restaurantLocation?.latitude}, ${restaurantLocation?.longitude}');
       
       if (restaurantLocation == null) {
-        print('[DistanceCalc] ⚠️ ERROR: Restaurant location is NULL! Cannot calculate distances.');
+        print('[DistanceCalc] WARNING: ERROR: Restaurant location is NULL! Cannot calculate distances.');
         // Show all drivers without distance
         for (final driver in drivers) {
           driversWithDistance.add(MapEntry(driver, 999999.0));
@@ -555,13 +555,13 @@ class _SimplifiedOrderManagementState extends State<SimplifiedOrderManagement> {
                 driverLng >= 19.0 && driverLng <= 20.0;
             
             if (!isValidHungaryLocation) {
-              print('[DistanceCalc] ⚠️ Driver ${driver.name}: Invalid location coordinates ($driverLat, $driverLng) - outside Hungary');
+              print('[DistanceCalc] WARNING: Driver ${driver.name}: Invalid location coordinates ($driverLat, $driverLng) - outside Hungary');
               driversWithDistance.add(MapEntry(driver, 999999.0));
               continue;
             }
             
             if (isBudapest) {
-              print('[DistanceCalc] ❌ REJECTING: Driver ${driver.name} location is in Budapest area ($driverLat, $driverLng)');
+              print('[DistanceCalc] ERROR: REJECTING: Driver ${driver.name} location is in Budapest area ($driverLat, $driverLng)');
               print('[DistanceCalc]   This is likely incorrect for a Pécs-based delivery service.');
               print('[DistanceCalc]   Driver needs to be in Pécs area or update their location.');
               driversWithDistance.add(MapEntry(driver, 999999.0));
@@ -582,7 +582,7 @@ class _SimplifiedOrderManagementState extends State<SimplifiedOrderManagement> {
             // CRITICAL: If distance is more than 30km, reject it for local delivery
             // Pécs is a small city, drivers should be within 30km
             if (distance > 30) {
-              print('[DistanceCalc] ❌ REJECTING: Distance ${distance.toStringAsFixed(2)} km is too large for local delivery!');
+              print('[DistanceCalc] ERROR: REJECTING: Distance ${distance.toStringAsFixed(2)} km is too large for local delivery!');
               print('[DistanceCalc]   Restaurant: ${restaurantLocation.latitude}, ${restaurantLocation.longitude}');
               print('[DistanceCalc]   Driver: $driverLat, $driverLng');
               print('[DistanceCalc]   For Pécs delivery, drivers should be within 30km.');
@@ -592,7 +592,7 @@ class _SimplifiedOrderManagementState extends State<SimplifiedOrderManagement> {
               continue;
             }
             
-            print('[DistanceCalc] ✅ Valid distance: ${distance.toStringAsFixed(2)} km');
+            print('[DistanceCalc]  Valid distance: ${distance.toStringAsFixed(2)} km');
             driversWithDistance.add(MapEntry(driver, distance));
           } else {
             print('[DistanceCalc] Driver ${driver.name}: No real-time location available (driver needs to enable location tracking)');

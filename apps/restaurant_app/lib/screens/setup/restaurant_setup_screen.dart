@@ -59,14 +59,14 @@ class _RestaurantSetupScreenState extends State<RestaurantSetupScreen> {
         if (locations.isNotEmpty) {
           final location = locations.first;
           restaurantLocation = GeoPoint(location.latitude, location.longitude);
-          print('[RestaurantSetup] ✅ Address geocoded successfully: ${location.latitude}, ${location.longitude}');
+          print('[RestaurantSetup]  Address geocoded successfully: ${location.latitude}, ${location.longitude}');
         } else {
-          print('[RestaurantSetup] ⚠️ Could not geocode address, using default location (Pécs)');
+          print('[RestaurantSetup] WARNING: Could not geocode address, using default location (Pécs)');
           // Default to Pécs, Hungary if geocoding fails
           restaurantLocation = const GeoPoint(46.0725, 18.2308);
         }
       } catch (e) {
-        print('[RestaurantSetup] ❌ Error geocoding address: $e');
+        print('[RestaurantSetup] ERROR: Error geocoding address: $e');
         // Default to Pécs, Hungary if geocoding fails
         restaurantLocation = const GeoPoint(46.0725, 18.2308);
       }

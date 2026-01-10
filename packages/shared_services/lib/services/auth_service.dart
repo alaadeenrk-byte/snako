@@ -13,7 +13,7 @@ class AuthService {
       _auth ??= firebase_auth.FirebaseAuth.instance;
       return _auth!;
     } catch (e) {
-      throw Exception('Firebase Auth not initialized. Please ensure Firebase.initializeApp() was called successfully.');
+      throw Exception('Firebase Auth not initialized. Ensure Firebase.initializeApp() was called successfully.');
     }
   }
   
@@ -22,7 +22,7 @@ class AuthService {
       _firestore ??= FirebaseFirestore.instance;
       return _firestore!;
     } catch (e) {
-      throw Exception('Firestore not initialized. Please ensure Firebase.initializeApp() was called successfully.');
+      throw Exception('Firestore not initialized. Ensure Firebase.initializeApp() was called successfully.');
     }
   }
 
@@ -63,13 +63,13 @@ class AuthService {
     } on firebase_auth.FirebaseAuthException catch (e) {
       // Handle Firebase API key errors gracefully for testing
       if (e.code == 'invalid-api-key' || e.message?.contains('API key not valid') == true) {
-        throw Exception('Firebase configuration error. Please check your API keys.');
+        throw Exception('Firebase configuration error. Check API keys configuration.');
       }
       throw _handleAuthException(e);
     } catch (e) {
       // Handle any other Firebase errors
       if (e.toString().contains('API key not valid') || e.toString().contains('invalid-api-key')) {
-        throw Exception('Firebase configuration error. Please check your API keys.');
+        throw Exception('Firebase configuration error. Check API keys configuration.');
       }
       rethrow;
     }
@@ -119,13 +119,13 @@ class AuthService {
     } on firebase_auth.FirebaseAuthException catch (e) {
       // Handle Firebase API key errors gracefully for testing
       if (e.code == 'invalid-api-key' || e.message?.contains('API key not valid') == true) {
-        throw Exception('Firebase configuration error. Please check your API keys.');
+        throw Exception('Firebase configuration error. Check API keys configuration.');
       }
       throw _handleAuthException(e);
     } catch (e) {
       // Handle any other Firebase errors
       if (e.toString().contains('API key not valid') || e.toString().contains('invalid-api-key')) {
-        throw Exception('Firebase configuration error. Please check your API keys.');
+        throw Exception('Firebase configuration error. Check API keys configuration.');
       }
       rethrow;
     }
@@ -162,13 +162,13 @@ class AuthService {
     } on firebase_auth.FirebaseAuthException catch (e) {
       // Handle Firebase API key errors gracefully for testing
       if (e.code == 'invalid-api-key' || e.message?.contains('API key not valid') == true) {
-        throw Exception('Firebase configuration error. Please check your API keys.');
+        throw Exception('Firebase configuration error. Check API keys configuration.');
       }
       throw _handleAuthException(e);
     } catch (e) {
       // Handle any other Firebase errors
       if (e.toString().contains('API key not valid') || e.toString().contains('invalid-api-key')) {
-        throw Exception('Firebase configuration error. Please check your API keys.');
+        throw Exception('Firebase configuration error. Check API keys configuration.');
       }
       rethrow;
     }
@@ -214,13 +214,13 @@ class AuthService {
     } on firebase_auth.FirebaseAuthException catch (e) {
       // Handle Firebase API key errors gracefully for testing
       if (e.code == 'invalid-api-key' || e.message?.contains('API key not valid') == true) {
-        throw Exception('Firebase configuration error. Please check your API keys.');
+        throw Exception('Firebase configuration error. Check API keys configuration.');
       }
       throw _handleAuthException(e);
     } catch (e) {
       // Handle any other Firebase errors
       if (e.toString().contains('API key not valid') || e.toString().contains('invalid-api-key')) {
-        throw Exception('Firebase configuration error. Please check your API keys.');
+        throw Exception('Firebase configuration error. Check API keys configuration.');
       }
       rethrow;
     }
@@ -365,7 +365,7 @@ class AuthService {
         print('[AuthService] ERROR writing user document to Firestore: $e');
         // Check if it's a permission error
         if (e.toString().contains('permission') || e.toString().contains('PERMISSION_DENIED')) {
-          throw Exception('Permission denied: Cannot create user document. Please check Firestore security rules.');
+          throw Exception('Permission denied: Cannot create user document. Check Firestore security rules.');
         }
         rethrow;
       }

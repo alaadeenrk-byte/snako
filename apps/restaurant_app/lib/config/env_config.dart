@@ -1,6 +1,8 @@
+import 'env_config_local.dart';
+
 class EnvConfig {
-  // Google Maps API Key
-  static const String googleMapsApiKey = 'AIzaSyCiGZ5rmlojq_CEtmGz8x0WGoGtLrYq0Fs';
+  // Google Maps API Key - Loaded from gitignored local config file
+  static const String googleMapsApiKey = EnvConfigLocal.googleMapsApiKey;
   
   // Firebase Configuration
   static const String firebaseProjectId = 'xioleb-food-delivery';

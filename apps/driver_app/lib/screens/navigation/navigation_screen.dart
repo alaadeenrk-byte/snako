@@ -257,9 +257,9 @@ class _NavigationScreenState extends State<NavigationScreen> {
               final isBudapest = lat > 47.0 && lat < 48.0 && lng > 19.0 && lng < 20.0;
               
               if (isInvalid) {
-                print('[Navigation] ⚠️ WARNING: Restaurant location is (0, 0) - invalid! Will try geocoding address.');
+                print('[Navigation] WARNING: WARNING: Restaurant location is (0, 0) - invalid! Will try geocoding address.');
               } else if (isBudapest) {
-                print('[Navigation] ⚠️ WARNING: Restaurant location appears to be in Budapest area!');
+                print('[Navigation] WARNING: WARNING: Restaurant location appears to be in Budapest area!');
                 print('[Navigation] Will try geocoding the restaurant address from order instead.');
               } else {
                 // Location looks valid - use it
@@ -267,7 +267,7 @@ class _NavigationScreenState extends State<NavigationScreen> {
                   _restaurantLocation = LatLng(lat, lng);
                   restaurantLocationSet = true;
                 });
-                print('[Navigation] ✅ Restaurant location set from Firestore: ${_restaurantLocation!.latitude}, ${_restaurantLocation!.longitude}');
+                print('[Navigation]  Restaurant location set from Firestore: ${_restaurantLocation!.latitude}, ${_restaurantLocation!.longitude}');
               }
             } else {
               print('[Navigation] Restaurant location is NULL in Firestore document');
@@ -291,18 +291,18 @@ class _NavigationScreenState extends State<NavigationScreen> {
                 _restaurantLocation = LatLng(location.latitude, location.longitude);
                 restaurantLocationSet = true;
               });
-              print('[Navigation] ✅ Restaurant location set from geocoded address: ${_restaurantLocation!.latitude}, ${_restaurantLocation!.longitude}');
+              print('[Navigation]  Restaurant location set from geocoded address: ${_restaurantLocation!.latitude}, ${_restaurantLocation!.longitude}');
             } else {
-              print('[Navigation] ❌ Could not geocode restaurant address: ${order.restaurantAddress}');
+              print('[Navigation] ERROR: Could not geocode restaurant address: ${order.restaurantAddress}');
             }
           } catch (e) {
-            print('[Navigation] ❌ Error geocoding restaurant address: $e');
+            print('[Navigation] ERROR: Error geocoding restaurant address: $e');
           }
         }
         
         // Final check
         if (!restaurantLocationSet) {
-          print('[Navigation] ❌ ERROR: Could not determine restaurant location from any source!');
+          print('[Navigation] ERROR: ERROR: Could not determine restaurant location from any source!');
           print('[Navigation] Order restaurantId: ${order.restaurantId}');
           print('[Navigation] Order restaurantAddress: ${order.restaurantAddress ?? "NULL"}');
         }
@@ -403,7 +403,7 @@ class _NavigationScreenState extends State<NavigationScreen> {
           _activeRoute = _polylines.first;
         });
         
-        print('[Navigation] ✅ Route polyline added to map with ${points.length} points');
+        print('[Navigation]  Route polyline added to map with ${points.length} points');
         print('[Navigation] Polyline color: ${_polylines.first.color}');
         print('[Navigation] Polyline width: ${_polylines.first.width}');
         
@@ -443,7 +443,7 @@ class _NavigationScreenState extends State<NavigationScreen> {
             });
           }
           
-          print('[Navigation] ✅ Fallback route line displayed from ${start.latitude},${start.longitude} to ${end.latitude},${end.longitude}');
+          print('[Navigation]  Fallback route line displayed from ${start.latitude},${start.longitude} to ${end.latitude},${end.longitude}');
         }
       }
     } catch (e) {
@@ -473,7 +473,7 @@ class _NavigationScreenState extends State<NavigationScreen> {
           });
         }
         
-        print('[Navigation] ✅ Fallback route displayed due to error: $e');
+        print('[Navigation]  Fallback route displayed due to error: $e');
       }
     }
   }
@@ -501,7 +501,7 @@ class _NavigationScreenState extends State<NavigationScreen> {
     }
     
     if (locations.isEmpty) {
-      print('[Navigation] ⚠️ No locations to fit bounds');
+      print('[Navigation] WARNING: No locations to fit bounds');
       return;
     }
     
@@ -510,7 +510,7 @@ class _NavigationScreenState extends State<NavigationScreen> {
       _mapController!.animateCamera(
         CameraUpdate.newLatLngZoom(locations.first, 16),
       );
-      print('[Navigation] ✅ Camera centered on single location');
+      print('[Navigation]  Camera centered on single location');
       return;
     }
     
@@ -547,9 +547,9 @@ class _NavigationScreenState extends State<NavigationScreen> {
       _mapController!.animateCamera(
         CameraUpdate.newLatLngBounds(bounds, 120), // Increased padding for better visibility
       );
-      print('[Navigation] ✅ Camera fitted to show route bounds (${locations.length} points)');
+      print('[Navigation]  Camera fitted to show route bounds (${locations.length} points)');
     } catch (e) {
-      print('[Navigation] ⚠️ Error fitting bounds: $e');
+      print('[Navigation] WARNING: Error fitting bounds: $e');
       // Fallback: center between start and end
       if (locations.length >= 2) {
         final centerLat = (locations.first.latitude + locations.last.latitude) / 2;
@@ -557,7 +557,7 @@ class _NavigationScreenState extends State<NavigationScreen> {
         _mapController!.animateCamera(
           CameraUpdate.newLatLngZoom(LatLng(centerLat, centerLng), 14),
         );
-        print('[Navigation] ✅ Camera centered on route (fallback)');
+        print('[Navigation]  Camera centered on route (fallback)');
       }
     }
   }
@@ -624,9 +624,8 @@ class _NavigationScreenState extends State<NavigationScreen> {
 
   void _onMapCreated(GoogleMapController controller) {
     print('[Navigation] ==========================================');
-    print('[Navigation] ✅ Map controller created - Map is ready!');
+    print('[Navigation]  Map controller created - Map is ready!');
     print('[Navigation] API Key configured in AndroidManifest.xml');
-    print('[Navigation] API Key: AIzaSyCiGZ5rmlojq_CEtmGz8x0WGoGtLrYq0Fs');
     print('[Navigation] If map tiles are blank, check:');
     print('[Navigation] 1. API key restrictions in Google Cloud Console');
     print('[Navigation] 2. Package name matches: com.fooddelivery.driver_app');
@@ -664,7 +663,7 @@ class _NavigationScreenState extends State<NavigationScreen> {
 
   Future<void> _switchRoute(String destination) async {
     print('[Navigation] ==========================================');
-    print('[Navigation] 🔄 BUTTON CLICKED: Switching route to: $destination');
+    print('[Navigation]  BUTTON CLICKED: Switching route to: $destination');
     print('[Navigation] Current state:');
     print('[Navigation]   - CurrentLoc: ${_currentLocation?.latitude},${_currentLocation?.longitude} (null: ${_currentLocation == null})');
     print('[Navigation]   - Restaurant: ${_restaurantLocation?.latitude},${_restaurantLocation?.longitude} (null: ${_restaurantLocation == null})');
@@ -676,7 +675,7 @@ class _NavigationScreenState extends State<NavigationScreen> {
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('🔄 Switching to ${destination == 'restaurant' ? 'Restaurant' : 'Customer'}...'),
+          content: Text(' Switching to ${destination == 'restaurant' ? 'Restaurant' : 'Customer'}...'),
           duration: const Duration(seconds: 1),
           backgroundColor: Colors.blue,
         ),
@@ -688,13 +687,13 @@ class _NavigationScreenState extends State<NavigationScreen> {
     if (destination == 'restaurant') {
       targetLocationNullable = _restaurantLocation;
       if (targetLocationNullable == null) {
-        print('[Navigation] ❌ Restaurant location is NULL - attempting to reload...');
+        print('[Navigation] ERROR: Restaurant location is NULL - attempting to reload...');
         // Try to reload restaurant location
         await _loadOrderDetails();
         targetLocationNullable = _restaurantLocation;
         
         if (targetLocationNullable == null) {
-          print('[Navigation] ❌ Restaurant location still NULL after reload');
+          print('[Navigation] ERROR: Restaurant location still NULL after reload');
           if (mounted) {
             ScaffoldMessenger.of(context).showSnackBar(
               const SnackBar(
@@ -707,11 +706,11 @@ class _NavigationScreenState extends State<NavigationScreen> {
           return;
         }
       }
-      print('[Navigation] ✅ Using restaurant location: ${targetLocationNullable.latitude}, ${targetLocationNullable.longitude}');
+      print('[Navigation]  Using restaurant location: ${targetLocationNullable.latitude}, ${targetLocationNullable.longitude}');
       // Validate location
       if (targetLocationNullable.latitude > 47.0 && targetLocationNullable.latitude < 48.0 && 
           targetLocationNullable.longitude > 19.0 && targetLocationNullable.longitude < 20.0) {
-        print('[Navigation] ⚠️ WARNING: Restaurant location appears to be in Budapest area!');
+        print('[Navigation] WARNING: WARNING: Restaurant location appears to be in Budapest area!');
         print('[Navigation] This might be incorrect. Check Firestore restaurant document.');
       }
     } else if (destination == 'customer') {
@@ -761,7 +760,7 @@ class _NavigationScreenState extends State<NavigationScreen> {
         );
       });
       
-      print('[Navigation] ✅ POLYLINE ADDED TO STATE: ${_polylines.length} polylines');
+      print('[Navigation]  POLYLINE ADDED TO STATE: ${_polylines.length} polylines');
       print('[Navigation] Polyline points: ${_polylines.first.points.length}');
       print('[Navigation] Polyline color: ${_polylines.first.color}');
       print('[Navigation] Polyline width: ${_polylines.first.width}');
@@ -775,18 +774,18 @@ class _NavigationScreenState extends State<NavigationScreen> {
       Future.delayed(const Duration(milliseconds: 200), () {
         if (mounted && _mapController != null) {
           _fitBoundsToRoute();
-          print('[Navigation] ✅ Camera positioned to show route');
+          print('[Navigation]  Camera positioned to show route');
         }
       });
     } else {
-      print('[Navigation] ⚠️ MapController is NULL - cannot move camera');
+      print('[Navigation] WARNING: MapController is NULL - cannot move camera');
     }
     
     // Fetch detailed route from Google Directions API in background
     // This will replace the simple straight line with actual road route
     _fetchRoute(startLocation, targetLocation);
     
-    print('[Navigation] ✅ Route polyline drawn and camera positioned');
+    print('[Navigation]  Route polyline drawn and camera positioned');
     print('[Navigation] ==========================================');
   }
 
@@ -899,7 +898,7 @@ class _NavigationScreenState extends State<NavigationScreen> {
               child: GoogleMap(
             key: const ValueKey('navigation_map'),
             onMapCreated: (GoogleMapController controller) {
-              print('[Navigation] ✅ Real Google Maps SDK initialized - Full interactive map ready!');
+              print('[Navigation]  Real Google Maps SDK initialized - Full interactive map ready!');
               _onMapCreated(controller);
             },
             initialCameraPosition: CameraPosition(

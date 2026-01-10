@@ -114,13 +114,13 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
             if (locations.isNotEmpty) {
               final location = locations.first;
               restaurantLocation = GeoPoint(location.latitude, location.longitude);
-              print('[EditProfile] ✅ Address geocoded successfully: ${location.latitude}, ${location.longitude}');
+              print('[EditProfile]  Address geocoded successfully: ${location.latitude}, ${location.longitude}');
             } else {
-              print('[EditProfile] ⚠️ Could not geocode new address, keeping existing location');
+              print('[EditProfile] WARNING: Could not geocode new address, keeping existing location');
               // Keep existing location if geocoding fails
             }
           } catch (e) {
-            print('[EditProfile] ❌ Error geocoding address: $e');
+            print('[EditProfile] ERROR: Error geocoding address: $e');
             // Keep existing location if geocoding fails
           }
         }

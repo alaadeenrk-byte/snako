@@ -3,12 +3,14 @@ import 'package:http/http.dart' as http;
 
 class SimplePaymentService {
   // Stripe configuration
-  static const String _publishableKey = 'pk_test_51234567890abcdef'; // Replace with your Stripe publishable key
-  static const String _secretKey = 'sk_test_51234567890abcdef'; // Replace with your Stripe secret key
+  // WARNING: These are placeholder keys. Replace with actual keys from Stripe Dashboard.
+  // In production, use a gitignored local config file instead.
+  static const String _publishableKey = 'pk_test_YOUR_STRIPE_PUBLISHABLE_KEY_HERE';
+  static const String _secretKey = 'sk_test_YOUR_STRIPE_SECRET_KEY_HERE';
   static const String _baseUrl = 'https://api.stripe.com/v1';
   
-  // Note: In production, the secret key should NEVER be stored in the client app
-  // All server-side operations should be done on your backend server
+  // In production, the secret key should NEVER be stored in the client app
+  // All server-side operations should be done on the backend server
   
   /// Initialize the payment service
   static Future<void> initialize() async {
@@ -23,7 +25,7 @@ class SimplePaymentService {
     String? description,
   }) async {
     try {
-      // In a real app, this should be done on your backend server
+      // In production, this should be done on the backend server
       // For demo purposes, we'll simulate the backend call
       final response = await http.post(
         Uri.parse('$_baseUrl/payment_intents'),

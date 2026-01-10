@@ -48,7 +48,7 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
     // Initialize Google Maps Directions Service with API key
     // This enables real-time route calculation using Google Maps Directions API
     DirectionsService.setApiKey(EnvConfig.googleMapsApiKey);
-    print('[LiveTracking] ✅ Google Maps API key initialized for in-app live tracking');
+    print('[LiveTracking] Google Maps API key initialized for in-app live tracking');
     _loadOrderDetails();
   }
 
@@ -105,9 +105,9 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
                   _restaurantLocation = LatLng(lat, lng);
                 });
                 useLocation = true;
-                print('[LiveTracking] ✅ Restaurant location from Firestore: $lat, $lng');
+                print('[LiveTracking] Restaurant location from Firestore: $lat, $lng');
               } else {
-                print('[LiveTracking] ⚠️ Restaurant location is invalid (Budapest or 0,0), will try geocoding address');
+                print('[LiveTracking] WARNING: Restaurant location is invalid (Budapest or 0,0), will try geocoding address');
               }
             }
             
@@ -138,16 +138,16 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
                     setState(() {
                       _restaurantLocation = LatLng(geocodedLat, geocodedLng);
                     });
-                    print('[LiveTracking] ✅ Restaurant location geocoded: $geocodedLat, $geocodedLng');
+                    print('[LiveTracking] Restaurant location geocoded: $geocodedLat, $geocodedLng');
                     useLocation = true;
                   } else {
-                    print('[LiveTracking] ⚠️ Geocoded location is invalid (Budapest or 0,0), will try order restaurantAddress');
+                    print('[LiveTracking] WARNING: Geocoded location is invalid (Budapest or 0,0), will try order restaurantAddress');
                   }
                 } else {
-                  print('[LiveTracking] ❌ Could not geocode restaurant address');
+                  print('[LiveTracking] ERROR: Could not geocode restaurant address');
                 }
               } catch (e) {
-                print('[LiveTracking] ❌ Error geocoding restaurant address: $e');
+                print('[LiveTracking] ERROR: Error geocoding restaurant address: $e');
               }
             }
             
@@ -179,13 +179,13 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
                     setState(() {
                       _restaurantLocation = LatLng(geocodedLat, geocodedLng);
                     });
-                    print('[LiveTracking] ✅ Restaurant location geocoded from order address: $geocodedLat, $geocodedLng');
+                    print('[LiveTracking] Restaurant location geocoded from order address: $geocodedLat, $geocodedLng');
                   } else {
-                    print('[LiveTracking] ❌ Order restaurantAddress also geocoded to invalid location (Budapest or 0,0)');
+                    print('[LiveTracking] ERROR: Order restaurantAddress also geocoded to invalid location (Budapest or 0,0)');
                   }
                 }
               } catch (e) {
-                print('[LiveTracking] ❌ Error geocoding order restaurantAddress: $e');
+                print('[LiveTracking] ERROR: Error geocoding order restaurantAddress: $e');
               }
             }
           }
@@ -725,7 +725,7 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
 
   void _onMapCreated(GoogleMapController controller) {
     _mapController = controller;
-    print('[LiveTracking] ✅ Map controller created - 3D tracking ready!');
+    print('[LiveTracking] Map controller created - 3D tracking ready!');
     
     // Initial camera positioning with 3D view - wait a bit for locations to load
     Future.delayed(const Duration(milliseconds: 800), () {

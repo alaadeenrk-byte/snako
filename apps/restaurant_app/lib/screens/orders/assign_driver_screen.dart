@@ -83,7 +83,7 @@ class _AssignDriverScreenState extends State<AssignDriverScreen> {
               driverLng >= 19.0 && driverLng <= 20.0;
           
           if (isBudapest) {
-            print('[AssignDriverScreen] ❌ REJECTING: Driver ${driver.name} location is in Budapest ($driverLat, $driverLng)');
+            print('[AssignDriverScreen] ERROR: REJECTING: Driver ${driver.name} location is in Budapest ($driverLat, $driverLng)');
             driversWithDistance.add(MapEntry(driver, 999999.0));
             continue;
           }
@@ -101,7 +101,7 @@ class _AssignDriverScreenState extends State<AssignDriverScreen> {
           
           // CRITICAL: If distance is more than 30km, reject it
           if (distance > 30) {
-            print('[AssignDriverScreen] ❌ REJECTING: Distance ${distance.toStringAsFixed(2)} km is too large!');
+            print('[AssignDriverScreen] ERROR: REJECTING: Distance ${distance.toStringAsFixed(2)} km is too large!');
             driversWithDistance.add(MapEntry(driver, 999999.0));
             continue;
           }

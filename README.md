@@ -2,7 +2,7 @@
 
 A comprehensive food delivery platform built with Flutter, featuring three separate mobile applications for customers, drivers, and restaurants. The platform uses Firebase as the backend and implements real-time order tracking, location services, and payment processing.
 
-## 📱 Applications
+## Applications
 
 ### 1. Customer App
 Mobile application for end-users to browse restaurants, place orders, and track deliveries in real-time.
@@ -45,7 +45,7 @@ Mobile application for restaurant owners to manage menus, orders, and restaurant
 - Analytics dashboard
 - Order history
 
-## 🏗️ Architecture
+## Architecture
 
 ### Monorepo Structure
 ```
@@ -81,7 +81,7 @@ Thesis_project_2026/
 - Geolocator (Location services)
 - Payment processing services
 
-## 🚀 Getting Started
+## Getting Started
 
 ### Prerequisites
 
@@ -127,7 +127,7 @@ Thesis_project_2026/
    - Add to `apps/customer_app/lib/config/env_config.dart`
    - Add to `apps/driver_app/lib/config/env_config.dart` (if applicable)
 
-## 🏃 Running the Applications
+## Running the Applications
 
 ### Run on Android Device/Emulator
 ```bash
@@ -168,7 +168,28 @@ cd apps/customer_app
 flutter build apk --release
 ```
 
-## 📦 Project Structure
+## Deployment
+
+For detailed deployment instructions, see **[DEPLOYMENT_GUIDE.md](DEPLOYMENT_GUIDE.md)**.
+
+### Quick Build Commands
+
+**Build all Android apps:**
+```bash
+./scripts/build-all-android.sh
+```
+
+**Build all iOS apps:**
+```bash
+./scripts/build-all-ios.sh
+```
+
+**Setup Android signing (first time only):**
+```bash
+./scripts/setup-android-signing.sh
+```
+
+## Project Structure
 
 ### Shared Packages
 
@@ -212,7 +233,7 @@ app_name/
 └── pubspec.yaml              # Dependencies
 ```
 
-## 🔄 Order Flow
+## Order Flow
 
 1. **Customer** places order → Status: `pending`
 2. **Restaurant** confirms order → Status: `confirmed`
@@ -222,7 +243,7 @@ app_name/
 6. **Driver** picks up → Status: `pickedup`
 7. **Driver** delivers → Status: `delivered`
 
-## ✨ Key Features
+## Key Features
 
 ### Real-Time Updates
 - Menu items update in real-time when restaurants make changes
@@ -245,7 +266,7 @@ app_name/
 - Real-time order status notifications
 - Driver assignment notifications
 
-## 🛠️ Development
+## Development
 
 ### Clean and Rebuild
 ```bash
@@ -271,7 +292,7 @@ flutter analyze
 flutter test
 ```
 
-## 📝 Recent Updates
+## Recent Updates
 
 ### Real-Time Menu Updates
 - Customer app now receives real-time updates when restaurants delete menu items
@@ -287,7 +308,7 @@ flutter test
 - Visual feedback for deletable vs non-deletable orders
 - Proper handling of active vs completed orders
 
-## 🔐 Firebase Configuration
+## Firebase Configuration
 
 ### Firestore Collections
 - `users` - User accounts
@@ -302,15 +323,15 @@ flutter test
 - User-based access control
 - Role-based permissions (customer, driver, restaurant)
 
-## 📄 License
+## License
 
 This project is part of a thesis project.
 
-## 👤 Author
+## Author
 
 Aminu Iliyasu
 
-## 🙏 Acknowledgments
+## Acknowledgments
 
 - Flutter team for the amazing framework
 - Firebase for backend services

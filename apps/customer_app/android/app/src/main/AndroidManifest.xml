@@ -10,10 +10,11 @@
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         
-        <!-- Google Maps API Key -->
+        <!-- Google Maps API Key - Configure in local build config -->
+        <!-- For production, use a build-time variable or configure in local.properties -->
         <meta-data
             android:name="com.google.android.geo.API_KEY"
-            android:value="AIzaSyCiGZ5rmlojq_CEtmGz8x0WGoGtLrYq0Fs" />
+            android:value="${GOOGLE_MAPS_API_KEY}" />
             
         <activity
             android:name=".MainActivity"

@@ -2,11 +2,13 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 class PaymentService {
-  // For demo purposes, we'll simulate real payment processing
-  // In production, you would integrate with Stripe, PayPal, etc.
+  // For demo purposes, simulates real payment processing
+  // In production, integrate with Stripe, PayPal, etc.
   
   static const String _baseUrl = 'https://api.stripe.com/v1';
-  static const String _testApiKey = 'sk_test_...'; // Replace with real API key
+  // WARNING: This is a placeholder. Replace with actual Stripe key from gitignored config.
+  // In production, use StripeConfigLocal or a backend service.
+  static const String _testApiKey = 'sk_test_YOUR_STRIPE_SECRET_KEY_HERE';
   
   /// Process payment with Stripe
   static Future<PaymentResult> processPayment({

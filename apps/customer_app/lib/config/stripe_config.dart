@@ -1,17 +1,19 @@
 class StripeConfig {
-  // Stripe API Keys - Replace with your actual keys
-  // Get these from your Stripe Dashboard: https://dashboard.stripe.com/apikeys
+  // Stripe API Keys
+  // Available from Stripe Dashboard: https://dashboard.stripe.com/apikeys
   
   // Test keys (for development)
-  static const String publishableKey = 'pk_test_51234567890abcdef'; // Replace with your test publishable key
-  static const String secretKey = 'sk_test_51234567890abcdef'; // Replace with your test secret key
+  // WARNING: These are placeholder keys. Replace with actual keys from Stripe Dashboard.
+  // For production, use a gitignored local config file instead.
+  static const String publishableKey = 'pk_test_YOUR_STRIPE_PUBLISHABLE_KEY_HERE';
+  static const String secretKey = 'sk_test_YOUR_STRIPE_SECRET_KEY_HERE';
   
   // Production keys (for production)
-  // static const String publishableKey = 'pk_live_...'; // Replace with your live publishable key
-  // static const String secretKey = 'sk_live_...'; // Replace with your live secret key
+  // static const String publishableKey = 'pk_live_...'; // Live publishable key
+  // static const String secretKey = 'sk_live_...'; // Live secret key
   
   // Webhook endpoint (for handling payment events)
-  static const String webhookEndpoint = 'https://your-domain.com/webhook/stripe';
+  static const String webhookEndpoint = 'https://your-domain.com/webhook/stripe'; // Webhook endpoint URL
   
   // Currency settings
   static const String defaultCurrency = 'HUF';

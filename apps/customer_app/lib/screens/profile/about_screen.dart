@@ -180,7 +180,7 @@ class AboutScreen extends StatelessWidget {
             
             // Credits
             Text(
-              'Made with ❤️ for food lovers',
+              'Made with love for food lovers',
               style: TextStyle(
                 color: Colors.grey[600],
                 fontStyle: FontStyle.italic,

@@ -53,14 +53,14 @@ class OrderProvider extends ChangeNotifier {
       _error = null;
       notifyListeners();
       
-      print('📥 DIRECT FETCH: Getting orders for restaurant $restaurantId');
+      print(' DIRECT FETCH: Getting orders for restaurant $restaurantId');
       final firestore = FirebaseFirestore.instance;
       final snapshot = await firestore
           .collection('orders')
           .where('restaurantId', isEqualTo: restaurantId)
           .get();
       
-      print('📥 DIRECT FETCH: Found ${snapshot.docs.length} documents in Firestore');
+      print(' DIRECT FETCH: Found ${snapshot.docs.length} documents in Firestore');
       
       final orders = <models.Order>[];
       int unassignedCount = 0;
@@ -80,24 +80,24 @@ class OrderProvider extends ChangeNotifier {
           // Check if unassigned
           if (order.driverId == null) {
             unassignedCount++;
-            print('📥 ⚠️ UNASSIGNED ORDER: ${doc.id.substring(0, 8)} status=${order.status.name}');
+            print(' WARNING: UNASSIGNED ORDER: ${doc.id.substring(0, 8)} status=${order.status.name}');
             print('   Raw data driverId: ${data['driverId']}');
             print('   Parsed driverId: ${order.driverId}');
           }
         } catch (e) {
-          print('📥 Error parsing order ${doc.id}: $e');
+          print(' Error parsing order ${doc.id}: $e');
         }
       }
       
-      print('📥 DIRECT FETCH RESULT: ${orders.length} orders, ${unassignedCount} unassigned');
+      print(' DIRECT FETCH RESULT: ${orders.length} orders, ${unassignedCount} unassigned');
       
       _orders = orders;
       _isLoading = false;
       notifyListeners();
       
-      print('📥 Orders list updated, UI should refresh');
+      print(' Orders list updated, UI should refresh');
     } catch (e, stackTrace) {
-      print('📥 ERROR in direct fetch: $e');
+      print(' ERROR in direct fetch: $e');
       print('Stack: ${stackTrace.toString().split('\n').take(3).join('\n')}');
       _error = e.toString();
       _isLoading = false;
@@ -107,7 +107,7 @@ class OrderProvider extends ChangeNotifier {
   
   /// Force refresh orders by reloading the stream
   void refreshOrders(String restaurantId) {
-    print('🔄 Force refreshing orders for restaurant: $restaurantId');
+    print(' Force refreshing orders for restaurant: $restaurantId');
     loadRestaurantOrders(restaurantId);
   }
 

@@ -8,21 +8,17 @@ import GoogleMaps
     _ application: UIApplication,
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
   ) -> Bool {
-    // Initialize Google Maps SDK with API key
-    // Try to get from Info.plist first, fallback to direct key
-    let apiKey: String
-    if let path = Bundle.main.path(forResource: "Info", ofType: "plist"),
-       let plist = NSDictionary(contentsOfFile: path),
-       let key = plist["GMSApiKey"] as? String, !key.isEmpty {
-      apiKey = key
-    } else {
-      // Direct API key as fallback
-      apiKey = "AIzaSyCiGZ5rmlojq_CEtmGz8x0WGoGtLrYq0Fs"
+    // Initialize Google Maps SDK with API key from Info.plist
+    // The API key must be configured in Info.plist (GMSApiKey)
+    guard let path = Bundle.main.path(forResource: "Info", ofType: "plist"),
+          let plist = NSDictionary(contentsOfFile: path),
+          let apiKey = plist["GMSApiKey"] as? String, !apiKey.isEmpty else {
+      fatalError("Google Maps API key not found in Info.plist. Please configure GMSApiKey in Info.plist.")
     }
     
     // CRITICAL: Initialize Google Maps SDK BEFORE Flutter plugins
     GMSServices.provideAPIKey(apiKey)
-    print("[AppDelegate] ✅ Google Maps SDK initialized with API key")
+    print("[AppDelegate] Google Maps SDK initialized with API key")
     
     GeneratedPluginRegistrant.register(with: self)
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)

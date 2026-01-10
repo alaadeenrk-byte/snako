@@ -15,7 +15,7 @@ class GoogleMapsService {
     // In a real implementation, you would initialize Google Maps here
     // For now, we'll just validate the API key
     if (_googleMapsApiKey == 'YOUR_GOOGLE_MAPS_API_KEY') {
-      throw Exception('Google Maps API key not configured. Please set your API key in constants.dart');
+      throw Exception('Google Maps API key not configured. Set the API key in constants.dart');
     }
   }
 

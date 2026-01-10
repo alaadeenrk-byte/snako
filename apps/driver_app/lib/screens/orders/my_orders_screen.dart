@@ -47,7 +47,7 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> with SingleTickerProvid
             onPressed: () {
               final authProvider = context.read<AuthProvider>();
               if (authProvider.user != null) {
-                print('🔄 Refreshing driver orders...');
+                print(' Refreshing driver orders...');
                 context.read<OrderProvider>().loadMyOrders(authProvider.user!.id);
               }
             },
