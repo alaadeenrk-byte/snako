@@ -1,4 +1,7 @@
+import 'dart:convert';
+import 'package:flutter/foundation.dart';
 import 'package:geolocator/geolocator.dart';
+import 'package:http/http.dart' as http;
 import 'package:geocoding/geocoding.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -130,27 +133,61 @@ class NavigationService {
   }
 
   /// Get coordinates from address
+  // The geocoding plugin has no web implementation, so the web (and any
+  // address the platform geocoder cannot find) uses OpenStreetMap Nominatim.
   static Future<Position?> getCoordinatesFromAddress(String address) async {
-    try {
-      List<Location> locations = await locationFromAddress(address);
-      if (locations.isNotEmpty) {
-        return Position(
-          latitude: locations.first.latitude,
-          longitude: locations.first.longitude,
-          timestamp: DateTime.now(),
-          accuracy: 0,
-          altitude: 0,
-          altitudeAccuracy: 0,
-          heading: 0,
-          headingAccuracy: 0,
-          speed: 0,
-          speedAccuracy: 0,
-        );
+    if (!kIsWeb) {
+      try {
+        final locations = await locationFromAddress(address);
+        if (locations.isNotEmpty) {
+          return _position(locations.first.latitude, locations.first.longitude);
+        }
+      } catch (e) {
+        debugPrint('Platform geocoding failed: $e');
       }
-      return null;
+    }
+    return _geocodeWithNominatim(address);
+  }
+
+  static Future<Position?> _geocodeWithNominatim(String address) async {
+    try {
+      final uri = Uri.https('nominatim.openstreetmap.org', '/search', {
+        'q': address,
+        'format': 'json',
+        'limit': '1',
+        // Snako operates in Algeria; never place an address in another country.
+        'countrycodes': 'dz',
+      });
+      // Browsers send their own User-Agent; apps must identify themselves.
+      final response = await http.get(
+        uri,
+        headers: kIsWeb ? null : const {'User-Agent': 'snako-delivery-app'},
+      );
+      if (response.statusCode != 200) return null;
+      final results = jsonDecode(response.body) as List<dynamic>;
+      if (results.isEmpty) return null;
+      final first = results.first as Map<String, dynamic>;
+      return _position(
+        double.parse(first['lat'] as String),
+        double.parse(first['lon'] as String),
+      );
     } catch (e) {
-      print('Error getting coordinates: $e');
+      debugPrint('Address lookup failed: $e');
       return null;
     }
   }
+
+  static Position _position(double latitude, double longitude) => Position(
+    latitude: latitude,
+    longitude: longitude,
+    timestamp: DateTime.now(),
+    accuracy: 0,
+    altitude: 0,
+    altitudeAccuracy: 0,
+    heading: 0,
+    headingAccuracy: 0,
+    speed: 0,
+    speedAccuracy: 0,
+  );
+
 }

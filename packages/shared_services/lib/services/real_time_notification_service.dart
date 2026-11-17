@@ -6,7 +6,7 @@ import 'package:shared_models/shared_models.dart';
 /// Real-time notification service for order management
 class RealTimeNotificationService {
   static final FirebaseMessaging _messaging = FirebaseMessaging.instance;
-  static final FlutterLocalNotificationsPlugin _localNotifications = 
+  static final FlutterLocalNotificationsPlugin _localNotifications =
       FlutterLocalNotificationsPlugin();
   static final FirebaseFirestore _firestore = FirebaseFirestore.instance;
 
@@ -21,13 +21,15 @@ class RealTimeNotificationService {
     );
 
     // Initialize local notifications
-    const androidSettings = AndroidInitializationSettings('@mipmap/ic_launcher');
+    const androidSettings = AndroidInitializationSettings(
+      '@mipmap/ic_launcher',
+    );
     const iosSettings = DarwinInitializationSettings(
       requestAlertPermission: true,
       requestBadgePermission: true,
       requestSoundPermission: true,
     );
-    
+
     const initSettings = InitializationSettings(
       android: androidSettings,
       iOS: iosSettings,
@@ -56,33 +58,6 @@ class RealTimeNotificationService {
     Map<String, String>? data,
   }) async {
     try {
-      // Send local notification
-      await _localNotifications.show(
-        orderId.hashCode,
-        title,
-        body,
-        NotificationDetails(
-          android: AndroidNotificationDetails(
-            'order_updates',
-            'Order Updates',
-            channelDescription: 'Notifications for order status updates',
-            importance: Importance.high,
-            priority: Priority.high,
-            icon: '@mipmap/ic_launcher',
-          ),
-          iOS: DarwinNotificationDetails(
-            presentAlert: true,
-            presentBadge: true,
-            presentSound: true,
-          ),
-        ),
-        payload: orderId,
-      );
-
-      // Send FCM notification
-      // Notification temporarily disabled
-      print('Notification would be sent to $userId');
-
       // Store notification in database
       await _storeNotification(
         userId: userId,
@@ -110,7 +85,7 @@ class RealTimeNotificationService {
       userType: UserType.restaurant,
       status: OrderStatus.pending,
       title: 'New Order Received',
-      body: 'Order from $customerName - \$${totalAmount.toStringAsFixed(2)}',
+      body: 'Order from $customerName - ${totalAmount.toStringAsFixed(0)} DZD',
       data: {'action': 'view_order'},
     );
   }
@@ -256,19 +231,19 @@ class RealTimeNotificationService {
   }
 
   /// Get user notifications
-  static Future<List<Map<String, dynamic>>> getUserNotifications(String userId) async {
+  static Future<List<Map<String, dynamic>>> getUserNotifications(
+    String userId,
+  ) async {
     try {
-      final snapshot = await _firestore
-          .collection('notifications')
-          .where('userId', isEqualTo: userId)
-          .orderBy('createdAt', descending: true)
-          .limit(50)
-          .get();
+      final snapshot =
+          await _firestore
+              .collection('notifications')
+              .where('userId', isEqualTo: userId)
+              .orderBy('createdAt', descending: true)
+              .limit(50)
+              .get();
 
-      return snapshot.docs.map((doc) => {
-        'id': doc.id,
-        ...doc.data(),
-      }).toList();
+      return snapshot.docs.map((doc) => {'id': doc.id, ...doc.data()}).toList();
     } catch (e) {
       print('Error getting user notifications: $e');
       return [];
@@ -279,6 +254,7 @@ class RealTimeNotificationService {
   static Future<void> markNotificationAsRead(String notificationId) async {
     try {
       await _firestore.collection('notifications').doc(notificationId).update({
+        'read': true,
         'isRead': true,
         'readAt': FieldValue.serverTimestamp(),
       });
@@ -291,10 +267,11 @@ class RealTimeNotificationService {
   static Future<void> clearAllNotifications(String userId) async {
     try {
       final batch = _firestore.batch();
-      final snapshot = await _firestore
-          .collection('notifications')
-          .where('userId', isEqualTo: userId)
-          .get();
+      final snapshot =
+          await _firestore
+              .collection('notifications')
+              .where('userId', isEqualTo: userId)
+              .get();
 
       for (final doc in snapshot.docs) {
         batch.delete(doc.reference);
@@ -339,8 +316,11 @@ class RealTimeNotificationService {
         'userType': userType.toString().split('.').last,
         'title': title,
         'body': body,
+        'message': body,
+        'type': 'order_update',
         'orderId': orderId,
         'status': status.toString().split('.').last,
+        'read': false,
         'isRead': false,
         'createdAt': FieldValue.serverTimestamp(),
       });
@@ -351,10 +331,10 @@ class RealTimeNotificationService {
 
   static Future<void> _handleForegroundMessage(RemoteMessage message) async {
     print('Received foreground message: ${message.messageId}');
-    
+
     await _localNotifications.show(
       message.hashCode,
-      message.notification?.title ?? 'Food Delivery',
+      message.notification?.title ?? 'snako',
       message.notification?.body ?? '',
       NotificationDetails(
         android: AndroidNotificationDetails(
@@ -376,24 +356,23 @@ class RealTimeNotificationService {
 
   static Future<void> _handleNotificationTap(RemoteMessage message) async {
     print('Notification tapped: ${message.messageId}');
-    
+
     // Handle navigation based on notification data
     final data = message.data;
     final orderId = data['orderId'];
     final type = data['type'];
-    
+
     if (orderId != null) {
       // Navigate to order details
       print('Navigate to order: $orderId');
     }
   }
-
 }
 
 /// Background message handler (must be top-level function)
 Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
   print('Handling background message: ${message.messageId}');
-  
+
   // Store notification in database
   try {
     final firestore = FirebaseFirestore.instance;
@@ -426,7 +405,9 @@ Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
 
       // Send to restaurant
       // Notification temporarily disabled
-      print('Restaurant notification would be sent to restaurant_$restaurantId');
+      print(
+        'Restaurant notification would be sent to restaurant_$restaurantId',
+      );
     } catch (e) {
       print('Error sending driver assignment notification: $e');
     }

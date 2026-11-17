@@ -61,7 +61,7 @@ class _SimplifiedDashboardState extends State<SimplifiedDashboard> {
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
         gradient: LinearGradient(
-          colors: [Colors.blue[600]!, Colors.blue[400]!],
+          colors: [SnakoColors.harissa!, SnakoColors.harissa!],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
@@ -71,12 +71,10 @@ class _SimplifiedDashboardState extends State<SimplifiedDashboard> {
         children: [
           CircleAvatar(
             radius: 30,
-            backgroundColor: Colors.white.withOpacity(0.2),
-            child: const Icon(
-              Icons.restaurant,
-              size: 30,
-              color: Colors.white,
-            ),
+            backgroundColor: Theme.of(
+              context,
+            ).colorScheme.surface.withOpacity(0.2),
+            child: const Icon(Icons.restaurant, size: 30, color: Colors.white),
           ),
           const SizedBox(width: 16),
           Expanded(
@@ -108,7 +106,10 @@ class _SimplifiedDashboardState extends State<SimplifiedDashboard> {
   }
 
   Widget _buildOrderSummary(List orders) {
-    final pendingOrders = orders.where((order) => order.status.toString().contains('pending')).length;
+    final pendingOrders =
+        orders
+            .where((order) => order.status.toString().contains('pending'))
+            .length;
     final totalOrders = orders.length;
 
     return Column(
@@ -116,10 +117,7 @@ class _SimplifiedDashboardState extends State<SimplifiedDashboard> {
       children: [
         const Text(
           'Order Summary',
-          style: TextStyle(
-            fontSize: 20,
-            fontWeight: FontWeight.bold,
-          ),
+          style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
         ),
         const SizedBox(height: 16),
         Row(
@@ -129,7 +127,7 @@ class _SimplifiedDashboardState extends State<SimplifiedDashboard> {
                 'New Orders',
                 pendingOrders.toString(),
                 Icons.pending,
-                Colors.orange,
+                SnakoColors.harissa,
               ),
             ),
             const SizedBox(width: 12),
@@ -138,7 +136,7 @@ class _SimplifiedDashboardState extends State<SimplifiedDashboard> {
                 'Total Orders',
                 totalOrders.toString(),
                 Icons.shopping_bag,
-                Colors.blue,
+                SnakoColors.harissa,
               ),
             ),
           ],
@@ -147,11 +145,16 @@ class _SimplifiedDashboardState extends State<SimplifiedDashboard> {
     );
   }
 
-  Widget _buildSummaryCard(String title, String value, IconData icon, Color color) {
+  Widget _buildSummaryCard(
+    String title,
+    String value,
+    IconData icon,
+    Color color,
+  ) {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: Theme.of(context).colorScheme.surface,
         borderRadius: BorderRadius.circular(12),
         boxShadow: [
           BoxShadow(
@@ -164,11 +167,7 @@ class _SimplifiedDashboardState extends State<SimplifiedDashboard> {
       ),
       child: Column(
         children: [
-          Icon(
-            icon,
-            color: color,
-            size: 32,
-          ),
+          Icon(icon, color: color, size: 32),
           const SizedBox(height: 8),
           Text(
             value,
@@ -181,10 +180,7 @@ class _SimplifiedDashboardState extends State<SimplifiedDashboard> {
           const SizedBox(height: 4),
           Text(
             title,
-            style: TextStyle(
-              fontSize: 12,
-              color: Colors.grey[600],
-            ),
+            style: TextStyle(fontSize: 12, color: Colors.grey[600]),
             textAlign: TextAlign.center,
           ),
         ],
@@ -203,17 +199,14 @@ class _SimplifiedDashboardState extends State<SimplifiedDashboard> {
           children: [
             const Text(
               'Recent Orders',
-              style: TextStyle(
-                fontSize: 20,
-                fontWeight: FontWeight.bold,
-              ),
+              style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
             ),
             TextButton(
               onPressed: () {
                 // Navigate to orders screen
                 Navigator.pushNamed(context, '/orders');
               },
-              child: const Text('View All'),
+              child: Text(AppStrings.translate(context, 'View All')),
             ),
           ],
         ),
@@ -228,11 +221,7 @@ class _SimplifiedDashboardState extends State<SimplifiedDashboard> {
             ),
             child: const Column(
               children: [
-                Icon(
-                  Icons.shopping_bag_outlined,
-                  size: 48,
-                  color: Colors.grey,
-                ),
+                Icon(Icons.shopping_bag_outlined, size: 48, color: Colors.grey),
                 SizedBox(height: 16),
                 Text(
                   'No orders yet',
@@ -245,10 +234,7 @@ class _SimplifiedDashboardState extends State<SimplifiedDashboard> {
                 SizedBox(height: 8),
                 Text(
                   'Customer orders will appear here',
-                  style: TextStyle(
-                    fontSize: 14,
-                    color: Colors.grey,
-                  ),
+                  style: TextStyle(fontSize: 14, color: Colors.grey),
                 ),
               ],
             ),
@@ -264,7 +250,7 @@ class _SimplifiedDashboardState extends State<SimplifiedDashboard> {
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: Theme.of(context).colorScheme.surface,
         borderRadius: BorderRadius.circular(12),
         boxShadow: [
           BoxShadow(
@@ -278,7 +264,9 @@ class _SimplifiedDashboardState extends State<SimplifiedDashboard> {
       child: Row(
         children: [
           CircleAvatar(
-            backgroundColor: _getStatusColor(order.status.toString()).withOpacity(0.1),
+            backgroundColor: _getStatusColor(
+              order.status.toString(),
+            ).withOpacity(0.1),
             child: Icon(
               _getStatusIcon(order.status.toString()),
               color: _getStatusColor(order.status.toString()),
@@ -299,17 +287,14 @@ class _SimplifiedDashboardState extends State<SimplifiedDashboard> {
                 const SizedBox(height: 4),
                 Text(
                   order.customerName ?? 'Unknown Customer',
-                  style: TextStyle(
-                    color: Colors.grey[600],
-                    fontSize: 14,
-                  ),
+                  style: TextStyle(color: Colors.grey[600], fontSize: 14),
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  Formatters.formatHungarianForint(order.total),
-                  style: const TextStyle(
+                  Formatters.formatPrice(order.total),
+                  style: TextStyle(
                     fontWeight: FontWeight.bold,
-                    color: Colors.green,
+                    color: Theme.of(context).colorScheme.onSurface,
                     fontSize: 16,
                   ),
                 ),
@@ -339,19 +324,19 @@ class _SimplifiedDashboardState extends State<SimplifiedDashboard> {
   Color _getStatusColor(String status) {
     switch (status.toLowerCase()) {
       case 'pending':
-        return Colors.orange;
+        return SnakoColors.harissa;
       case 'confirmed':
-        return Colors.blue;
+        return SnakoColors.harissa;
       case 'preparing':
-        return Colors.purple;
+        return SnakoColors.harissa;
       case 'ready':
-        return Colors.green;
+        return SnakoColors.mintTea;
       case 'pickedup':
-        return Colors.indigo;
+        return Theme.of(context).colorScheme.onSurface;
       case 'delivered':
-        return Colors.green;
+        return SnakoColors.mintTea;
       case 'cancelled':
-        return Colors.red;
+        return SnakoColors.harissa;
       default:
         return Colors.grey;
     }

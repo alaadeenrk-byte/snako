@@ -1,25 +1,30 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-
+import 'package:provider/provider.dart';
+import 'package:restaurant_app/providers/auth_provider.dart';
 import 'package:restaurant_app/screens/auth/login_screen.dart';
 
+class _TestAuthProvider extends ChangeNotifier implements AuthProvider {
+  @override
+  bool get isLoading => false;
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
 void main() {
-  testWidgets('Login screen smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
+  testWidgets('partner login screen renders under its auth provider', (
+    tester,
+  ) async {
     await tester.pumpWidget(
-      const MaterialApp(
-        home: LoginScreen(),
+      ChangeNotifierProvider<AuthProvider>.value(
+        value: _TestAuthProvider(),
+        child: const MaterialApp(home: LoginScreen()),
       ),
     );
 
-    // Verify that login screen is displayed
-    expect(find.text('Login'), findsWidgets);
+    expect(find.text('Snako Partner'), findsOneWidget);
+    expect(find.text('Sign In'), findsOneWidget);
+    expect(find.byType(TextFormField), findsNWidgets(2));
   });
 }

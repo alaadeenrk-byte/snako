@@ -9,7 +9,7 @@ class AboutScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('About'),
+        title: Text(AppStrings.translate(context, 'About')),
         centerTitle: true,
       ),
       body: SingleChildScrollView(
@@ -18,37 +18,22 @@ class AboutScreen extends StatelessWidget {
           children: [
             // App Logo and Info
             const SizedBox(height: 32),
-            Container(
-              width: 120,
-              height: 120,
-              decoration: BoxDecoration(
-                color: Colors.blue[100],
-                borderRadius: BorderRadius.circular(20),
-              ),
-              child: const Icon(
-                Icons.restaurant,
-                size: 60,
-                color: Colors.blue,
-              ),
-            ),
+            const SnakoLogo(width: 240, height: 74),
             const SizedBox(height: 24),
-            
-            Text(
-              AppConstants.appName,
-              style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                fontWeight: FontWeight.bold,
-              ),
-            ),
             const SizedBox(height: 8),
             Text(
-              'Version ${AppConstants.appVersion}',
+              AppStrings.format(
+                context,
+                'Version {version}',
+                values: {'version': AppConstants.appVersion},
+              ),
               style: TextStyle(
-                color: Colors.grey[600],
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
                 fontSize: 16,
               ),
             ),
             const SizedBox(height: 32),
-            
+
             // App Description
             Card(
               child: Padding(
@@ -57,34 +42,43 @@ class AboutScreen extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'About ${AppConstants.appName}',
+                      AppStrings.format(
+                        context,
+                        'About {name}',
+                        values: {'name': AppConstants.appName},
+                      ),
                       style: Theme.of(context).textTheme.titleLarge?.copyWith(
                         fontWeight: FontWeight.bold,
                       ),
                     ),
                     const SizedBox(height: 12),
-                    const Text(
-                      'Food Delivery is your one-stop solution for ordering food from your favorite restaurants. '
-                      'We connect you with the best local restaurants and deliver delicious meals right to your doorstep.',
+                    Text(
+                      AppStrings.translate(
+                        context,
+                        'snako is your one-stop solution for ordering food from your favorite restaurants. We connect you with the best local restaurants and deliver delicious meals right to your doorstep.',
+                      ),
                     ),
                     const SizedBox(height: 16),
-                    const Text(
-                      'Features:',
+                    Text(
+                      AppStrings.translate(context, 'Features:'),
                       style: TextStyle(fontWeight: FontWeight.bold),
                     ),
                     const SizedBox(height: 8),
-                    const Text('• Browse restaurants and menus'),
-                    const Text('• Real-time order tracking'),
-                    const Text('• Secure payment processing'),
-                    const Text('• Fast and reliable delivery'),
-                    const Text('• Customer reviews and ratings'),
+                    for (final feature in [
+                      '• Browse restaurants and menus',
+                      '• Real-time order tracking',
+                      '• Secure payment processing',
+                      '• Fast and reliable delivery',
+                      '• Customer reviews and ratings',
+                    ])
+                      Text(AppStrings.translate(context, feature)),
                   ],
                 ),
               ),
             ),
-            
+
             const SizedBox(height: 24),
-            
+
             // Development Info
             Card(
               child: Padding(
@@ -93,27 +87,30 @@ class AboutScreen extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Development Information',
+                      AppStrings.translate(context, 'Development Information'),
                       style: Theme.of(context).textTheme.titleLarge?.copyWith(
                         fontWeight: FontWeight.bold,
                       ),
                     ),
                     const SizedBox(height: 12),
-                    _buildInfoRow('Built with', 'Flutter & Dart'),
-                    _buildInfoRow('Backend', 'Firebase'),
-                    _buildInfoRow('Database', 'Cloud Firestore'),
-                    _buildInfoRow('Authentication', 'Firebase Auth'),
-                    _buildInfoRow('Storage', 'Firebase Storage'),
-                    _buildInfoRow('Notifications', 'Firebase Messaging'),
-                    _buildInfoRow('Developer', 'Aminu Iliyasu'),
-                    _buildInfoRow('Year', '2025'),
+                    _buildInfoRow(context, 'Built with', 'Flutter & Dart'),
+                    _buildInfoRow(context, 'Backend', 'Firebase'),
+                    _buildInfoRow(context, 'Database', 'Cloud Firestore'),
+                    _buildInfoRow(context, 'Authentication', 'Firebase Auth'),
+                    _buildInfoRow(context, 'Storage', 'Firebase Storage'),
+                    _buildInfoRow(
+                      context,
+                      'Notifications',
+                      'Firebase Messaging',
+                    ),
+                    _buildInfoRow(context, 'Year', '2026'),
                   ],
                 ),
               ),
             ),
-            
+
             const SizedBox(height: 24),
-            
+
             // Contact Info
             Card(
               child: Padding(
@@ -122,23 +119,25 @@ class AboutScreen extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Contact Information',
+                      AppStrings.translate(context, 'Contact Information'),
                       style: Theme.of(context).textTheme.titleLarge?.copyWith(
                         fontWeight: FontWeight.bold,
                       ),
                     ),
                     const SizedBox(height: 12),
-                    _buildContactRow(Icons.email, 'Email', 'iliyasuaminu50@gmail.com'),
-                    _buildContactRow(Icons.phone, 'Phone', '+36301241895'),
-                    _buildContactRow(Icons.web, 'Website', 'www.fooddelivery.com'),
-                    _buildContactRow(Icons.location_on, 'Address', '7633 Pécs, Szánto Kovács János utca 1/D'),
+                    _buildContactRow(
+                      context,
+                      Icons.email,
+                      AppStrings.translate(context, 'Email'),
+                      'hello@enginex.ink',
+                    ),
                   ],
                 ),
               ),
             ),
-            
+
             const SizedBox(height: 24),
-            
+
             // Legal Info
             Card(
               child: Padding(
@@ -147,7 +146,7 @@ class AboutScreen extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Legal Information',
+                      AppStrings.translate(context, 'Legal Information'),
                       style: Theme.of(context).textTheme.titleLarge?.copyWith(
                         fontWeight: FontWeight.bold,
                       ),
@@ -155,19 +154,23 @@ class AboutScreen extends StatelessWidget {
                     const SizedBox(height: 12),
                     ListTile(
                       leading: const Icon(Icons.description),
-                      title: const Text('Terms of Service'),
+                      title: Text(
+                        AppStrings.translate(context, 'Terms of Service'),
+                      ),
                       trailing: const Icon(Icons.arrow_forward_ios),
                       onTap: () => _showTerms(context),
                     ),
                     ListTile(
                       leading: const Icon(Icons.privacy_tip),
-                      title: const Text('Privacy Policy'),
+                      title: Text(
+                        AppStrings.translate(context, 'Privacy Policy'),
+                      ),
                       trailing: const Icon(Icons.arrow_forward_ios),
                       onTap: () => _showPrivacyPolicy(context),
                     ),
                     ListTile(
                       leading: const Icon(Icons.copyright),
-                      title: const Text('Copyright'),
+                      title: Text(AppStrings.translate(context, 'Copyright')),
                       trailing: const Icon(Icons.arrow_forward_ios),
                       onTap: () => _showCopyright(context),
                     ),
@@ -175,14 +178,14 @@ class AboutScreen extends StatelessWidget {
                 ),
               ),
             ),
-            
+
             const SizedBox(height: 32),
-            
+
             // Credits
             Text(
-              'Made with love for food lovers',
+              AppStrings.translate(context, 'Made with love for food lovers'),
               style: TextStyle(
-                color: Colors.grey[600],
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
                 fontStyle: FontStyle.italic,
               ),
             ),
@@ -192,7 +195,7 @@ class AboutScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildInfoRow(String label, String value) {
+  Widget _buildInfoRow(BuildContext context, String label, String value) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
       child: Row(
@@ -201,79 +204,64 @@ class AboutScreen extends StatelessWidget {
           SizedBox(
             width: 100,
             child: Text(
-              '$label:',
+              '${AppStrings.translate(context, label)}:',
               style: const TextStyle(fontWeight: FontWeight.w500),
             ),
           ),
-          Expanded(
-            child: Text(value),
-          ),
+          Expanded(child: Text(value)),
         ],
       ),
     );
   }
 
-  Widget _buildContactRow(IconData icon, String label, String value) {
+  Widget _buildContactRow(
+    BuildContext context,
+    IconData icon,
+    String label,
+    String value,
+  ) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 8),
       child: Row(
         children: [
-          Icon(icon, size: 20, color: Colors.blue),
+          Icon(icon, size: 20, color: Theme.of(context).colorScheme.primary),
           const SizedBox(width: 12),
           Text(
-            '$label: ',
+            '${AppStrings.translate(context, label)}: ',
             style: const TextStyle(fontWeight: FontWeight.w500),
           ),
-          Expanded(
-            child: Text(value),
-          ),
+          Expanded(child: Text(value)),
         ],
       ),
     );
   }
 
   void _showTerms(BuildContext context) {
-    _showInfoDialog(
-      context,
-      'Terms of Service',
-      'Our terms of service outline the rules and regulations for using our app. '
-      'By using our service, you agree to these terms.',
-    );
+    LegalScreen.open(context, LegalDocument.terms);
   }
 
   void _showPrivacyPolicy(BuildContext context) {
-    _showInfoDialog(
-      context,
-      'Privacy Policy',
-      'We are committed to protecting your privacy. This policy explains how we collect, '
-      'use, and safeguard your personal information.',
-    );
+    LegalScreen.open(context, LegalDocument.privacy);
   }
 
   void _showCopyright(BuildContext context) {
-    _showInfoDialog(
-      context,
-      'Copyright',
-      '© 2025 Food Delivery App. All rights reserved. '
-      'This app is developed as part of a thesis project.',
-    );
+    _showInfoDialog(context, 'Copyright', '© 2026 Snako. All rights reserved.');
   }
 
   void _showInfoDialog(BuildContext context, String title, String content) {
     showDialog(
       context: context,
-      builder: (context) => AlertDialog(
-        title: Text(title),
-        content: SingleChildScrollView(
-          child: Text(content),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Close'),
+      builder:
+          (context) => AlertDialog(
+            title: Text(title),
+            content: SingleChildScrollView(child: Text(content)),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(context).pop(),
+                child: Text(AppStrings.translate(context, 'Close')),
+              ),
+            ],
           ),
-        ],
-      ),
     );
   }
 }

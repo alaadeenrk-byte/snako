@@ -34,38 +34,41 @@ class CustomButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isEnabled = onPressed != null && !isLoading;
-    
+
     return SizedBox(
       width: isFullWidth ? double.infinity : width,
       height: height ?? 48,
-      child: isOutlined
-          ? OutlinedButton(
-              onPressed: isEnabled ? onPressed : null,
-              style: OutlinedButton.styleFrom(
-                padding: padding ?? const EdgeInsets.symmetric(horizontal: 24),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(borderRadius),
+      child:
+          isOutlined
+              ? OutlinedButton(
+                onPressed: isEnabled ? onPressed : null,
+                style: OutlinedButton.styleFrom(
+                  padding:
+                      padding ?? const EdgeInsets.symmetric(horizontal: 24),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(borderRadius),
+                  ),
+                  side: BorderSide(
+                    color: backgroundColor ?? theme.primaryColor,
+                    width: 1.5,
+                  ),
                 ),
-                side: BorderSide(
-                  color: backgroundColor ?? theme.primaryColor,
-                  width: 1.5,
+                child: _buildButtonContent(theme),
+              )
+              : ElevatedButton(
+                onPressed: isEnabled ? onPressed : null,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: backgroundColor ?? theme.primaryColor,
+                  foregroundColor: textColor ?? Colors.white,
+                  padding:
+                      padding ?? const EdgeInsets.symmetric(horizontal: 24),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(borderRadius),
+                  ),
+                  elevation: isEnabled ? 2 : 0,
                 ),
+                child: _buildButtonContent(theme),
               ),
-              child: _buildButtonContent(theme),
-            )
-          : ElevatedButton(
-              onPressed: isEnabled ? onPressed : null,
-              style: ElevatedButton.styleFrom(
-                backgroundColor: backgroundColor ?? theme.primaryColor,
-                foregroundColor: textColor ?? Colors.white,
-                padding: padding ?? const EdgeInsets.symmetric(horizontal: 24),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(borderRadius),
-                ),
-                elevation: isEnabled ? 2 : 0,
-              ),
-              child: _buildButtonContent(theme),
-            ),
     );
   }
 
@@ -76,9 +79,7 @@ class CustomButton extends StatelessWidget {
         height: 20,
         child: CircularProgressIndicator(
           strokeWidth: 2,
-          valueColor: AlwaysStoppedAnimation<Color>(
-            textColor ?? Colors.white,
-          ),
+          valueColor: AlwaysStoppedAnimation<Color>(textColor ?? Colors.white),
         ),
       );
     }

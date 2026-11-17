@@ -34,7 +34,9 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
   Future<void> _loadFavorites() async {
     final authProvider = context.read<AuthProvider>();
     if (authProvider.user != null) {
-      await context.read<FavoritesProvider>().loadFavorites(authProvider.user!.id);
+      await context.read<FavoritesProvider>().loadFavorites(
+        authProvider.user!.id,
+      );
     }
   }
 
@@ -42,7 +44,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('My Favorites'),
+        title: Text(AppStrings.translate(context, 'My Favorites')),
         centerTitle: true,
         actions: [
           IconButton(
@@ -52,11 +54,15 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
         ],
       ),
       body: Consumer3<FavoritesProvider, AuthProvider, RestaurantProvider>(
-        builder: (context, favoritesProvider, authProvider, restaurantProvider, child) {
+        builder: (
+          context,
+          favoritesProvider,
+          authProvider,
+          restaurantProvider,
+          child,
+        ) {
           if (favoritesProvider.isLoading) {
-            return const Center(
-              child: CircularProgressIndicator(),
-            );
+            return const Center(child: CircularProgressIndicator());
           }
 
           if (favoritesProvider.error != null) {
@@ -67,11 +73,11 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
                   const Icon(
                     Icons.error_outline,
                     size: 64,
-                    color: Colors.red,
+                    color: SnakoColors.harissa,
                   ),
                   const SizedBox(height: 16),
                   Text(
-                    'Error loading favorites',
+                    AppStrings.translate(context, 'Error loading favorites'),
                     style: Theme.of(context).textTheme.headlineSmall,
                   ),
                   const SizedBox(height: 8),
@@ -82,7 +88,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
                   ),
                   const SizedBox(height: 16),
                   CustomButton(
-                    text: 'Retry',
+                    text: AppStrings.translate(context, 'Retry'),
                     onPressed: _loadFavorites,
                   ),
                 ],
@@ -91,9 +97,10 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
           }
 
           // Filter favorites based on search query
-          final filteredFavorites = _searchQuery.isEmpty
-              ? favoritesProvider.favorites
-              : favoritesProvider.searchFavorites(_searchQuery);
+          final filteredFavorites =
+              _searchQuery.isEmpty
+                  ? favoritesProvider.favorites
+                  : favoritesProvider.searchFavorites(_searchQuery);
 
           if (filteredFavorites.isEmpty) {
             return Column(
@@ -104,19 +111,23 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
                   child: TextField(
                     controller: _searchController,
                     decoration: InputDecoration(
-                      hintText: 'Search favorites...',
+                      hintText: AppStrings.translate(
+                        context,
+                        'Search favorites...',
+                      ),
                       prefixIcon: const Icon(Icons.search),
-                      suffixIcon: _searchQuery.isNotEmpty
-                          ? IconButton(
-                              icon: const Icon(Icons.clear),
-                              onPressed: () {
-                                _searchController.clear();
-                                setState(() {
-                                  _searchQuery = '';
-                                });
-                              },
-                            )
-                          : null,
+                      suffixIcon:
+                          _searchQuery.isNotEmpty
+                              ? IconButton(
+                                icon: const Icon(Icons.clear),
+                                onPressed: () {
+                                  _searchController.clear();
+                                  setState(() {
+                                    _searchQuery = '';
+                                  });
+                                },
+                              )
+                              : null,
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(12),
                       ),
@@ -131,19 +142,36 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
                 // Empty state
                 Expanded(
                   child: EmptyStateWidget(
-                    title: _searchQuery.isEmpty ? 'No Favorites Yet' : 'No Results Found',
-                    message: _searchQuery.isEmpty
-                        ? 'Add some delicious food to your favorites to see them here'
-                        : 'Try searching with different keywords',
-                    icon: _searchQuery.isEmpty ? Icons.favorite_border : Icons.search_off,
-                    action: _searchQuery.isEmpty
-                        ? CustomButton(
-                            text: 'Browse Food',
-                            onPressed: () {
-                              Navigator.of(context).pushNamed('/');
-                            },
-                          )
-                        : null,
+                    title:
+                        _searchQuery.isEmpty
+                            ? AppStrings.translate(context, 'No Favorites Yet')
+                            : AppStrings.translate(context, 'No Results Found'),
+                    message:
+                        _searchQuery.isEmpty
+                            ? AppStrings.translate(
+                              context,
+                              'Add some delicious food to your favorites to see them here',
+                            )
+                            : AppStrings.translate(
+                              context,
+                              'Try searching with different keywords',
+                            ),
+                    icon:
+                        _searchQuery.isEmpty
+                            ? Icons.favorite_border
+                            : Icons.search_off,
+                    action:
+                        _searchQuery.isEmpty
+                            ? CustomButton(
+                              text: AppStrings.translate(
+                                context,
+                                'Browse Food',
+                              ),
+                              onPressed: () {
+                                Navigator.of(context).pushNamed('/');
+                              },
+                            )
+                            : null,
                   ),
                 ),
               ],
@@ -158,19 +186,23 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
                 child: TextField(
                   controller: _searchController,
                   decoration: InputDecoration(
-                    hintText: 'Search favorites...',
+                    hintText: AppStrings.translate(
+                      context,
+                      'Search favorites...',
+                    ),
                     prefixIcon: const Icon(Icons.search),
-                    suffixIcon: _searchQuery.isNotEmpty
-                        ? IconButton(
-                            icon: const Icon(Icons.clear),
-                            onPressed: () {
-                              _searchController.clear();
-                              setState(() {
-                                _searchQuery = '';
-                              });
-                            },
-                          )
-                        : null,
+                    suffixIcon:
+                        _searchQuery.isNotEmpty
+                            ? IconButton(
+                              icon: const Icon(Icons.clear),
+                              onPressed: () {
+                                _searchController.clear();
+                                setState(() {
+                                  _searchQuery = '';
+                                });
+                              },
+                            )
+                            : null,
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(12),
                     ),
@@ -206,10 +238,13 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
       child: InkWell(
         onTap: () {
           // Navigate to food detail screen
-          Navigator.of(context).pushNamed('/food-detail', arguments: {
-            'menuItemId': favorite.id,
-            'restaurantId': favorite.restaurantId,
-          });
+          Navigator.of(context).pushNamed(
+            '/food-detail',
+            arguments: {
+              'menuItemId': favorite.id,
+              'restaurantId': favorite.restaurantId,
+            },
+          );
         },
         borderRadius: BorderRadius.circular(12),
         child: Padding(
@@ -224,15 +259,20 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
                   borderRadius: BorderRadius.circular(8),
                   color: Colors.grey[200],
                 ),
-                child: favorite.imageUrl != null
-                    ? ClipRRect(
-                        borderRadius: BorderRadius.circular(8),
-                        child: Image.network(
-                          favorite.imageUrl!,
-                          fit: BoxFit.cover,
+                child:
+                    favorite.imageUrl != null
+                        ? ClipRRect(
+                          borderRadius: BorderRadius.circular(8),
+                          child: Image.network(
+                            favorite.imageUrl!,
+                            fit: BoxFit.cover,
+                          ),
+                        )
+                        : const Icon(
+                          Icons.fastfood,
+                          color: Colors.grey,
+                          size: 30,
                         ),
-                      )
-                    : const Icon(Icons.fastfood, color: Colors.grey, size: 30),
               ),
               const SizedBox(width: 12),
               // Food details
@@ -252,10 +292,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
                     const SizedBox(height: 4),
                     Text(
                       favorite.description,
-                      style: TextStyle(
-                        color: Colors.grey[600],
-                        fontSize: 14,
-                      ),
+                      style: TextStyle(color: Colors.grey[600], fontSize: 14),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                     ),
@@ -263,10 +300,20 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
                     Row(
                       children: [
                         if (favorite.preparationTime > 0) ...[
-                          const Icon(Icons.access_time, size: 16, color: Colors.grey),
+                          const Icon(
+                            Icons.access_time,
+                            size: 16,
+                            color: Colors.grey,
+                          ),
                           const SizedBox(width: 4),
                           Text(
-                            '${favorite.preparationTime} min',
+                            AppStrings.format(
+                              context,
+                              '{minutes} min',
+                              values: {
+                                'minutes': '${favorite.preparationTime}',
+                              },
+                            ),
                             style: TextStyle(
                               fontSize: 12,
                               color: Colors.grey[600],
@@ -280,11 +327,11 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Text(
-                          Formatters.formatHungarianForint(favorite.price),
-                          style: const TextStyle(
+                          Formatters.formatPrice(favorite.price),
+                          style: TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.bold,
-                            color: Colors.green,
+                            color: Theme.of(context).colorScheme.onSurface,
                           ),
                         ),
                         Row(
@@ -295,15 +342,24 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
                               onPressed: () {
                                 _addToCart(favorite);
                               },
-                              tooltip: 'Add to Cart',
+                              tooltip: AppStrings.translate(
+                                context,
+                                'Add to Cart',
+                              ),
                             ),
                             // Remove from favorites button
                             IconButton(
-                              icon: const Icon(Icons.favorite, color: Colors.red),
+                              icon: const Icon(
+                                Icons.favorite,
+                                color: SnakoColors.harissa,
+                              ),
                               onPressed: () {
                                 _removeFromFavorites(favorite);
                               },
-                              tooltip: 'Remove from Favorites',
+                              tooltip: AppStrings.translate(
+                                context,
+                                'Remove from Favorites',
+                              ),
                             ),
                           ],
                         ),
@@ -322,15 +378,21 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
   void _addToCart(MenuItem favorite) {
     final orderProvider = context.read<OrderProvider>();
     final orderItem = OrderItem.fromMenuItem(favorite);
-    
+
     orderProvider.addToCart(orderItem);
 
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text('${favorite.name} added to cart'),
-        backgroundColor: Colors.green,
+        content: Text(
+          AppStrings.format(
+            context,
+            '{name} added to cart',
+            values: {'name': favorite.name},
+          ),
+        ),
+        backgroundColor: SnakoColors.mintTea,
         action: SnackBarAction(
-          label: 'View Cart',
+          label: AppStrings.translate(context, 'View Cart'),
           textColor: Colors.white,
           onPressed: () {
             Navigator.of(context).pushNamed('/cart');
@@ -343,38 +405,51 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
   void _removeFromFavorites(MenuItem favorite) {
     showDialog(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Remove from Favorites'),
-        content: Text('Are you sure you want to remove "${favorite.name}" from your favorites?'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Cancel'),
+      builder:
+          (context) => AlertDialog(
+            title: Text(AppStrings.translate(context, 'Remove from Favorites')),
+            content: Text(
+              AppStrings.format(
+                context,
+                'Are you sure you want to remove "{name}" from your favorites?',
+                values: {'name': favorite.name},
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(context).pop(),
+                child: Text(AppStrings.translate(context, 'Cancel')),
+              ),
+              CustomButton(
+                text: AppStrings.translate(context, 'Remove'),
+                onPressed: () async {
+                  Navigator.of(context).pop();
+
+                  final authProvider = context.read<AuthProvider>();
+                  if (authProvider.user != null) {
+                    await context.read<FavoritesProvider>().removeFromFavorites(
+                      authProvider.user!.id,
+                      favorite.id,
+                    );
+
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text(
+                          AppStrings.format(
+                            context,
+                            '{name} removed from favorites',
+                            values: {'name': favorite.name},
+                          ),
+                        ),
+                        backgroundColor: SnakoColors.harissa,
+                      ),
+                    );
+                  }
+                },
+                backgroundColor: SnakoColors.harissa,
+              ),
+            ],
           ),
-          CustomButton(
-            text: 'Remove',
-            onPressed: () async {
-              Navigator.of(context).pop();
-              
-              final authProvider = context.read<AuthProvider>();
-              if (authProvider.user != null) {
-                await context.read<FavoritesProvider>().removeFromFavorites(
-                  authProvider.user!.id,
-                  favorite.id,
-                );
-                
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text('${favorite.name} removed from favorites'),
-                    backgroundColor: Colors.orange,
-                  ),
-                );
-              }
-            },
-            backgroundColor: Colors.red,
-          ),
-        ],
-      ),
     );
   }
 }

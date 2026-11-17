@@ -1,22 +1,38 @@
-# Food Delivery System - Multi-App Platform
+# Snako - Multi-App Food Delivery Platform
 
-A comprehensive food delivery platform built with Flutter, featuring three separate mobile applications for customers, drivers, and restaurants. The platform uses Firebase as the backend and implements real-time order tracking, location services, and payment processing.
+Snako is a comprehensive food delivery platform built with Flutter, featuring three separate applications for customers, drivers, and restaurants. The platform uses Firebase as the backend and implements real-time order tracking, location services, and payment processing.
+
+## Snako Brand Identity
+
+The customer, driver, and restaurant apps share the bilingual `snako` / `سناكو` wordmark and smile-and-tongue mark, with matching app icons and launch artwork across the supported platforms. The shared Flutter theme and reusable logo are provided by `packages/shared_widgets`.
+
+| Brand token | Color | Intended use |
+| --- | --- | --- |
+| Harissa | `#D9341C` | Primary brand color and prominent fills |
+| Harissa Text | `#CE321C` | Small text on light backgrounds |
+| Semoule | `#FFC83D` | Secondary accents; paired with Café Noir text |
+| Café Noir | `#1E1A1D` | Dark surfaces and light-theme text |
+| Crème | `#FFF4E3` | Light surfaces and dark-theme text |
+| Mint Tea | `#2EC4A0` | Success and status accents, not general body text |
+
+Interface and body typography uses Cairo, Latin display headings use Fraunces, and Noto Naskh Arabic is the Arabic font fallback. The existing app languages and copy remain unchanged. The user-facing name and artwork are Snako; existing Android application IDs and iOS bundle IDs remain unchanged to preserve app and service configuration.
 
 ## Table of Contents
 
 1. [Applications](#applications)
-2. [Architecture](#architecture)
-3. [Prerequisites](#prerequisites)
-4. [Installation Guide](#installation-guide)
-5. [Configuration](#configuration)
-6. [Running the Applications](#running-the-applications)
-7. [Configuration Files Reference](#configuration-files-reference)
-8. [Troubleshooting](#troubleshooting)
-9. [Building Release Versions](#building-release-versions)
-10. [Project Structure](#project-structure)
-11. [Order Flow](#order-flow)
-12. [Firebase Configuration](#firebase-configuration)
-13. [Testing](#testing)
+2. [Snako Brand Identity](#snako-brand-identity)
+3. [Architecture](#architecture)
+4. [Prerequisites](#prerequisites)
+5. [Installation Guide](#installation-guide)
+6. [Configuration](#configuration)
+7. [Running the Applications](#running-the-applications)
+8. [Configuration Files Reference](#configuration-files-reference)
+9. [Troubleshooting](#troubleshooting)
+10. [Building Release Versions](#building-release-versions)
+11. [Project Structure](#project-structure)
+12. [Order Flow](#order-flow)
+13. [Firebase Configuration](#firebase-configuration)
+14. [Testing](#testing)
 
 ## Applications
 
@@ -65,7 +81,7 @@ Mobile application for restaurant owners to manage menus, orders, and restaurant
 
 ### Monorepo Structure
 ```
-Thesis_project_2026/
+food-delivery-app-system/
 ├── apps/
 │   ├── customer_app/      # Customer mobile app
 │   ├── driver_app/        # Driver mobile app
@@ -107,6 +123,7 @@ Before you begin, ensure you have the following installed:
 - **Android Studio** or **Xcode** (for mobile development)
 - **VS Code** or **Android Studio** (recommended IDE)
 - **Firebase account** - [Create Firebase Project](https://console.firebase.google.com/)
+- **Node.js 22** - required to build and deploy the Firebase Functions backend
 - **Google Maps API key** - [Get API Key](https://console.cloud.google.com/apis/credentials)
 - **Stripe account** (optional, for payment testing) - [Stripe Dashboard](https://dashboard.stripe.com/)
 
@@ -117,13 +134,9 @@ flutter doctor
 
 ## Installation Guide
 
-### Step 1: Extract and Navigate
+### Step 1: Open the Project Root
 
-```bash
-# Extract the project zip file
-unzip Thesis_project_2026.zip
-cd Thesis_project_2026
-```
+Open a terminal in the repository root (the directory containing this README). Run the following installation commands from there.
 
 ### Step 2: Install Dependencies
 
@@ -158,150 +171,94 @@ cd apps/restaurant_app && flutter pub get && cd ../..
 
 ### Step 1: Configure Firebase
 
-#### 1.1 Create Firebase Project
+#### 1.1 Isolated Project
 
-1. Go to [Firebase Console](https://console.firebase.google.com/)
-2. Click "Add project" or select an existing project
-3. Follow the setup wizard to create your project
+The configured Snako project is `food-delivery-mvp-2026` (project number
+`841716196771`). Do not select or deploy to any other Firebase project. Always
+pass this ID explicitly to Firebase CLI commands; do not use `firebase use`.
 
-#### 1.2 Add Android Apps to Firebase
+The Customer, Driver, and Restaurant Android, iOS, and Web apps are registered
+in this project. Their generated `firebase_options.dart` and Android
+`google-services.json` files are in their respective app folders. Startup uses
+these project-specific options.
 
-For each app (Customer, Driver, Restaurant):
+#### 1.2 Enable and provision Firebase services
 
-1. Go to **Project Settings** → **Your apps** → **Add app** → **Android**
-2. Enter the package names:
-   - **Customer App:** `com.fooddelivery.customer_app`
-   - **Driver App:** `com.fooddelivery.driver_app`
-   - **Restaurant App:** `com.fooddelivery.restaurant_app`
-3. Download the `google-services.json` file for each app
-4. Place the files in the following locations:
-   - `apps/customer_app/android/app/google-services.json`
-   - `apps/driver_app/android/app/google-services.json`
-   - `apps/restaurant_app/android/app/google-services.json`
+Complete these steps in the Firebase Console with
+`food-delivery-mvp-2026` selected:
 
-#### 1.3 Add iOS Apps to Firebase (if deploying to iOS)
+1. **Authentication:** enable the Email/Password sign-in provider.
+2. **Cloud Firestore:** enable the Cloud Firestore API, then create the
+   `(default)` Standard database in `eur3` with delete protection. The current
+   Firestore rules must be hardened before deployment; do not use test mode.
+3. **Storage:** attach billing if required and create the default bucket in
+   `eur3`. Deploy `storage.rules` only after verifying the project ID.
+4. **Cloud Messaging:** Android app registrations are configured for FCM.
+   iOS push delivery additionally requires APNs credentials in Firebase.
+5. **Cloud Functions and Scheduler:** enable billing for the project before
+   deployment; the scheduled affiliate activity check requires Cloud Scheduler.
 
-For each app:
+Firebase Cloud Functions are configured under `functions/` for secure
+affiliate enrollment, referral approval counters, and the admin launch-condition
+alert. They must be deployed to the configured project before affiliate
+enrollment or server-maintained counters can work. Stripe keys are placeholders;
+live Stripe processing remains optional and is not deployed.
 
-1. Go to **Project Settings** → **Your apps** → **Add app** → **iOS**
-2. Enter the bundle IDs:
-   - **Customer App:** `com.fooddelivery.customerApp`
-   - **Driver App:** `com.fooddelivery.driverApp`
-   - **Restaurant App:** `com.fooddelivery.restaurantApp`
-3. Download the `GoogleService-Info.plist` file for each app
-4. Place the files in:
-   - `apps/customer_app/ios/Runner/GoogleService-Info.plist`
-   - `apps/driver_app/ios/Runner/GoogleService-Info.plist`
-   - `apps/restaurant_app/ios/Runner/GoogleService-Info.plist`
+Customer checkout currently supports cash on delivery. Online card payments
+through Dahabiya (Edahabia, Algérie Poste) and CIB are displayed as **Coming soon** and
+cannot be selected or charged yet. The payment-method screens do not collect
+new card details while these integrations are unavailable.
 
-#### 1.4 Enable Firebase Services
+### Affiliate program
 
-In Firebase Console, enable the following services:
+The customer and driver apps allow eligible accounts to enroll; the first 1,000
+enrollments are assigned a permanent place. Enrolled affiliates can share driver
+and restaurant registration links. Customer-app links remain freely shareable
+but do not carry referral attribution. Each referred driver or restaurant is
+counted once after account approval. Enrollment, referral attribution, and
+counters are written by callable/triggered Cloud Functions, not trusted to app
+clients.
 
-1. **Authentication:**
-   - Go to **Authentication** → **Sign-in method**
-   - Enable **Email/Password** provider
+Commissions are not active while subscriptions are free. The profile explains
+the proposed 40% of collected subscription payments for up to 18 months,
+starting with the first paid month; cancelled months earn nothing, and refunds
+are deducted from a later payout. Payouts are planned to be handled manually
+outside the app. No subscription billing or commission payout ledger is
+implemented yet.
 
-2. **Firestore Database:**
-   - Go to **Firestore Database** → **Create database**
-   - Start in **test mode** (for development)
-   - Choose a location for your database
+Restaurant and driver profiles, plus individual menu items, have public Snako
+landing links that can be shared or copied from their apps. Cloud Functions
+publish sanitized records to `publicRestaurantProfiles`, `publicDriverProfiles`,
+and `publicMenuItems`; Firestore rules allow public reads of these projections
+but deny client writes. Driver landing pages expose only the driver's name,
+photo, vehicle type, verification, rating, and delivery count—not contact,
+license, or location data. The `/share` Hosting rewrite serves server-rendered
+Open Graph and Twitter metadata for social previews, while its page links to the
+interactive customer-app landing page. Deploy the Functions, Firestore rules,
+and customer Hosting rewrite alongside the app builds for public links to work.
 
-3. **Storage:**
-   - Go to **Storage** → **Get started**
-   - Start in **test mode** (for development)
-
-4. **Cloud Messaging:**
-   - Go to **Cloud Messaging**
-   - FCM is automatically enabled when you add apps
+The scheduled function measures each Algeria calendar day as qualifying when at
+least 70% (rounded up) of approved, active restaurants each have 10 or more
+delivered orders. Once seven distinct days in one calendar month qualify, it
+creates a persistent admin-panel alert. This metric is for launch readiness;
+it does not automatically enable billing or commission payments.
 
 ### Step 2: Configure Google Maps API Key
 
-#### 2.1 Get Google Maps API Key
+Create a replacement API key under the Google Cloud project associated with
+`food-delivery-mvp-2026` after confirming billing. Enable only the Maps APIs the
+apps use and restrict the key to the matching Android package/SHA-1, iOS bundle
+IDs, or web referrers. Never use a key belonging to another Firebase project.
 
-1. Go to [Google Cloud Console](https://console.cloud.google.com/)
-2. Create a new project or select an existing one
-3. Go to **APIs & Services** → **Credentials**
-4. Click **Create Credentials** → **API Key**
-5. Copy your API key
+The app reads the key from build/runtime configuration; do not hardcode it:
 
-#### 2.2 Enable Required APIs
+- Android: set `GOOGLE_MAPS_API_KEY` in each app's ignored
+  `android/local.properties`.
+- Flutter Web: pass
+  `--dart-define=GOOGLE_MAPS_API_KEY=<restricted-key>` when building.
+- iOS: set the `GMSApiKey` value in each app's `ios/Runner/Info.plist`.
 
-In Google Cloud Console, enable these APIs:
-- Maps SDK for Android
-- Maps SDK for iOS
-- Directions API
-- Geocoding API
-
-#### 2.3 Configure API Key Restrictions (Recommended)
-
-For security, restrict your API key:
-
-1. Click on your API key to edit it
-2. Under **Application restrictions:**
-   - For Android: Add package names and SHA-1 certificate fingerprint
-   - For iOS: Add bundle identifiers
-3. Under **API restrictions:**
-   - Restrict to only the APIs listed above
-
-#### 2.4 Add API Key to Flutter/Dart Code
-
-For each app, create the configuration file:
-
-**Customer App:**
-Create `apps/customer_app/lib/config/env_config_local.dart`:
-```dart
-class EnvConfigLocal {
-  static const String googleMapsApiKey = 'YOUR_GOOGLE_MAPS_API_KEY_HERE';
-}
-```
-
-**Driver App:**
-Create `apps/driver_app/lib/config/env_config_local.dart`:
-```dart
-class EnvConfigLocal {
-  static const String googleMapsApiKey = 'YOUR_GOOGLE_MAPS_API_KEY_HERE';
-}
-```
-
-**Restaurant App:**
-Create `apps/restaurant_app/lib/config/env_config_local.dart`:
-```dart
-class EnvConfigLocal {
-  static const String googleMapsApiKey = 'YOUR_GOOGLE_MAPS_API_KEY_HERE';
-}
-```
-
-#### 2.5 Add API Key to Android
-
-For each app, create or edit the `local.properties` file:
-
-**Customer App:**
-Create `apps/customer_app/android/local.properties`:
-```
-GOOGLE_MAPS_API_KEY=YOUR_GOOGLE_MAPS_API_KEY_HERE
-```
-
-**Driver App:**
-Create `apps/driver_app/android/local.properties`:
-```
-GOOGLE_MAPS_API_KEY=YOUR_GOOGLE_MAPS_API_KEY_HERE
-```
-
-**Restaurant App:**
-Create `apps/restaurant_app/android/local.properties`:
-```
-GOOGLE_MAPS_API_KEY=YOUR_GOOGLE_MAPS_API_KEY_HERE
-```
-
-#### 2.6 Add API Key to iOS
-
-For each app, edit the `Info.plist` file:
-
-1. Open `apps/customer_app/ios/Runner/Info.plist`
-2. Find the `<key>GMSApiKey</key>` entry
-3. Replace `YOUR_GOOGLE_MAPS_API_KEY_HERE` with your actual API key
-4. Repeat for `driver_app` and `restaurant_app`
+Do not paste API keys into source files, documentation, or chat.
 
 ### Step 3: Configure Stripe (Optional - for payment testing)
 
@@ -447,7 +404,7 @@ Before running, verify these files exist:
 
 - All `*_local.dart` files are gitignored and will never be committed
 - All `local.properties` files are gitignored
-- All Firebase configuration files (`google-services.json`, `GoogleService-Info.plist`) are gitignored
+- The Firebase client configuration files for these three apps are project-specific and are not server credentials
 - Never commit sensitive keys to version control
 - Use test keys for development
 - Use production keys only when deploying to production
@@ -681,29 +638,43 @@ The complete order lifecycle:
 
 ### Security Rules
 
-Security rules are configured in `firestore.rules`:
-- User-based access control
-- Role-based permissions (customer, driver, restaurant)
-- Data validation rules
+Rules are defined in `firestore.rules` and `storage.rules`. The current
+Firestore rules are not deployment-ready: clients can write their own role
+field and several sensitive collections allow broad authenticated writes.
+Harden and test these rules before deploying them; never start in test mode.
 
 ### Deploy Firebase Rules
 
 ```bash
-# Deploy Firestore rules
-firebase deploy --only firestore:rules
+# First verify the active target is food-delivery-mvp-2026.
+# Deploy only after provisioning the database and reviewing the rules.
+firebase --project food-delivery-mvp-2026 deploy --only firestore:rules,firestore:indexes
 
 # Deploy Storage rules
-firebase deploy --only storage
-
-# Deploy all Firebase configuration
-firebase deploy
+firebase --project food-delivery-mvp-2026 deploy --only storage
 ```
 
-**Note:** Ensure you're logged in to Firebase CLI:
+Never use an unqualified `firebase deploy` or `firebase use`; explicitly pass
+the new project ID on every deployment command.
+
+### Web Hosting
+
+The root `firebase.json` maps each Flutter web build to a separate Firebase
+Hosting site:
+
+- Customer: `food-delivery-mvp-2026-customer`
+- Driver: `food-delivery-mvp-2026-driver`
+- Restaurant: `food-delivery-mvp-2026-restaurant`
+
+Build each app under its own folder (`flutter build web --release`), then deploy
+all three sites with:
+
 ```bash
-firebase login
-firebase use --add  # Select your project
+firebase --project food-delivery-mvp-2026 deploy --only hosting
 ```
+
+Do not deploy until Firebase services and rules are ready and a restricted
+Google Maps key has been configured.
 
 ## Testing
 
@@ -746,13 +717,13 @@ flutter run -d <device_id>
 - [Google Maps Flutter Plugin](https://pub.dev/packages/google_maps_flutter)
 - [Stripe Documentation](https://stripe.com/docs)
 
-## Author
+## Contact
 
-**Aminu Iliyasu**
+Snako — hello@enginex.ink
 
 ## License
 
-This project is part of a thesis project for academic purposes.
+Copyright © 2026 Snako. All rights reserved.
 
 ---
 

@@ -3,7 +3,7 @@
 
 set -e
 
-echo "Installing dependencies for Food Delivery System..."
+echo "Installing dependencies for snako..."
 echo ""
 
 # Colors
@@ -47,4 +47,3 @@ echo "Next steps:"
 echo "  1. Configure API keys (see README.md)"
 echo "  2. Set up Firebase (see README.md)"
 echo "  3. Run the apps: cd apps/customer_app && flutter run"
-

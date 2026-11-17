@@ -4,7 +4,7 @@ import 'package:shared_models/shared_models.dart';
 class MoneyDistributionService {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
   
-  static const double DRIVER_FEE = 500.0; // 500 HUF to driver
+  static const double DRIVER_FEE = 500.0; // 500 DZD to driver
   
   /// Calculate money distribution for an order
   static Map<String, double> calculateDistribution(double orderTotal) {

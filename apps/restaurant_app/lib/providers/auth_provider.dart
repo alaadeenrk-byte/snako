@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart' as firebase_auth;
 import 'package:shared_services/shared_services.dart';
+import 'package:shared_widgets/shared_widgets.dart' show ProfileCompletionData;
 import 'package:shared_models/shared_models.dart';
 
 class AuthProvider extends ChangeNotifier {
@@ -8,29 +11,81 @@ class AuthProvider extends ChangeNotifier {
 
   User? _user;
   bool _isLoading = false;
+  bool _isInitializing = true;
   String? _error;
+  final Completer<void> _initialization = Completer<void>();
+  StreamSubscription<firebase_auth.User?>? _authStateSubscription;
 
   User? get user => _user;
   bool get isLoading => _isLoading;
+  bool get isInitializing => _isInitializing;
+  bool get isApproved => _user?.isApproved == true;
+  bool get isRejected => !isApproved && _user?.isRejected == true;
   String? get error => _error;
   bool get isAuthenticated => _user != null;
+  bool get needsPermissionSetup =>
+      _user != null && !_user!.permissionSetupComplete;
 
   AuthProvider() {
     _init();
   }
 
   void _init() {
-    _authService.authStateChanges.listen((firebase_auth.User? user) {
-      if (user != null) {
-        _authService.getUserData(user.uid).then((userData) {
-          _user = userData;
+    _authStateSubscription = _authService.authStateChanges.listen(
+      (firebase_auth.User? user) async {
+        try {
+          _user =
+              user == null
+                  ? null
+                  : await _authService
+                      .getUserData(user.uid, expectedType: UserType.restaurant)
+                      .timeout(const Duration(seconds: 15));
+          if (_user != null && _user!.userType != UserType.restaurant) {
+            _error = 'This account is not registered as a restaurant.';
+            _user = null;
+            await _authService.signOut();
+          }
+        } catch (e) {
+          _error = 'Failed to load account profile: $e';
+          _user = null;
+        } finally {
+          _isInitializing = false;
+          if (!_initialization.isCompleted) {
+            _initialization.complete();
+          }
           notifyListeners();
-        });
-      } else {
-        _user = null;
+        }
+      },
+      onError: (Object error) {
+        _error = 'Failed to initialize authentication: $error';
+        _isInitializing = false;
+        if (!_initialization.isCompleted) {
+          _initialization.complete();
+        }
         notifyListeners();
-      }
-    });
+      },
+    );
+  }
+
+  Future<void> waitForInitialization() => _initialization.future;
+
+  Future<void> refreshUser() async {
+    final currentUser = _authService.currentUser;
+    if (currentUser == null) {
+      _user = null;
+    } else {
+      _user = await _authService.getUserData(
+        currentUser.uid,
+        expectedType: UserType.restaurant,
+      );
+    }
+    notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _authStateSubscription?.cancel();
+    super.dispose();
   }
 
   Future<bool> signInWithEmailAndPassword({
@@ -49,7 +104,14 @@ class AuthProvider extends ChangeNotifier {
       );
 
       if (credential != null) {
-        final userData = await _authService.getUserData(credential.user!.uid);
+        final userData = await _authService.getUserData(
+          credential.user!.uid,
+          expectedType: UserType.restaurant,
+        );
+        if (userData?.userType != UserType.restaurant) {
+          await _authService.signOut();
+          throw Exception('This account is not registered as a restaurant.');
+        }
         _user = userData;
         _isLoading = false;
         notifyListeners();
@@ -72,6 +134,7 @@ class AuthProvider extends ChangeNotifier {
     required String password,
     required String name,
     required String phone,
+    String? referralCode,
   }) async {
     try {
       _isLoading = true;
@@ -84,10 +147,14 @@ class AuthProvider extends ChangeNotifier {
         name: name,
         phone: phone,
         userType: UserType.restaurant,
+        referralCode: referralCode,
       );
 
       if (credential != null) {
-        final userData = await _authService.getUserData(credential.user!.uid);
+        final userData = await _authService.getUserData(
+          credential.user!.uid,
+          expectedType: UserType.restaurant,
+        );
         _user = userData;
         _isLoading = false;
         notifyListeners();
@@ -102,6 +169,48 @@ class AuthProvider extends ChangeNotifier {
       _isLoading = false;
       notifyListeners();
       return false;
+    }
+  }
+
+  Future<bool> signInWithGoogle({String? referralCode}) async {
+    try {
+      _isLoading = true;
+      _error = null;
+      notifyListeners();
+
+      _user = await _authService.signInWithGoogle(
+        userType: UserType.restaurant,
+        referralCode: referralCode,
+      );
+      _isLoading = false;
+      notifyListeners();
+      return true;
+    } catch (e) {
+      _error = e.toString().replaceFirst('Exception: ', '');
+      _isLoading = false;
+      notifyListeners();
+      return false;
+    }
+  }
+
+  bool get needsProfileCompletion =>
+      _user != null && AuthService.needsProfileCompletion(_user!);
+
+  Future<String?> completeProfile(ProfileCompletionData data) async {
+    final user = _user;
+    if (user == null) return 'You are signed out. Please sign in again.';
+    try {
+      _user = await _authService.completeProfile(
+        user: user,
+        name: data.name,
+        phone: data.phone,
+        vehicleType: data.vehicleType,
+        licenseNumber: data.licenseNumber,
+      );
+      notifyListeners();
+      return null;
+    } catch (e) {
+      return 'Could not save your details: ${e.toString().replaceFirst('Exception: ', '')}';
     }
   }
 
@@ -123,9 +232,13 @@ class AuthProvider extends ChangeNotifier {
     } catch (e) {
       String errorMessage = e.toString();
       if (errorMessage.contains('Firebase configuration error')) {
-        _setError('Authentication service is not properly configured. Please contact support.');
+        _setError(
+          'Authentication service is not properly configured. Please contact support.',
+        );
       } else if (errorMessage.contains('API key not valid')) {
-        _setError('Authentication service is not properly configured. Please contact support.');
+        _setError(
+          'Authentication service is not properly configured. Please contact support.',
+        );
       } else {
         _setError(errorMessage);
       }
@@ -147,7 +260,11 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
-  Future<void> confirmPasswordReset(String code, String newPassword, String email) async {
+  Future<void> confirmPasswordReset(
+    String code,
+    String newPassword,
+    String email,
+  ) async {
     _setLoading(true);
     _clearError();
 
@@ -161,9 +278,13 @@ class AuthProvider extends ChangeNotifier {
     } catch (e) {
       String errorMessage = e.toString();
       if (errorMessage.contains('Firebase configuration error')) {
-        _setError('Authentication service is not properly configured. Please contact support.');
+        _setError(
+          'Authentication service is not properly configured. Please contact support.',
+        );
       } else if (errorMessage.contains('API key not valid')) {
-        _setError('Authentication service is not properly configured. Please contact support.');
+        _setError(
+          'Authentication service is not properly configured. Please contact support.',
+        );
       } else {
         _setError(errorMessage);
       }
@@ -192,6 +313,3 @@ class AuthProvider extends ChangeNotifier {
     notifyListeners();
   }
 }
-
-
-

@@ -1,9 +1,12 @@
 import 'dart:async';
+import 'dart:developer' as developer;
+
 import 'package:flutter_background_service/flutter_background_service.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_core/firebase_core.dart';
+
 import '../firebase_options.dart';
 
 class BackgroundTrackingService {
@@ -23,7 +26,11 @@ class BackgroundTrackingService {
         android: AndroidInitializationSettings('@mipmap/ic_launcher'),
       ),
     );
-    await flutterLocalNotificationsPlugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()?.createNotificationChannel(channel);
+    await flutterLocalNotificationsPlugin
+        .resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin
+        >()
+        ?.createNotificationChannel(channel);
 
     await service.configure(
       androidConfiguration: AndroidConfiguration(
@@ -43,7 +50,7 @@ class BackgroundTrackingService {
     if (!(await service.isRunning())) {
       await service.startService();
     }
-    service.invoke('setDriverId', { _driverIdKey: driverId });
+    service.invoke('setDriverId', {_driverIdKey: driverId});
   }
 
   static Future<void> stop() async {
@@ -58,8 +65,17 @@ class BackgroundTrackingService {
   static void _onStart(ServiceInstance service) async {
     try {
       // Initialize Firebase in background isolate
-      await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
-    } catch (_) {}
+      await Firebase.initializeApp(
+        options: DefaultFirebaseOptions.currentPlatform,
+      );
+    } catch (error, stackTrace) {
+      developer.log(
+        'Failed to initialize Firebase for background tracking',
+        error: error,
+        stackTrace: stackTrace,
+      );
+      return;
+    }
     final firestore = FirebaseFirestore.instance;
     String? driverId;
 
@@ -77,7 +93,9 @@ class BackgroundTrackingService {
           await Geolocator.requestPermission();
         }
         if (!await Geolocator.isLocationServiceEnabled()) return;
-        final position = await Geolocator.getCurrentPosition(desiredAccuracy: LocationAccuracy.high);
+        final position = await Geolocator.getCurrentPosition(
+          desiredAccuracy: LocationAccuracy.high,
+        );
         await firestore.collection('driver_locations').doc(driverId).set({
           'driverId': driverId,
           'latitude': position.latitude,
@@ -87,9 +105,13 @@ class BackgroundTrackingService {
           'heading': position.heading,
           'speed': position.speed,
         }, SetOptions(merge: true));
-      } catch (_) {}
+      } catch (error, stackTrace) {
+        developer.log(
+          'Failed to update driver location',
+          error: error,
+          stackTrace: stackTrace,
+        );
+      }
     });
   }
 }
-
-

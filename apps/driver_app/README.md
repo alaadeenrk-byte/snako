@@ -1,10 +1,10 @@
-# driver_app
+# snako
 
-A new Flutter project.
+This is the delivery-driver Flutter app for snako.
 
 ## Getting Started
 
-This project is a starting point for a Flutter application.
+This project contains the delivery workflow for drivers.
 
 A few resources to get you started if this is your first Flutter project:
 

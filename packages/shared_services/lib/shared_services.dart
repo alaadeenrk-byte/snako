@@ -1,4 +1,5 @@
 export 'services/auth_service.dart';
+export 'services/firebase_emulator.dart';
 export 'services/firestore_service.dart';
 export 'services/notification_service.dart';
 export 'services/location_service.dart';
@@ -10,6 +11,15 @@ export 'services/basic_payment_service.dart';
 export 'services/address_service.dart';
 export 'services/order_management_service.dart';
 export 'services/real_time_notification_service.dart';
+export 'services/web_system_notifications.dart';
+export 'services/device_profile.dart';
+export 'services/admin_session.dart';
+export 'services/account_security.dart';
+export 'services/device_notification_service.dart';
+export 'services/notification_tap_router.dart';
+export 'services/feedback_service.dart';
+export 'services/offer_service.dart';
+export 'services/web_app_badge.dart';
 export 'services/order_analytics_service.dart';
 export 'services/order_timeout_service.dart';
 export 'services/money_distribution_service.dart';
@@ -18,4 +28,14 @@ export 'services/payment_method_service.dart';
 export 'services/directions_service.dart';
 export 'services/dynamic_delivery_calculation_service.dart';
 export 'services/stripe_payment_service.dart';
+export 'services/share_link_service.dart';
+export 'services/public_share_profile_service.dart';
+export 'services/affiliate_program_service.dart';
+export 'widgets/share_link_sheet.dart';
+export 'widgets/address_picker_screen.dart';
+export 'services/places_service.dart';
+export 'services/handover_service.dart';
+export 'widgets/handover_code_sheet.dart';
+export 'widgets/driver_tracking_screen.dart';
+
 // export 'package:shared_models/shared_models.dart'; // Temporarily disabled to avoid conflicts

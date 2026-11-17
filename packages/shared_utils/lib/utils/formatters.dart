@@ -1,16 +1,23 @@
 import 'package:intl/intl.dart';
 
 class Formatters {
-  // Currency formatter
-  static String formatCurrency(double amount, {String symbol = 'Ft'}) {
-    final formatter = NumberFormat.currency(symbol: symbol, decimalDigits: 0);
-    return formatter.format(amount);
+  /// The Algerian dinar symbol: a private-use character drawn by the
+  /// SnakoCurrency font (shared_widgets), which the Snako theme adds to every
+  /// text style. Only use it in text the app itself draws, never in text
+  /// handed to the phone (system notifications, sharing), which cannot draw it.
+  static const String dinarSymbol = '\uE901';
+
+  /// What follows an amount. "DZD" by default; the customer app sets it to
+  /// [dinarSymbol] at start-up.
+  static String currencySymbol = 'DZD';
+
+  // Same style everywhere in an app: "1600 DZD", or "1600" + the symbol.
+  static String formatCurrency(double amount, {String? symbol}) {
+    return '${amount.toStringAsFixed(0)}\u00A0${symbol ?? currencySymbol}';
   }
 
-  // Hungarian Forint formatter
-  static String formatHungarianForint(double amount) {
-    return '${amount.toStringAsFixed(0)} Ft';
-  }
+  // Algerian dinar formatter
+  static String formatPrice(double amount) => formatCurrency(amount);
 
   // Date formatter
   static String formatDate(DateTime date, {String pattern = 'MMM dd, yyyy'}) {
@@ -187,4 +194,3 @@ class Formatters {
     }
   }
 }
-

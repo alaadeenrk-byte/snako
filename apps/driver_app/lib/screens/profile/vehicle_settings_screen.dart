@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:shared_widgets/shared_widgets.dart';
+import 'package:shared_utils/shared_utils.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_models/shared_models.dart' as models;
 import '../../providers/driver_provider.dart';
@@ -16,7 +18,7 @@ class _VehicleSettingsScreenState extends State<VehicleSettingsScreen> {
   final _licenseNumberController = TextEditingController();
   final _vehicleModelController = TextEditingController();
   final _vehicleColorController = TextEditingController();
-  
+
   bool _isLoading = false;
 
   @override
@@ -50,17 +52,18 @@ class _VehicleSettingsScreenState extends State<VehicleSettingsScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Vehicle Settings'),
+        title: Text(AppStrings.translate(context, 'Vehicle Settings')),
         actions: [
           TextButton(
             onPressed: _isLoading ? null : _saveVehicleSettings,
-            child: _isLoading 
-              ? const SizedBox(
-                  width: 20,
-                  height: 20,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                )
-              : const Text('Save'),
+            child:
+                _isLoading
+                    ? const SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                    : Text(AppStrings.translate(context, 'Save')),
           ),
         ],
       ),
@@ -73,71 +76,95 @@ class _VehicleSettingsScreenState extends State<VehicleSettingsScreen> {
             children: [
               // Vehicle Information
               Text(
-                'Vehicle Information',
-                style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                  fontWeight: FontWeight.bold,
-                ),
+                AppStrings.translate(context, 'Vehicle Information'),
+                style: Theme.of(
+                  context,
+                ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: 16),
-              
+
               TextFormField(
                 controller: _vehicleTypeController,
-                decoration: const InputDecoration(
-                  labelText: 'Vehicle Type',
-                  hintText: 'e.g., Car, Motorcycle, Bicycle',
+                decoration: InputDecoration(
+                  labelText: AppStrings.translate(context, 'Vehicle Type'),
+                  hintText: AppStrings.translate(
+                    context,
+                    'e.g., Car, Motorcycle, Bicycle',
+                  ),
                   border: OutlineInputBorder(),
                 ),
                 validator: (value) {
                   if (value == null || value.isEmpty) {
-                    return 'Please enter your vehicle type';
+                    return AppStrings.translateValidation(
+                      context,
+                      'Please enter your vehicle type',
+                    );
                   }
                   return null;
                 },
               ),
               const SizedBox(height: 16),
-              
+
               TextFormField(
                 controller: _vehicleModelController,
-                decoration: const InputDecoration(
-                  labelText: 'Vehicle Model',
-                  hintText: 'e.g., Toyota Corolla, Honda CBR',
+                decoration: InputDecoration(
+                  labelText: AppStrings.translate(context, 'Vehicle Model'),
+                  hintText: AppStrings.translate(
+                    context,
+                    'e.g., Toyota Corolla, Honda CBR',
+                  ),
                   border: OutlineInputBorder(),
                 ),
                 validator: (value) {
                   if (value == null || value.isEmpty) {
-                    return 'Please enter your vehicle model';
+                    return AppStrings.translateValidation(
+                      context,
+                      'Please enter your vehicle model',
+                    );
                   }
                   return null;
                 },
               ),
               const SizedBox(height: 16),
-              
+
               TextFormField(
                 controller: _vehicleColorController,
-                decoration: const InputDecoration(
-                  labelText: 'Vehicle Color',
-                  hintText: 'e.g., Red, Blue, White',
+                decoration: InputDecoration(
+                  labelText: AppStrings.translate(context, 'Vehicle Color'),
+                  hintText: AppStrings.translate(
+                    context,
+                    'e.g., Red, Blue, White',
+                  ),
                   border: OutlineInputBorder(),
                 ),
                 validator: (value) {
                   if (value == null || value.isEmpty) {
-                    return 'Please enter your vehicle color';
+                    return AppStrings.translateValidation(
+                      context,
+                      'Please enter your vehicle color',
+                    );
                   }
                   return null;
                 },
               ),
               const SizedBox(height: 16),
-              
+
               TextFormField(
                 controller: _licenseNumberController,
-                decoration: const InputDecoration(
-                  labelText: 'License Number',
-                  hintText: 'Your driving license number',
+                decoration: InputDecoration(
+                  labelText: AppStrings.translate(context, 'License Number'),
+                  hintText: AppStrings.translate(
+                    context,
+                    'Your driving license number',
+                  ),
                   border: OutlineInputBorder(),
                 ),
                 validator: (value) {
                   if (value == null || value.isEmpty) {
-                    return 'Please enter your license number';
+                    return AppStrings.translateValidation(
+                      context,
+                      'Please enter your license number',
+                    );
                   }
                   return null;
                 },
@@ -146,13 +173,13 @@ class _VehicleSettingsScreenState extends State<VehicleSettingsScreen> {
 
               // Vehicle Status
               Text(
-                'Vehicle Status',
-                style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                  fontWeight: FontWeight.bold,
-                ),
+                AppStrings.translate(context, 'Vehicle Status'),
+                style: Theme.of(
+                  context,
+                ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: 16),
-              
+
               Card(
                 child: Padding(
                   padding: const EdgeInsets.all(16),
@@ -160,10 +187,13 @@ class _VehicleSettingsScreenState extends State<VehicleSettingsScreen> {
                     children: [
                       Row(
                         children: [
-                          const Icon(Icons.directions_car, color: Colors.blue),
+                          const Icon(
+                            Icons.directions_car,
+                            color: SnakoColors.harissa,
+                          ),
                           const SizedBox(width: 12),
-                          const Text(
-                            'Vehicle Status',
+                          Text(
+                            AppStrings.translate(context, 'Vehicle Status'),
                             style: TextStyle(
                               fontSize: 16,
                               fontWeight: FontWeight.w500,
@@ -173,23 +203,32 @@ class _VehicleSettingsScreenState extends State<VehicleSettingsScreen> {
                           Consumer<DriverProvider>(
                             builder: (context, driverProvider, child) {
                               final driver = driverProvider.driver;
-                              if (driver == null) return const SizedBox.shrink();
-                              
+                              if (driver == null)
+                                return const SizedBox.shrink();
+
                               return Container(
                                 padding: const EdgeInsets.symmetric(
                                   horizontal: 12,
                                   vertical: 6,
                                 ),
                                 decoration: BoxDecoration(
-                                  color: driver.status == models.DriverStatus.available 
-                                    ? Colors.green 
-                                    : Colors.red,
+                                  color:
+                                      driver.status ==
+                                              models.DriverStatus.available
+                                          ? SnakoColors.mintTea
+                                          : SnakoColors.harissa,
                                   borderRadius: BorderRadius.circular(16),
                                 ),
                                 child: Text(
-                                  driver.status == models.DriverStatus.available 
-                                    ? 'Available' 
-                                    : 'Offline',
+                                  driver.status == models.DriverStatus.available
+                                      ? AppStrings.translate(
+                                        context,
+                                        'Available',
+                                      )
+                                      : AppStrings.translate(
+                                        context,
+                                        'Offline',
+                                      ),
                                   style: const TextStyle(
                                     color: Colors.white,
                                     fontWeight: FontWeight.w500,
@@ -201,12 +240,12 @@ class _VehicleSettingsScreenState extends State<VehicleSettingsScreen> {
                         ],
                       ),
                       const SizedBox(height: 12),
-                      const Text(
-                        'Your vehicle is currently available for delivery orders. You can toggle this status from the main dashboard.',
-                        style: TextStyle(
-                          color: Colors.grey,
-                          fontSize: 14,
+                      Text(
+                        AppStrings.translate(
+                          context,
+                          'Your vehicle is currently available for delivery orders. You can toggle this status from the main dashboard.',
                         ),
+                        style: TextStyle(color: Colors.grey, fontSize: 14),
                       ),
                     ],
                   ),
@@ -225,22 +264,28 @@ class _VehicleSettingsScreenState extends State<VehicleSettingsScreen> {
                       borderRadius: BorderRadius.circular(8),
                     ),
                   ),
-                  child: _isLoading
-                      ? const SizedBox(
-                          height: 20,
-                          width: 20,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                  child:
+                      _isLoading
+                          ? const SizedBox(
+                            height: 20,
+                            width: 20,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              valueColor: AlwaysStoppedAnimation<Color>(
+                                Colors.white,
+                              ),
+                            ),
+                          )
+                          : Text(
+                            AppStrings.translate(
+                              context,
+                              'Save Vehicle Settings',
+                            ),
+                            style: TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w600,
+                            ),
                           ),
-                        )
-                      : const Text(
-                          'Save Vehicle Settings',
-                          style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
                 ),
               ),
             ],
@@ -260,7 +305,7 @@ class _VehicleSettingsScreenState extends State<VehicleSettingsScreen> {
     try {
       final driverProvider = context.read<DriverProvider>();
       final driver = driverProvider.driver;
-      
+
       if (driver != null) {
         final updatedDriver = driver.copyWith(
           vehicleType: _vehicleTypeController.text.trim(),
@@ -272,9 +317,14 @@ class _VehicleSettingsScreenState extends State<VehicleSettingsScreen> {
 
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Vehicle settings updated successfully!'),
-              backgroundColor: Colors.green,
+            SnackBar(
+              content: Text(
+                AppStrings.translate(
+                  context,
+                  'Vehicle settings updated successfully!',
+                ),
+              ),
+              backgroundColor: SnakoColors.mintTea,
             ),
           );
           Navigator.of(context).pop();
@@ -284,8 +334,14 @@ class _VehicleSettingsScreenState extends State<VehicleSettingsScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Failed to update vehicle settings: $e'),
-            backgroundColor: Colors.red,
+            content: Text(
+              AppStrings.format(
+                context,
+                'Failed to update vehicle settings: {error}',
+                values: {'error': '$e'},
+              ),
+            ),
+            backgroundColor: SnakoColors.harissa,
           ),
         );
       }

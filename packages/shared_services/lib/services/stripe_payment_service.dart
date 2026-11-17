@@ -1,28 +1,36 @@
+import 'dart:developer' as developer;
 import 'dart:convert';
+
 import 'package:http/http.dart' as http;
-import 'stripe_config_local.dart';
 
 class StripePaymentService {
   // Stripe Configuration
   static const String _baseUrl = 'https://api.stripe.com/v1';
-  
-  // Stripe Keys - Loaded from secure local config file (gitignored)
-  // The stripe_config_local.dart file contains your actual API keys
-  // and is never committed to version control
-  static String get _testSecretKey => StripeConfigLocal.testSecretKey;
-  static String get _testPublishableKey => StripeConfigLocal.testPublishableKey;
-  static String get _liveSecretKey => StripeConfigLocal.liveSecretKey;
-  static String get _livePublishableKey => StripeConfigLocal.livePublishableKey;
-  
+
+  static const String _testSecretKey = String.fromEnvironment(
+    'STRIPE_TEST_SECRET_KEY',
+  );
+  static const String _testPublishableKey = String.fromEnvironment(
+    'STRIPE_TEST_PUBLISHABLE_KEY',
+  );
+  static const String _liveSecretKey = String.fromEnvironment(
+    'STRIPE_LIVE_SECRET_KEY',
+  );
+  static const String _livePublishableKey = String.fromEnvironment(
+    'STRIPE_LIVE_PUBLISHABLE_KEY',
+  );
+
   // Test mode flag - set to true for development/testing (uses mock payments)
   static const bool _isTestMode = true;
-  
+
   /// Initialize the payment service
   static Future<void> initialize() async {
-    print('Stripe Payment Service initialized in ${_isTestMode ? "TEST" : "LIVE"} mode');
-    print('Base URL: $_baseUrl');
+    developer.log(
+      'Stripe Payment Service initialized in ${_isTestMode ? "TEST" : "LIVE"} mode',
+    );
+    developer.log('Base URL: $_baseUrl');
   }
-  
+
   /// Process payment with real Stripe integration
   static Future<StripePaymentResult> processPayment({
     required double amount,
@@ -37,12 +45,12 @@ class StripePaymentService {
     String? description,
   }) async {
     try {
-      print('Processing payment: ${amount} ${currency}');
-      
+      developer.log('Processing payment: $amount $currency');
+
       // In test mode, use mock payment (no real API calls)
       if (_isTestMode) {
-        print('Test mode: Using mock payment (no real charges)');
-        
+        developer.log('Test mode: Using mock payment (no real charges)');
+
         // Validate card number format
         if (cardNumber.length < 13 || cardNumber.length > 19) {
           return StripePaymentResult(
@@ -51,7 +59,7 @@ class StripePaymentService {
             message: 'Invalid card number',
           );
         }
-        
+
         // Validate CVV (3 digits for most cards, 4 for Amex)
         if (cvv.length != 3 && cvv.length != 4) {
           return StripePaymentResult(
@@ -60,10 +68,10 @@ class StripePaymentService {
             message: 'CVV must be 3 digits (or 4 for American Express)',
           );
         }
-        
+
         // Simulate payment processing delay
         await Future.delayed(const Duration(seconds: 2));
-        
+
         // Check for test decline cards
         if (cardNumber == '4000000000000002') {
           return StripePaymentResult(
@@ -72,7 +80,7 @@ class StripePaymentService {
             message: 'Your card was declined.',
           );
         }
-        
+
         if (cardNumber == '4000000000009995') {
           return StripePaymentResult(
             success: false,
@@ -80,20 +88,21 @@ class StripePaymentService {
             message: 'Your card has insufficient funds.',
           );
         }
-        
+
         // Mock successful payment
-        final transactionId = 'pi_test_${DateTime.now().millisecondsSinceEpoch}';
+        final transactionId =
+            'pi_test_${DateTime.now().millisecondsSinceEpoch}';
         return StripePaymentResult(
           success: true,
           transactionId: transactionId,
           message: 'Payment processed successfully',
         );
       }
-      
+
       // Production mode: Use real Stripe API
       // WARNING: Sending card details directly from client is not recommended
       // In production, use Stripe Elements or a secure backend
-      
+
       // Step 1: Create payment method
       final paymentMethodResult = await _createPaymentMethod(
         cardNumber: cardNumber,
@@ -103,7 +112,7 @@ class StripePaymentService {
         cardholderName: cardholderName,
         billingAddress: billingAddress,
       );
-      
+
       if (!paymentMethodResult.success) {
         return StripePaymentResult(
           success: false,
@@ -111,7 +120,7 @@ class StripePaymentService {
           message: paymentMethodResult.message,
         );
       }
-      
+
       // Step 2: Create payment intent
       final paymentIntentResult = await _createPaymentIntent(
         amount: amount,
@@ -119,21 +128,22 @@ class StripePaymentService {
         customerEmail: customerEmail,
         description: description,
       );
-      
+
       if (!paymentIntentResult.success) {
         return StripePaymentResult(
           success: false,
           transactionId: null,
-          message: paymentIntentResult.error ?? 'Failed to create payment intent',
+          message:
+              paymentIntentResult.error ?? 'Failed to create payment intent',
         );
       }
-      
+
       // Step 3: Confirm payment
       final paymentResult = await _confirmPayment(
         clientSecret: paymentIntentResult.clientSecret!,
         paymentMethodId: paymentMethodResult.paymentMethodId!,
       );
-      
+
       return paymentResult;
     } catch (e) {
       return StripePaymentResult(
@@ -143,7 +153,7 @@ class StripePaymentService {
       );
     }
   }
-  
+
   /// Create payment method with Stripe
   static Future<PaymentMethodResult> _createPaymentMethod({
     required String cardNumber,
@@ -167,10 +177,11 @@ class StripePaymentService {
           'card[exp_year]': expiryYear,
           'card[cvc]': cvv,
           'billing_details[name]': cardholderName,
-          if (billingAddress != null) 'billing_details[address][line1]': billingAddress,
+          if (billingAddress != null)
+            'billing_details[address][line1]': billingAddress,
         },
       );
-      
+
       if (response.statusCode == 200) {
         final data = json.decode(response.body);
         return PaymentMethodResult(
@@ -183,7 +194,8 @@ class StripePaymentService {
         return PaymentMethodResult(
           success: false,
           paymentMethodId: null,
-          message: error['error']['message'] ?? 'Failed to create payment method',
+          message:
+              error['error']['message'] ?? 'Failed to create payment method',
         );
       }
     } catch (e) {
@@ -194,7 +206,7 @@ class StripePaymentService {
       );
     }
   }
-  
+
   /// Create payment intent with Stripe
   static Future<PaymentIntentResult> _createPaymentIntent({
     required double amount,
@@ -205,7 +217,7 @@ class StripePaymentService {
     try {
       // Convert amount to cents (Stripe requires integer amounts)
       final amountInCents = (amount * 100).round();
-      
+
       final response = await http.post(
         Uri.parse('$_baseUrl/payment_intents'),
         headers: {
@@ -220,7 +232,7 @@ class StripePaymentService {
           'automatic_payment_methods[enabled]': 'true',
         },
       );
-      
+
       if (response.statusCode == 200) {
         final data = json.decode(response.body);
         return PaymentIntentResult(
@@ -246,7 +258,7 @@ class StripePaymentService {
       );
     }
   }
-  
+
   /// Confirm payment with Stripe
   static Future<StripePaymentResult> _confirmPayment({
     required String clientSecret,
@@ -259,11 +271,9 @@ class StripePaymentService {
           'Authorization': 'Bearer ${_getSecretKey()}',
           'Content-Type': 'application/x-www-form-urlencoded',
         },
-        body: {
-          'payment_method': paymentMethodId,
-        },
+        body: {'payment_method': paymentMethodId},
       );
-      
+
       if (response.statusCode == 200) {
         final data = json.decode(response.body);
         return StripePaymentResult(
@@ -287,22 +297,22 @@ class StripePaymentService {
       );
     }
   }
-  
+
   /// Get the current secret key based on mode
   static String _getSecretKey() {
     return _isTestMode ? _testSecretKey : _liveSecretKey;
   }
-  
+
   /// Get publishable key for frontend
   static String getPublishableKey() {
     return _isTestMode ? _testPublishableKey : _livePublishableKey;
   }
-  
+
   /// Check if in test mode
   static bool isTestMode() {
     return _isTestMode;
   }
-  
+
   /// Get test card numbers for testing
   static List<TestCard> getTestCards() {
     return [
@@ -355,7 +365,7 @@ class StripePaymentResult {
   final bool success;
   final String? transactionId;
   final String message;
-  
+
   StripePaymentResult({
     required this.success,
     this.transactionId,
@@ -367,7 +377,7 @@ class PaymentMethodResult {
   final bool success;
   final String? paymentMethodId;
   final String message;
-  
+
   PaymentMethodResult({
     required this.success,
     this.paymentMethodId,
@@ -380,7 +390,7 @@ class PaymentIntentResult {
   final String? clientSecret;
   final String? paymentIntentId;
   final String? error;
-  
+
   PaymentIntentResult({
     required this.success,
     this.clientSecret,
@@ -396,7 +406,7 @@ class TestCard {
   final String expiryMonth;
   final String expiryYear;
   final String cvv;
-  
+
   TestCard({
     required this.number,
     required this.brand,

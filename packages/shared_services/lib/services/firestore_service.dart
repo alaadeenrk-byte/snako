@@ -45,6 +45,22 @@ class FirestoreService {
   final firestore.FirebaseFirestore _firestore = firestore.FirebaseFirestore.instance;
 
   // Restaurant operations
+
+  // Skips store records that cannot be read (for example a record left
+  // half-written before the store finished setup), so one bad record never
+  // breaks the whole list.
+  List<models.Restaurant> _parseRestaurants(
+    List<firestore.QueryDocumentSnapshot> docs,
+  ) {
+    final restaurants = <models.Restaurant>[];
+    for (final doc in docs) {
+      try {
+        restaurants.add(models.Restaurant.fromFirestore(doc));
+      } catch (_) {}
+    }
+    return restaurants;
+  }
+
   Future<List<models.Restaurant>> getRestaurants() async {
     try {
       final snapshot = await _firestore
@@ -52,9 +68,7 @@ class FirestoreService {
           .where('isOpen', isEqualTo: true)
           .get();
       
-      return snapshot.docs
-          .map((doc) => models.Restaurant.fromFirestore(doc))
-          .toList();
+      return _parseRestaurants(snapshot.docs);
     } catch (e) {
       throw Exception('Failed to get restaurants: $e');
     }
@@ -67,9 +81,7 @@ class FirestoreService {
           .collection('restaurants')
           .get();
       
-      return snapshot.docs
-          .map((doc) => models.Restaurant.fromFirestore(doc))
-          .toList();
+      return _parseRestaurants(snapshot.docs);
     } catch (e) {
       throw Exception('Failed to get all restaurants: $e');
     }
@@ -83,9 +95,7 @@ class FirestoreService {
           .where('isOpen', isEqualTo: isOpen)
           .get();
       
-      return snapshot.docs
-          .map((doc) => models.Restaurant.fromFirestore(doc))
-          .toList();
+      return _parseRestaurants(snapshot.docs);
     } catch (e) {
       throw Exception('Failed to get restaurants by status: $e');
     }
@@ -95,7 +105,11 @@ class FirestoreService {
     try {
       final doc = await _firestore.collection('restaurants').doc(id).get();
       if (doc.exists) {
-        return models.Restaurant.fromFirestore(doc);
+        try {
+          return models.Restaurant.fromFirestore(doc);
+        } catch (_) {
+          return null;
+        }
       }
       return null;
     } catch (e) {
@@ -549,68 +563,20 @@ class FirestoreService {
               print('[FirestoreService] WARNING: Driver ${driver.id}: No timestamp in location document');
             }
             
-            // Validate location coordinates (should be in Hungary/Pécs area)
-            // Pécs is around 46.0725, 18.2308
-            // Hungary roughly: lat 45.7-48.6, lng 16.1-22.9
-            // Pécs area: lat 45.8-46.3, lng 17.8-18.6 (more specific)
-            final isValidHungaryLocation = lat != null && lng != null &&
-                lat >= 45.0 && lat <= 49.0 &&
-                lng >= 16.0 && lng <= 23.0 &&
-                !(lat == 0.0 && lng == 0.0);
-            
-            // Additional check: if location is very far from Pécs (like Budapest), reject it
-            // Budapest is around 47.4979, 19.0402
-            // Distance from Pécs to Budapest is ~200km
-            final isBudapest = lat != null && lng != null &&
-                lat >= 47.0 && lat <= 48.0 &&
-                lng >= 19.0 && lng <= 20.0;
-            
-            final isNearPecs = lat != null && lng != null &&
-                lat >= 45.8 && lat <= 46.5 &&
-                lng >= 17.8 && lng <= 18.6;
-            
-            if (lat != null && lng != null && isLocationRecent && isValidHungaryLocation) {
-              // REJECT Budapest coordinates - they're too far for Pécs delivery
-              if (isBudapest) {
-                print('[FirestoreService] ERROR: REJECTING: Driver ${driver.id} location is in Budapest ($lat, $lng)');
-                print('[FirestoreService]   Budapest is ~170km from Pécs - too far for local delivery');
-                print('[FirestoreService]   Driver needs to be in Pécs area.');
-                // Don't use this location - driverToProcess already has currentLocation: null
-                driversWithLocations.add(driverToProcess);
-              } else if (!isNearPecs) {
-                // Calculate approximate distance from Pécs
-                final approxDistance = ((lat - 46.0725).abs() * 111 + (lng - 18.2308).abs() * 111 * 0.6);
-                print('[FirestoreService] WARNING: Driver ${driver.id}: Location is in Hungary but far from Pécs ($lat, $lng)');
-                print('[FirestoreService]   Approximate distance from Pécs: ~${approxDistance.toStringAsFixed(1)} km');
-                
-                // If more than 30km from Pécs, reject it
-                if (approxDistance > 30) {
-                  print('[FirestoreService] ERROR: REJECTING: Location is more than 30km from Pécs - too far for local delivery');
-                  // driverToProcess already has currentLocation: null
-                  driversWithLocations.add(driverToProcess);
-                } else {
-                  // Within 30km but not near Pécs - still use it but log warning
-                  print('[FirestoreService]  Using location (within 30km of Pécs): $lat, $lng');
-                  final updatedDriver = driverToProcess.copyWith(
-                    currentLocation: GeoPoint(lat, lng),
-                  );
-                  driversWithLocations.add(updatedDriver);
-                }
-              } else {
-                // Near Pécs - use it
-                print('[FirestoreService]  Using REAL-TIME location for driver ${driver.id}: $lat, $lng (age: $ageInMinutes min)');
-                final updatedDriver = driverToProcess.copyWith(
-                  currentLocation: GeoPoint(lat, lng),
-                );
-                driversWithLocations.add(updatedDriver);
-              }
+            final hasValidCoordinates =
+                lat != null && lng != null && !(lat == 0.0 && lng == 0.0);
+
+            if (hasValidCoordinates && isLocationRecent) {
+              driversWithLocations.add(
+                driverToProcess.copyWith(currentLocation: GeoPoint(lat, lng)),
+              );
             } else {
               if (lat == null || lng == null) {
                 print('[FirestoreService] WARNING: Driver ${driver.id}: Location data missing (lat: $lat, lng: $lng)');
               } else if (!isLocationRecent) {
                 print('[FirestoreService] WARNING: Driver ${driver.id}: Location is too old ($ageInMinutes min ${ageInSeconds % 60} sec, max 5 min allowed) - NOT USING');
-              } else if (!isValidHungaryLocation) {
-                print('[FirestoreService] WARNING: Driver ${driver.id}: Location coordinates invalid or outside Hungary ($lat, $lng) - NOT USING');
+              } else if (!hasValidCoordinates) {
+                print('[FirestoreService] WARNING: Driver ${driver.id}: Location coordinates invalid ($lat, $lng) - NOT USING');
               }
               // CRITICAL: Don't use old currentLocation from drivers collection
               // Only include driver if we have valid recent real-time location
@@ -734,6 +700,52 @@ class FirestoreService {
     }
   }
   
+  // Driver takes an order: one offered to them, or one open to all drivers.
+  // A transaction stops two drivers taking the same order.
+  Future<void> claimOrder(String orderId, String driverId) async {
+    final ref = _firestore.collection('orders').doc(orderId);
+    await _firestore.runTransaction((tx) async {
+      final snap = await tx.get(ref);
+      if (!snap.exists) throw Exception('Order not found');
+      final data = snap.data()!;
+      if (data['driverId'] != null) {
+        throw Exception('Another driver already took this order');
+      }
+      final pending = data['pendingDriverId'] as String?;
+      if (pending != null && pending != driverId) {
+        throw Exception('This order was offered to another driver');
+      }
+      final status = (data['status'] as String?) ?? '';
+      if (!const ['pending', 'confirmed', 'preparing', 'ready'].contains(status)) {
+        throw Exception('This order is no longer available');
+      }
+      tx.update(ref, {
+        'driverId': driverId,
+        'pendingDriverId': FieldValue.delete(),
+        if (status == 'pending') 'status': 'confirmed',
+        'updatedAt': Timestamp.now(),
+        'updatedBy': 'driver',
+      });
+    });
+    try {
+      await _firestore.collection('drivers').doc(driverId).update({
+        'status': 'busy',
+        'updatedAt': Timestamp.now(),
+      });
+    } catch (e) {
+      print('[FirestoreService] Could not mark driver busy: $e');
+    }
+  }
+
+  // Driver turns down an order the store offered them; the store reassigns.
+  Future<void> declineOrderOffer(String orderId) async {
+    await _firestore.collection('orders').doc(orderId).update({
+      'pendingDriverId': FieldValue.delete(),
+      'updatedAt': Timestamp.now(),
+      'updatedBy': 'driver',
+    });
+  }
+
   // Driver accepts order (moves from pending to accepted)
   Future<void> acceptDriverAssignment(String orderId, String driverId) async {
     try {
@@ -817,19 +829,22 @@ class FirestoreService {
   // Driver deliver order
   Future<void> driverDeliverOrder(String orderId, String driverId) async {
     try {
-      await _firestore
-          .collection('orders')
-          .doc(orderId)
-          .update({
+      final orderRef = _firestore.collection('orders').doc(orderId);
+      final orderSnap = await orderRef.get();
+      // The driver hands over the food and collects cash in the same moment.
+      final isCash = orderSnap.data()?['paymentMethod'] == 'cash';
+      await orderRef.update({
         'status': 'delivered',
+        if (isCash) 'paymentStatus': 'paid',
         'actualDeliveryTime': Timestamp.fromDate(DateTime.now()),
         'updatedAt': Timestamp.fromDate(DateTime.now()),
         'updatedBy': 'driver',
       });
-      
-      // Update driver status back to available
+
+      // Driver is free again; count the delivery.
       await _firestore.collection('drivers').doc(driverId).update({
         'status': 'available',
+        'totalDeliveries': FieldValue.increment(1),
         'updatedAt': Timestamp.fromDate(DateTime.now()),
       });
     } catch (e) {
@@ -1021,12 +1036,20 @@ class FirestoreService {
           ? '${order.specialInstructions}\n$deletionMarker'
           : deletionMarker;
 
-      // Update order with deletion marker (soft delete - order remains in database for analytics)
+      // Soft delete: the order stays for analytics. An order still in
+      // progress is cancelled so drivers and the customer stop seeing it live.
+      const inProgress = {
+        models.OrderStatus.pending,
+        models.OrderStatus.confirmed,
+        models.OrderStatus.preparing,
+        models.OrderStatus.ready,
+      };
       await _firestore
           .collection('orders')
           .doc(orderId)
           .update({
         'specialInstructions': updatedInstructions,
+        if (inProgress.contains(order.status)) 'status': 'cancelled',
         'updatedAt': Timestamp.fromDate(DateTime.now()),
       });
     } catch (e) {

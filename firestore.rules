@@ -1,185 +1,450 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Users can read/write their own data
+    // ─── Helper functions ──────────────────────────────────────────────
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function userDoc(uid) {
+      return get(/databases/$(database)/documents/users/$(uid));
+    }
+
+    function userField(uid, field) {
+      return userDoc(uid).data[field];
+    }
+
+    function isEnabled(uid) {
+      return exists(/databases/$(database)/documents/users/$(uid))
+        && userDoc(uid).data.get('isActive', true) == true
+        && userDoc(uid).data.get('banned', false) == false
+        && !userDoc(uid).data.keys().hasAny(['deletionRequestedAt']);
+    }
+
+    // Requires the user's own document to have the specified userType AND isApproved == true.
+    // Only checks approval for restaurant/driver; customer auto-pass by default.
+    // The requester must BE that user: without the uid check, anyone signed in
+    // could act as any approved restaurant or driver.
+    // An admin setting up a store from the admin panel ("Set up store") may
+    // fill it in even before the account is approved, or while it is blocked
+    // for wrong information. Only the server can create these sessions.
+    function isApprovedType(uid, expectedType) {
+      return isAuthenticated()
+        && request.auth.uid == uid
+        && isEnabled(uid)
+        && userDoc(uid).data.userType == expectedType
+        && (userDoc(uid).data.isApproved == true
+          || request.auth.token.get('snakoAdminSession', false) == true);
+    }
+
+    // Admins: these verified Google accounts, plus anyone listed in /admins
+    // (editable only from the Firebase console).
+    function isAdmin() {
+      return isAuthenticated() && (
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+        || (request.auth.token.email in [
+              'taskili0023@gmail.com',
+              'reddeen37@gmail.com',
+              'red1one001@gmail.com',
+              'enginix.cad@gmail.com',
+              'berrbilal39@gmail.com',
+              'bessaoudmm@gmail.com'
+            ]
+          && request.auth.token.email_verified == true)
+      );
+    }
+
+    // ─── admins ────────────────────────────────────────────────────────
+    match /admins/{adminId} {
+      allow read: if isOwner(adminId);
+      allow write: if false;
+    }
+
+    // ─── users ─────────────────────────────────────────────────────────
+    // Clients may create and read their own document. Customers start
+    // approved; drivers and restaurants start unapproved and only an admin
+    // can approve them. Owners can never change userType or isApproved.
     match /users/{userId} {
-      allow read, write: if request.auth != null && request.auth.uid == userId;
+      allow read: if isOwner(userId) || isAdmin();
+      allow create: if isOwner(userId)
+        && request.resource.data.userType in ['customer', 'driver', 'restaurant']
+        && request.resource.data.isApproved == (request.resource.data.userType == 'customer');
+      allow update: if isOwner(userId)
+        && isEnabled(userId)
+        && request.resource.data.userType == resource.data.userType  // cannot promote yourself
+        && request.resource.data.isApproved == resource.data.isApproved // cannot self-approve
+        && request.resource.data.get('permissionSetupComplete', resource.data.get('permissionSetupComplete', true)) == resource.data.get('permissionSetupComplete', true)
+        && !request.resource.data.diff(resource.data).affectedKeys()
+          .hasAny(['referralCode', 'needsReview', 'blockReason', 'reviewedAt', 'autoApprovedAt', 'blockCount', 'lastBlockedAt', 'reactivatedBy', 'resubmittedAt', 'reviewPhotos']) // fixed at registration / set by admins only
+        && request.resource.data.get('rejected', false) == resource.data.get('rejected', false)
+        && request.resource.data.get('banned', false) == resource.data.get('banned', false)
+        && request.resource.data.get('isActive', true) == resource.data.get('isActive', true)
+        && request.resource.data.get('deletionRequestedAt', null) == resource.data.get('deletionRequestedAt', null)
+        && request.resource.data.get('deletionDate', null) == resource.data.get('deletionDate', null);
+      allow update: if isAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['isApproved', 'rejected', 'updatedAt', 'needsReview', 'blockReason', 'reviewedAt', 'reactivatedBy']);
+      allow delete: if false;
     }
-    
-    // Restaurants can read/write their own data
+
+    // ─── bans (written by Cloud Functions only) ─────────────────────────
+    // bannedIdentities holds SHA-256 fingerprints of banned emails/phones.
+    match /bannedAccounts/{userId} {
+      allow read: if isAdmin();
+      allow write: if false;
+    }
+    match /bannedIdentities/{key} {
+      allow read, write: if false;
+    }
+
+    // ─── restaurants ───────────────────────────────────────────────────
+    // Only approved restaurant accounts may write. Everyone authenticated may read.
     match /restaurants/{restaurantId} {
-      allow read: if request.auth != null;
-      allow write: if request.auth != null && 
-        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.userType == 'restaurant';
+      // Public: guests browse stores before signing in.
+      allow read: if true;
+      allow create, delete: if isOwner(restaurantId)
+        && isApprovedType(restaurantId, 'restaurant');
+      // Ratings come from customers, not from the store itself.
+      allow update: if isOwner(restaurantId)
+        && isApprovedType(restaurantId, 'restaurant')
+        && !request.resource.data.diff(resource.data).affectedKeys()
+          .hasAny([
+            'rating', 'reviewCount', 'ownerId', 'missedOrderDay',
+            'missedOrderCount', 'temporaryClosureUntil',
+            'temporaryClosureReason', 'openBeforeTimeoutClosure'
+          ])
+        && (resource.data.get('temporaryClosureUntil', null) == null
+            || resource.data.temporaryClosureUntil <= request.time
+            || request.resource.data.get('isOpen', false) == false);
     }
-    
-    // Menu items are readable by all authenticated users
+
+    // ─── menuItems ─────────────────────────────────────────────────────
+    // Approved restaurant writes its own menu items.
     match /menuItems/{menuItemId} {
-      allow read: if request.auth != null;
-      allow create: if request.auth != null && 
-        (request.resource.data.restaurantId == request.auth.uid ||
-         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.userType == 'restaurant');
-      allow update, delete: if request.auth != null && 
-        (resource.data.restaurantId == request.auth.uid ||
-         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.userType == 'restaurant');
+      // Public: guests browse menus before signing in.
+      allow read: if true;
+      allow create: if isApprovedType(request.resource.data.restaurantId, 'restaurant');
+      allow update, delete: if isApprovedType(resource.data.restaurantId, 'restaurant');
     }
-    
-    // Orders
+
+    // ─── orders ────────────────────────────────────────────────────────
+    // Fields only the customer sets when ordering, or only the server sets
+    // (prices are re-checked by the checkNewOrder function; pickup and
+    // delivery proof is written by confirmOrderHandover).
+    function protectedOrderFieldsUnchanged() {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny([
+        'customerId', 'restaurantId', 'items', 'subtotal', 'deliveryFee',
+        'tax', 'total', 'paymentStatus', 'paymentMethod', 'handover',
+        'fraudFlags', 'pickedUpAt', 'actualDeliveryTime'
+      ]);
+    }
+
+    function statusUnchangedOr(allowed) {
+      return request.resource.data.status == resource.data.status
+        || request.resource.data.status in allowed;
+    }
+
     match /orders/{orderId} {
-      // Allow customers to create orders
-      allow create: if request.auth != null && 
-        request.auth.uid == request.resource.data.customerId;
-      
-      // Allow reading if user is involved in the order
-      allow read: if request.auth != null && (
-        resource.data.customerId == request.auth.uid ||
-        resource.data.restaurantId == request.auth.uid ||
-        resource.data.driverId == request.auth.uid
+      allow create: if isOwner(request.resource.data.customerId)
+        && isEnabled(request.auth.uid)
+        && get(/databases/$(database)/documents/restaurants/$(request.resource.data.restaurantId)).data.get('isOpen', false) == true
+        && request.resource.data.status == 'pending'
+        && request.resource.data.get('paymentStatus', 'pending') == 'pending'
+        && request.resource.data.get('driverId', null) == null
+        && request.resource.data.get('pendingDriverId', null) == null
+        && !request.resource.data.keys().hasAny(['handover', 'fraudFlags']);
+
+      // Pickup and delivery codes: only Cloud Functions read or write them.
+      match /handover/{stage} {
+        allow read, write: if false;
+      }
+
+      // Involved party can read
+      allow read: if isAuthenticated() && (
+        resource.data.customerId == request.auth.uid
+        || resource.data.restaurantId == request.auth.uid
+        || resource.data.driverId == request.auth.uid
+        // unassigned orders visible to approved drivers
+        || (isApprovedType(request.auth.uid, 'driver')
+           && resource.data.driverId == null)
       );
-      
-      // Allow drivers to read available orders (where driverId is null)
-      allow read: if request.auth != null && 
-        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.userType == 'driver' &&
-        resource.data.driverId == null;
-      
-      // Allow customers to update their own orders
-      allow update: if request.auth != null && 
-        resource.data.customerId == request.auth.uid;
-      
-      // Allow restaurants to update orders for their restaurant
-      allow update: if request.auth != null && 
-        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.userType == 'restaurant' &&
-        resource.data.restaurantId == request.auth.uid;
-      
-      // Allow drivers to update orders assigned to them
-      allow update: if request.auth != null && 
-        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.userType == 'driver' &&
-        resource.data.driverId == request.auth.uid;
-      
-      // Allow drivers to accept orders (update driverId field)
-      allow update: if request.auth != null && 
-        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.userType == 'driver' &&
-        resource.data.driverId == null &&
-        request.resource.data.driverId == request.auth.uid;
-      
-      // Allow system updates (for timeout handling, etc.)
-      allow update: if request.auth != null && 
-        request.resource.data.updatedBy == 'system';
-      
-      // Allow deletion only by customers for their own orders
-      allow delete: if request.auth != null && 
-        resource.data.customerId == request.auth.uid;
+
+      // Customer may edit their own order, but never who is involved, the
+      // total, or payment status; the only status change allowed is cancel.
+      // A customer can cancel only before the driver has the food.
+      allow update: if isOwner(resource.data.customerId)
+        && protectedOrderFieldsUnchanged()
+        && request.resource.data.get('driverId', null) == resource.data.get('driverId', null)
+        && request.resource.data.get('pendingDriverId', null) == resource.data.get('pendingDriverId', null)
+        && (request.resource.data.status == resource.data.status
+            || (request.resource.data.status == 'cancelled'
+                && resource.data.status in ['pending', 'confirmed', 'preparing', 'ready']));
+
+      // Approved restaurant runs the kitchen and assigns drivers. It may
+      // confirm pickup itself, but never delivery, prices or payment.
+      allow update: if isApprovedType(resource.data.restaurantId, 'restaurant')
+        && protectedOrderFieldsUnchanged()
+        && statusUnchangedOr(['confirmed', 'preparing', 'ready', 'pickedUp', 'cancelled']);
+
+      // The assigned driver may update their order or hand it back to the
+      // store; pickup and delivery go through confirmOrderHandover.
+      allow update: if isApprovedType(resource.data.driverId, 'driver')
+        && protectedOrderFieldsUnchanged()
+        && statusUnchangedOr(['confirmed']);
+
+      // Approved driver may take an open order, or one offered to them
+      allow update: if isApprovedType(request.auth.uid, 'driver')
+        && resource.data.driverId == null
+        && resource.data.get('pendingDriverId', null) in [null, request.auth.uid]
+        && request.resource.data.driverId == request.auth.uid
+        && protectedOrderFieldsUnchanged()
+        && statusUnchangedOr(['confirmed']);
+
+      // Approved driver may decline an order the store offered them
+      allow update: if isApprovedType(request.auth.uid, 'driver')
+        && resource.data.get('pendingDriverId', null) == request.auth.uid
+        && request.resource.data.get('pendingDriverId', null) == null
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['pendingDriverId', 'updatedAt', 'updatedBy']);
+
+      // Only the customer may delete (soft-delete) their own order
+      allow delete: if isOwner(resource.data.customerId);
     }
-      
-      // Driver locations collection
-      match /driver_locations/{driverId} {
-        // Allow drivers to read and write their own location
-        allow read, write: if request.auth != null && 
-          get(/databases/$(database)/documents/users/$(request.auth.uid)).data.userType == 'driver' &&
-          request.auth.uid == driverId;
-        
-        // Allow customers to read driver locations for tracking
-        allow read: if request.auth != null && 
-          get(/databases/$(database)/documents/users/$(request.auth.uid)).data.userType == 'customer';
+
+    // ─── driver_locations ─────────────────────────────────────────────
+    match /driver_locations/{driverId} {
+      // Approved driver writes their own live location; who may watch it
+      // (watcherIds) is kept by the syncTrackingWatchers function.
+      allow read: if isApprovedType(driverId, 'driver');
+      allow create: if isApprovedType(driverId, 'driver')
+        && !request.resource.data.keys().hasAny(['watcherIds']);
+      allow update: if isApprovedType(driverId, 'driver')
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['watcherIds']);
+      // The customer and the store of the driver's active order track them.
+      allow read: if isAuthenticated()
+        && request.auth.uid in resource.data.get('watcherIds', []);
+      // Approved stores see drivers' positions to offer orders to the nearest.
+      allow read: if isApprovedType(request.auth.uid, 'restaurant');
     }
-    
-    // Drivers
+
+    // ─── drivers ───────────────────────────────────────────────────────
+    // Approved driver may manage their own profile.
+    // Restaurants may read driver lists.
     match /drivers/{driverId} {
-      allow read: if request.auth != null;
-      allow write: if request.auth != null && request.auth.uid == driverId;
-      // Allow restaurants to update driver status when assigning orders
-      allow update: if request.auth != null && 
-        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.userType == 'restaurant';
+      allow read: if isAuthenticated();
+      allow create, delete: if isApprovedType(driverId, 'driver');
+      // Ratings and the delivery count are kept by Snako, not the driver.
+      allow update: if isApprovedType(driverId, 'driver')
+        && !request.resource.data.diff(resource.data).affectedKeys()
+          .hasAny(['rating', 'totalRatings', 'totalDeliveries', 'isApproved']);
+      // A store may only mark a driver busy or available when assigning.
+      allow update: if isApprovedType(request.auth.uid, 'restaurant')
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['status', 'updatedAt']);
     }
-    
-    // User addresses
+
+    // Server-maintained projections contain only fields approved for public sharing.
+    match /publicDriverProfiles/{driverId} {
+      allow read: if true;
+      allow write: if false;
+    }
+
+    match /publicRestaurantProfiles/{restaurantId} {
+      allow read: if true;
+      allow write: if false;
+    }
+
+    match /publicMenuItems/{menuItemId} {
+      allow read: if true;
+      allow write: if false;
+    }
+
+    // ─── Sub-collections of users ──────────────────────────────────────
     match /users/{userId}/addresses/{addressId} {
-      allow read, write: if request.auth != null && request.auth.uid == userId;
+      allow read, write: if isOwner(userId) && isEnabled(userId);
     }
-    
-    // User favorites
+
     match /users/{userId}/favorites/{favoriteId} {
-      allow read, write: if request.auth != null && request.auth.uid == userId;
+      allow read, write: if isOwner(userId) && isEnabled(userId);
     }
-    
-    // User payment methods
+
     match /users/{userId}/paymentMethods/{paymentMethodId} {
-      allow read, write: if request.auth != null && request.auth.uid == userId;
+      allow read, write: if isOwner(userId) && isEnabled(userId);
     }
-    
-    // Order tracking
+
+    // ─── order_tracking ────────────────────────────────────────────────
     match /order_tracking/{orderId} {
-      allow read: if request.auth != null && (
-        resource.data.customerId == request.auth.uid ||
-        resource.data.restaurantId == request.auth.uid ||
-        resource.data.driverId == request.auth.uid
+      allow read: if isAuthenticated() && (
+        resource.data.customerId == request.auth.uid
+        || resource.data.restaurantId == request.auth.uid
+        || resource.data.driverId == request.auth.uid
       );
-      allow write: if request.auth != null;
+      // Only the involved parties may write tracking events
+      allow write: if isAuthenticated() && (
+        request.resource.data.customerId == request.auth.uid
+        || request.resource.data.restaurantId == request.auth.uid
+        || request.resource.data.driverId == request.auth.uid
+      );
     }
-    
-    // Order analytics
+
+    // ─── order_analytics ───────────────────────────────────────────────
     match /order_analytics/{analyticsId} {
-      allow read, write: if request.auth != null;
+      allow read: if isAuthenticated();
+      // Only system/server writes, or the restaurant whose order this is
+      allow write: if false; // disabled for client writes; enable via backend
     }
-    
-    // Notifications
+
+    // ─── notifications ─────────────────────────────────────────────────
     match /notifications/{notificationId} {
-      allow read, write: if request.auth != null && 
-        resource.data.userId == request.auth.uid;
+      allow read: if isAuthenticated() && resource.data.userId == request.auth.uid;
+      allow create: if isAuthenticated()
+        && request.resource.data.userId == request.auth.uid;
+      allow update: if isAuthenticated()
+        && resource.data.userId == request.auth.uid
+        && request.resource.data.userId == resource.data.userId
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['read', 'isRead', 'readAt'])
+        && request.resource.data.get('read', false) == true
+        && request.resource.data.get('isRead', false) == true;
+      allow delete: if false;
     }
-    
-    // Timeout events
+
+    // ─── timeouts ──────────────────────────────────────────────────────
     match /timeout_events/{eventId} {
-      allow read, write: if request.auth != null;
+      allow read: if isAuthenticated();
+      allow write: if false; // server-only collection
     }
-    
-    // Restaurant stats
+
+    // ─── Analytics / Stats (restaurant & driver) ───────────────────────
     match /restaurant_stats/{restaurantId} {
-      allow read: if request.auth != null;
-      allow write: if request.auth != null && 
-        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.userType == 'restaurant';
+      allow read: if isAuthenticated();
+      allow write: if isApprovedType(restaurantId, 'restaurant');
     }
-    
-    // Driver stats
+
     match /driver_stats/{driverId} {
-      allow read: if request.auth != null;
-      allow write: if request.auth != null && 
-        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.userType == 'driver';
+      allow read: if isAuthenticated();
+      allow write: if isApprovedType(driverId, 'driver');
     }
-    
-    // Money distribution collections
+
+    // ─── Earnings / Money ──────────────────────────────────────────────
+    // These collections are intended for server-side / Cloud Functions only.
+    // Client writes are disabled by default.
+
     match /driverEarnings/{driverId} {
-      allow read: if request.auth != null && request.auth.uid == driverId;
-      allow write: if request.auth != null;
+      allow read: if isOwner(driverId);
+      allow write: if false;
     }
-    
+
     match /restaurantEarnings/{restaurantId} {
-      allow read: if request.auth != null && request.auth.uid == restaurantId;
-      allow write: if request.auth != null;
+      allow read: if isOwner(restaurantId);
+      allow write: if false;
     }
-    
+
     match /platformEarnings/{platformId} {
-      allow read, write: if request.auth != null;
+      allow read: if false;
+      allow write: if false;
     }
-    
+
     match /paymentRecords/{recordId} {
-      allow read: if request.auth != null;
-      allow write: if request.auth != null;
+      allow read: if false;
+      allow write: if false;
     }
-    
-    match /driverStats/{driverId} {
-      allow read: if request.auth != null && request.auth.uid == driverId;
-      allow write: if request.auth != null;
-    }
-    
-    match /restaurantStats/{restaurantId} {
-      allow read: if request.auth != null && request.auth.uid == restaurantId;
-      allow write: if request.auth != null;
-    }
-    
-    // Earnings collection (for money distribution)
+
     match /earnings/{earningsId} {
-      allow read, write: if request.auth != null;
+      allow read: if isAuthenticated();
+      allow write: if false;
+    }
+
+    // Affiliate enrollment and referral counters are server-maintained.
+    match /affiliateMembers/{memberId} {
+      allow read: if isOwner(memberId);
+      allow write: if false;
+    }
+
+    match /affiliateReferrals/{referralId} {
+      allow read: if isAuthenticated()
+        && resource.data.affiliateUid == request.auth.uid;
+      allow write: if false;
+    }
+
+    match /affiliateProgramConfig/{configId} {
+      allow read: if isAdmin();
+      allow write: if false;
+    }
+
+    match /affiliateProgramDailyMetrics/{metricId} {
+      allow read: if isAdmin();
+      allow write: if false;
+    }
+
+    match /affiliateProgramMonthlyMetrics/{metricId} {
+      allow read: if isAdmin();
+      allow write: if false;
+    }
+
+    // Deliveries a driver records for stores or customers outside Snako.
+    // Created and confirmed only through Cloud Functions.
+    match /driverJobs/{jobId} {
+      allow read: if isAuthenticated()
+        && resource.data.driverId == request.auth.uid;
+      allow write: if false;
+    }
+
+    // Server-side abuse counters.
+    match /orderRateLimits/{customerId} {
+      allow read, write: if false;
+    }
+
+    match /driverJobCounters/{counterId} {
+      allow read, write: if false;
+    }
+
+    // Store offers and discounts: public, managed by their own store (an
+    // admin may remove one). Customers are told by Cloud Functions.
+    match /offers/{offerId} {
+      allow read: if true;
+      allow create: if isAuthenticated()
+        && request.resource.data.restaurantId == request.auth.uid
+        && isApprovedType(request.auth.uid, 'restaurant')
+        && request.resource.data.discountType in ['percent', 'amount']
+        && request.resource.data.value is number
+        && request.resource.data.value > 0
+        && (request.resource.data.discountType != 'percent' || request.resource.data.value <= 90)
+        && !request.resource.data.keys().hasAny(['announcedAt']);
+      allow update: if isAuthenticated()
+        && resource.data.restaurantId == request.auth.uid
+        && request.resource.data.restaurantId == resource.data.restaurantId
+        && request.resource.data.get('announcedAt', null) == resource.data.get('announcedAt', null);
+      allow delete: if isAdmin() || (isAuthenticated() && resource.data.restaurantId == request.auth.uid);
+    }
+
+    // Why orders were cancelled or not answered (written by Cloud Functions).
+    match /cancellationReasons/{reasonId} {
+      allow read: if isAdmin();
+      allow write: if false;
+    }
+
+    // Bug reports and feedback from the apps, and the history of what admins
+    // sent. Written only by Cloud Functions; read in the admin panel.
+    match /feedback/{feedbackId} {
+      allow read: if isAdmin();
+      allow write: if false;
+    }
+    match /adminBroadcasts/{broadcastId} {
+      allow read: if isAdmin();
+      allow write: if false;
+    }
+
+    match /adminNotifications/{notificationId} {
+      allow read: if isAdmin();
+      allow create, delete: if false;
+      allow update: if isAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['read', 'readAt']);
     }
   }
 }

@@ -2,10 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:shared_services/shared_services.dart';
 import 'package:shared_models/shared_models.dart';
 
-
 class AddressesProvider extends ChangeNotifier {
   final FirestoreService _firestoreService = FirestoreService();
-  
+
   List<Address> _addresses = [];
   bool _isLoading = false;
   String? _error;
@@ -22,7 +21,7 @@ class AddressesProvider extends ChangeNotifier {
     try {
       // Load addresses from Firestore
       _addresses = await AddressService.getUserAddresses(userId);
-      
+
       _setLoading(false);
       notifyListeners();
     } catch (e) {
@@ -30,7 +29,6 @@ class AddressesProvider extends ChangeNotifier {
       _setLoading(false);
     }
   }
-
 
   // Add new address
   Future<void> addAddress(String userId, Address address) async {

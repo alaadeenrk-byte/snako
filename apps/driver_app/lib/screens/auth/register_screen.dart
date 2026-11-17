@@ -5,7 +5,9 @@ import 'package:shared_utils/shared_utils.dart';
 import '../../providers/auth_provider.dart';
 
 class RegisterScreen extends StatefulWidget {
-  const RegisterScreen({super.key});
+  final String? referralCode;
+
+  const RegisterScreen({super.key, this.referralCode});
 
   @override
   State<RegisterScreen> createState() => _RegisterScreenState();
@@ -22,6 +24,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final _confirmPasswordController = TextEditingController();
   bool _obscurePassword = true;
   bool _obscureConfirmPassword = true;
+
+  String? get _referralCode =>
+      widget.referralCode ?? Uri.base.queryParameters['ref'];
 
   @override
   void dispose() {
@@ -47,15 +52,54 @@ class _RegisterScreenState extends State<RegisterScreen> {
       phone: _phoneController.text.trim(),
       vehicleType: _vehicleTypeController.text.trim(),
       licenseNumber: _licenseNumberController.text.trim(),
+      referralCode: _referralCode,
     );
 
     if (success && mounted) {
-      Navigator.of(context).pushReplacementNamed('/home');
+      Navigator.of(context).pushReplacementNamed('/required-permissions');
     } else if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(authProvider.error ?? 'Registration failed'),
-          backgroundColor: Colors.red,
+          content: Text(
+            AppStrings.translate(
+              context,
+              authProvider.error ?? 'Registration failed',
+            ),
+          ),
+          backgroundColor: SnakoColors.harissa,
+        ),
+      );
+    }
+  }
+
+  Future<void> _handleGoogleSignIn() async {
+    final authProvider = Provider.of<AuthProvider>(context, listen: false);
+
+    final success = await authProvider.signInWithGoogle(
+      referralCode: _referralCode,
+    );
+
+    if (success && mounted) {
+      Navigator.of(context).pushNamedAndRemoveUntil(
+        authProvider.needsProfileCompletion
+            ? '/complete-profile'
+            : authProvider.needsPermissionSetup
+            ? '/required-permissions'
+            : authProvider.isApproved
+            ? '/home'
+            : '/pending-approval',
+        (route) => false,
+      );
+    } else if (mounted && authProvider.error != null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            AppStrings.translate(
+              context,
+              authProvider.error ?? 'Google sign-in failed',
+            ),
+          ),
+          backgroundColor: SnakoColors.harissa,
         ),
       );
     }
@@ -65,7 +109,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Driver Registration'),
+        title: Text(AppStrings.translate(context, 'Driver Registration')),
         centerTitle: true,
       ),
       body: SafeArea(
@@ -78,7 +122,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
               children: [
                 // Title
                 Text(
-                  'Become a Driver',
+                  AppStrings.translate(context, 'Become a Driver'),
                   style: Theme.of(context).textTheme.headlineMedium?.copyWith(
                     fontWeight: FontWeight.bold,
                   ),
@@ -86,17 +130,20 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  'Join our delivery team and start earning',
-                  style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                    color: Colors.grey[600],
+                  AppStrings.translate(
+                    context,
+                    'Join our delivery team and start earning',
                   ),
+                  style: Theme.of(
+                    context,
+                  ).textTheme.bodyLarge?.copyWith(color: Colors.grey[600]),
                   textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: 32),
 
                 // Personal Information
                 Text(
-                  'Personal Information',
+                  AppStrings.translate(context, 'Personal Information'),
                   style: Theme.of(context).textTheme.titleMedium?.copyWith(
                     fontWeight: FontWeight.bold,
                   ),
@@ -106,11 +153,15 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 // Name Field
                 TextFormField(
                   controller: _nameController,
-                  decoration: const InputDecoration(
-                    labelText: 'Full Name',
+                  decoration: InputDecoration(
+                    labelText: AppStrings.translate(context, 'Full Name'),
                     prefixIcon: Icon(Icons.person),
                   ),
-                  validator: Validators.validateName,
+                  validator:
+                      (value) => AppStrings.translateValidation(
+                        context,
+                        Validators.validateName(value),
+                      ),
                 ),
                 const SizedBox(height: 16),
 
@@ -118,11 +169,15 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 TextFormField(
                   controller: _emailController,
                   keyboardType: TextInputType.emailAddress,
-                  decoration: const InputDecoration(
-                    labelText: 'Email',
+                  decoration: InputDecoration(
+                    labelText: AppStrings.translate(context, 'Email'),
                     prefixIcon: Icon(Icons.email),
                   ),
-                  validator: Validators.validateEmail,
+                  validator:
+                      (value) => AppStrings.translateValidation(
+                        context,
+                        Validators.validateEmail(value),
+                      ),
                 ),
                 const SizedBox(height: 16),
 
@@ -130,17 +185,21 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 TextFormField(
                   controller: _phoneController,
                   keyboardType: TextInputType.phone,
-                  decoration: const InputDecoration(
-                    labelText: 'Phone Number',
+                  decoration: InputDecoration(
+                    labelText: AppStrings.translate(context, 'Phone Number'),
                     prefixIcon: Icon(Icons.phone),
                   ),
-                  validator: Validators.validatePhone,
+                  validator:
+                      (value) => AppStrings.translateValidation(
+                        context,
+                        Validators.validatePhone(value),
+                      ),
                 ),
                 const SizedBox(height: 24),
 
                 // Vehicle Information
                 Text(
-                  'Vehicle Information',
+                  AppStrings.translate(context, 'Vehicle Information'),
                   style: Theme.of(context).textTheme.titleMedium?.copyWith(
                     fontWeight: FontWeight.bold,
                   ),
@@ -150,13 +209,19 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 // Vehicle Type Field
                 TextFormField(
                   controller: _vehicleTypeController,
-                  decoration: const InputDecoration(
-                    labelText: 'Vehicle Type (e.g., Car, Motorcycle, Bicycle)',
+                  decoration: InputDecoration(
+                    labelText: AppStrings.translate(
+                      context,
+                      'Vehicle Type (e.g., Car, Motorcycle, Bicycle)',
+                    ),
                     prefixIcon: Icon(Icons.directions_car),
                   ),
                   validator: (value) {
                     if (value == null || value.trim().isEmpty) {
-                      return 'Please enter vehicle type';
+                      return AppStrings.translate(
+                        context,
+                        'Please enter vehicle type',
+                      );
                     }
                     return null;
                   },
@@ -166,13 +231,16 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 // License Number Field
                 TextFormField(
                   controller: _licenseNumberController,
-                  decoration: const InputDecoration(
-                    labelText: 'License Number',
+                  decoration: InputDecoration(
+                    labelText: AppStrings.translate(context, 'License Number'),
                     prefixIcon: Icon(Icons.card_membership),
                   ),
                   validator: (value) {
                     if (value == null || value.trim().isEmpty) {
-                      return 'Please enter license number';
+                      return AppStrings.translate(
+                        context,
+                        'Please enter license number',
+                      );
                     }
                     return null;
                   },
@@ -181,7 +249,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
                 // Password Information
                 Text(
-                  'Password',
+                  AppStrings.translate(context, 'Password'),
                   style: Theme.of(context).textTheme.titleMedium?.copyWith(
                     fontWeight: FontWeight.bold,
                   ),
@@ -193,11 +261,13 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   controller: _passwordController,
                   obscureText: _obscurePassword,
                   decoration: InputDecoration(
-                    labelText: 'Password',
+                    labelText: AppStrings.translate(context, 'Password'),
                     prefixIcon: const Icon(Icons.lock),
                     suffixIcon: IconButton(
                       icon: Icon(
-                        _obscurePassword ? Icons.visibility : Icons.visibility_off,
+                        _obscurePassword
+                            ? Icons.visibility
+                            : Icons.visibility_off,
                       ),
                       onPressed: () {
                         setState(() {
@@ -206,7 +276,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       },
                     ),
                   ),
-                  validator: Validators.validatePassword,
+                  validator:
+                      (value) => AppStrings.translateValidation(
+                        context,
+                        Validators.validatePassword(value),
+                      ),
                 ),
                 const SizedBox(height: 16),
 
@@ -215,11 +289,16 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   controller: _confirmPasswordController,
                   obscureText: _obscureConfirmPassword,
                   decoration: InputDecoration(
-                    labelText: 'Confirm Password',
+                    labelText: AppStrings.translate(
+                      context,
+                      'Confirm Password',
+                    ),
                     prefixIcon: const Icon(Icons.lock),
                     suffixIcon: IconButton(
                       icon: Icon(
-                        _obscureConfirmPassword ? Icons.visibility : Icons.visibility_off,
+                        _obscureConfirmPassword
+                            ? Icons.visibility
+                            : Icons.visibility_off,
                       ),
                       onPressed: () {
                         setState(() {
@@ -228,21 +307,40 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       },
                     ),
                   ),
-                  validator: (value) => Validators.validateConfirmPassword(
-                    value,
-                    _passwordController.text,
-                  ),
+                  validator:
+                      (value) => Validators.validateConfirmPassword(
+                        value,
+                        _passwordController.text,
+                      ),
                 ),
                 const SizedBox(height: 32),
+
+                const LegalConsentText(),
+                const SizedBox(height: 12),
 
                 // Register Button
                 Consumer<AuthProvider>(
                   builder: (context, authProvider, child) {
                     return CustomButton(
-                      text: 'Create Driver Account',
-                      onPressed: authProvider.isLoading ? null : _handleRegister,
+                      text: AppStrings.translate(
+                        context,
+                        'Create Driver Account',
+                      ),
+                      onPressed:
+                          authProvider.isLoading ? null : _handleRegister,
                       isLoading: authProvider.isLoading,
                       isFullWidth: true,
+                    );
+                  },
+                ),
+                const SizedBox(height: 16),
+
+                // Google Sign-In
+                Consumer<AuthProvider>(
+                  builder: (context, authProvider, child) {
+                    return GoogleSignInButton(
+                      onPressed: _handleGoogleSignIn,
+                      isLoading: authProvider.isLoading,
                     );
                   },
                 ),
@@ -253,14 +351,17 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     Text(
-                      'Already have an account? ',
+                      AppStrings.translate(
+                        context,
+                        'Already have an account? ',
+                      ),
                       style: Theme.of(context).textTheme.bodyMedium,
                     ),
                     TextButton(
                       onPressed: () {
                         Navigator.of(context).pop();
                       },
-                      child: const Text('Sign In'),
+                      child: Text(AppStrings.translate(context, 'Sign In')),
                     ),
                   ],
                 ),
@@ -272,19 +373,3 @@ class _RegisterScreenState extends State<RegisterScreen> {
     );
   }
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-

@@ -13,6 +13,8 @@ class RestaurantDashboard extends StatefulWidget {
 }
 
 class _RestaurantDashboardState extends State<RestaurantDashboard> {
+  String _tr(String text) => AppStrings.translate(context, text);
+
   @override
   void initState() {
     super.initState();
@@ -61,7 +63,7 @@ class _RestaurantDashboardState extends State<RestaurantDashboard> {
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
         gradient: LinearGradient(
-          colors: [Colors.blue[600]!, Colors.blue[400]!],
+          colors: [SnakoColors.harissa!, SnakoColors.harissa!],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
@@ -71,12 +73,10 @@ class _RestaurantDashboardState extends State<RestaurantDashboard> {
         children: [
           CircleAvatar(
             radius: 30,
-            backgroundColor: Colors.white.withOpacity(0.2),
-            child: const Icon(
-              Icons.restaurant,
-              size: 30,
-              color: Colors.white,
-            ),
+            backgroundColor: Theme.of(
+              context,
+            ).colorScheme.surface.withOpacity(0.2),
+            child: const Icon(Icons.restaurant, size: 30, color: Colors.white),
           ),
           const SizedBox(width: 16),
           Expanded(
@@ -84,7 +84,7 @@ class _RestaurantDashboardState extends State<RestaurantDashboard> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Welcome back!',
+                  _tr('Welcome back!'),
                   style: TextStyle(
                     color: Colors.white.withOpacity(0.9),
                     fontSize: 16,
@@ -108,54 +108,63 @@ class _RestaurantDashboardState extends State<RestaurantDashboard> {
   }
 
   Widget _buildOrderStats(List orders) {
-    final pendingOrders = orders.where((order) => order.status.toString().contains('pending')).length;
-    final confirmedOrders = orders.where((order) => order.status.toString().contains('confirmed')).length;
-    final preparingOrders = orders.where((order) => order.status.toString().contains('preparing')).length;
-    final readyOrders = orders.where((order) => order.status.toString().contains('ready')).length;
+    final pendingOrders =
+        orders
+            .where((order) => order.status.toString().contains('pending'))
+            .length;
+    final confirmedOrders =
+        orders
+            .where((order) => order.status.toString().contains('confirmed'))
+            .length;
+    final preparingOrders =
+        orders
+            .where((order) => order.status.toString().contains('preparing'))
+            .length;
+    final readyOrders =
+        orders
+            .where((order) => order.status.toString().contains('ready'))
+            .length;
     final totalOrders = orders.length;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(
-          'Order Status Overview',
-          style: TextStyle(
-            fontSize: 20,
-            fontWeight: FontWeight.bold,
-          ),
+        Text(
+          _tr('Order Status Overview'),
+          style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
         ),
         const SizedBox(height: 16),
-        GridView.count(
+        GridView.extent(
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
-          crossAxisCount: 2,
+          maxCrossAxisExtent: 300,
           childAspectRatio: 1.5,
           crossAxisSpacing: 12,
           mainAxisSpacing: 12,
           children: [
             _buildStatCard(
-              'Pending',
+              _tr('Pending'),
               pendingOrders.toString(),
               Icons.pending,
-              Colors.orange,
+              SnakoColors.harissa,
             ),
             _buildStatCard(
-              'Confirmed',
+              _tr('Confirmed'),
               confirmedOrders.toString(),
               Icons.check_circle,
-              Colors.blue,
+              SnakoColors.harissa,
             ),
             _buildStatCard(
-              'Preparing',
+              _tr('Preparing'),
               preparingOrders.toString(),
               Icons.restaurant,
-              Colors.purple,
+              SnakoColors.harissa,
             ),
             _buildStatCard(
-              'Ready',
+              _tr('Ready'),
               readyOrders.toString(),
               Icons.done,
-              Colors.green,
+              SnakoColors.mintTea,
             ),
           ],
         ),
@@ -163,29 +172,31 @@ class _RestaurantDashboardState extends State<RestaurantDashboard> {
         Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
-            color: Colors.blue[50],
+            color: SnakoColors.harissa.withValues(alpha: 0.08),
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: Colors.blue[200]!),
+            border: Border.all(
+              color: SnakoColors.harissa.withValues(alpha: 0.2)!,
+            ),
           ),
           child: Row(
             children: [
-              Icon(Icons.shopping_bag, color: Colors.blue[600], size: 24),
+              Icon(Icons.shopping_bag, color: SnakoColors.harissa, size: 24),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Total Orders Today',
+                      _tr('Total Orders Today'),
                       style: TextStyle(
-                        color: Colors.blue[800],
+                        color: Theme.of(context).colorScheme.primary,
                         fontWeight: FontWeight.w500,
                       ),
                     ),
                     Text(
                       totalOrders.toString(),
                       style: TextStyle(
-                        color: Colors.blue[600],
+                        color: Theme.of(context).colorScheme.primary,
                         fontSize: 24,
                         fontWeight: FontWeight.bold,
                       ),
@@ -200,11 +211,16 @@ class _RestaurantDashboardState extends State<RestaurantDashboard> {
     );
   }
 
-  Widget _buildStatCard(String title, String value, IconData icon, Color color) {
+  Widget _buildStatCard(
+    String title,
+    String value,
+    IconData icon,
+    Color color,
+  ) {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: Theme.of(context).colorScheme.surface,
         borderRadius: BorderRadius.circular(12),
         boxShadow: [
           BoxShadow(
@@ -218,11 +234,7 @@ class _RestaurantDashboardState extends State<RestaurantDashboard> {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(
-            icon,
-            color: color,
-            size: 32,
-          ),
+          Icon(icon, color: color, size: 32),
           const SizedBox(height: 8),
           Text(
             value,
@@ -235,10 +247,7 @@ class _RestaurantDashboardState extends State<RestaurantDashboard> {
           const SizedBox(height: 4),
           Text(
             title,
-            style: TextStyle(
-              fontSize: 12,
-              color: Colors.grey[600],
-            ),
+            style: TextStyle(fontSize: 12, color: Colors.grey[600]),
             textAlign: TextAlign.center,
           ),
         ],
@@ -250,21 +259,18 @@ class _RestaurantDashboardState extends State<RestaurantDashboard> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(
-          'Quick Actions',
-          style: TextStyle(
-            fontSize: 20,
-            fontWeight: FontWeight.bold,
-          ),
+        Text(
+          _tr('Quick Actions'),
+          style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
         ),
         const SizedBox(height: 16),
         Row(
           children: [
             Expanded(
               child: _buildActionCard(
-                'View Orders',
+                _tr('View Orders'),
                 Icons.shopping_bag,
-                Colors.blue,
+                SnakoColors.harissa,
                 () {
                   // Switch to orders tab
                   DefaultTabController.of(context)?.animateTo(2);
@@ -274,9 +280,9 @@ class _RestaurantDashboardState extends State<RestaurantDashboard> {
             const SizedBox(width: 12),
             Expanded(
               child: _buildActionCard(
-                'Manage Menu',
+                _tr('Manage Menu'),
                 Icons.restaurant_menu,
-                Colors.green,
+                SnakoColors.mintTea,
                 () {
                   // Switch to menu tab
                   DefaultTabController.of(context)?.animateTo(1);
@@ -289,13 +295,18 @@ class _RestaurantDashboardState extends State<RestaurantDashboard> {
     );
   }
 
-  Widget _buildActionCard(String title, IconData icon, Color color, VoidCallback onTap) {
+  Widget _buildActionCard(
+    String title,
+    IconData icon,
+    Color color,
+    VoidCallback onTap,
+  ) {
     return GestureDetector(
       onTap: onTap,
       child: Container(
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: Theme.of(context).colorScheme.surface,
           borderRadius: BorderRadius.circular(12),
           boxShadow: [
             BoxShadow(
@@ -308,11 +319,7 @@ class _RestaurantDashboardState extends State<RestaurantDashboard> {
         ),
         child: Column(
           children: [
-            Icon(
-              icon,
-              color: color,
-              size: 32,
-            ),
+            Icon(icon, color: color, size: 32),
             const SizedBox(height: 8),
             Text(
               title,
@@ -339,19 +346,16 @@ class _RestaurantDashboardState extends State<RestaurantDashboard> {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            const Text(
-              'Recent Orders',
-              style: TextStyle(
-                fontSize: 20,
-                fontWeight: FontWeight.bold,
-              ),
+            Text(
+              _tr('Recent Orders'),
+              style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
             ),
             TextButton(
               onPressed: () {
                 // Switch to orders tab
                 DefaultTabController.of(context)?.animateTo(2);
               },
-              child: const Text('View All'),
+              child: Text(_tr('View All')),
             ),
           ],
         ),
@@ -364,16 +368,12 @@ class _RestaurantDashboardState extends State<RestaurantDashboard> {
               borderRadius: BorderRadius.circular(12),
               border: Border.all(color: Colors.grey[200]!),
             ),
-            child: const Column(
+            child: Column(
               children: [
-                Icon(
-                  Icons.shopping_bag_outlined,
-                  size: 48,
-                  color: Colors.grey,
-                ),
+                Icon(Icons.shopping_bag_outlined, size: 48, color: Colors.grey),
                 SizedBox(height: 16),
                 Text(
-                  'No orders yet',
+                  _tr('No orders yet'),
                   style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.w500,
@@ -382,11 +382,8 @@ class _RestaurantDashboardState extends State<RestaurantDashboard> {
                 ),
                 SizedBox(height: 8),
                 Text(
-                  'Recent orders (including completed) will appear here',
-                  style: TextStyle(
-                    fontSize: 14,
-                    color: Colors.grey,
-                  ),
+                  _tr('Recent orders (including completed) will appear here'),
+                  style: TextStyle(fontSize: 14, color: Colors.grey),
                 ),
               ],
             ),
@@ -402,7 +399,7 @@ class _RestaurantDashboardState extends State<RestaurantDashboard> {
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: Theme.of(context).colorScheme.surface,
         borderRadius: BorderRadius.circular(12),
         boxShadow: [
           BoxShadow(
@@ -416,7 +413,9 @@ class _RestaurantDashboardState extends State<RestaurantDashboard> {
       child: Row(
         children: [
           CircleAvatar(
-            backgroundColor: _getStatusColor(order.status.toString()).withOpacity(0.1),
+            backgroundColor: _getStatusColor(
+              order.status.toString(),
+            ).withOpacity(0.1),
             child: Icon(
               _getStatusIcon(order.status.toString()),
               color: _getStatusColor(order.status.toString()),
@@ -428,7 +427,11 @@ class _RestaurantDashboardState extends State<RestaurantDashboard> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Order #${order.id.substring(0, 8)}',
+                  AppStrings.format(
+                    context,
+                    'Order #{id}',
+                    values: {'id': order.id.substring(0, 8)},
+                  ),
                   style: const TextStyle(
                     fontWeight: FontWeight.bold,
                     fontSize: 16,
@@ -436,18 +439,15 @@ class _RestaurantDashboardState extends State<RestaurantDashboard> {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  order.customerName ?? 'Unknown Customer',
-                  style: TextStyle(
-                    color: Colors.grey[600],
-                    fontSize: 14,
-                  ),
+                  order.customerName ?? _tr('Unknown Customer'),
+                  style: TextStyle(color: Colors.grey[600], fontSize: 14),
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  Formatters.formatHungarianForint(order.total),
-                  style: const TextStyle(
+                  Formatters.formatPrice(order.total),
+                  style: TextStyle(
                     fontWeight: FontWeight.bold,
-                    color: Colors.green,
+                    color: Theme.of(context).colorScheme.onSurface,
                     fontSize: 16,
                   ),
                 ),
@@ -459,7 +459,9 @@ class _RestaurantDashboardState extends State<RestaurantDashboard> {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                 decoration: BoxDecoration(
-                  color: _getStatusColor(order.status.toString()).withOpacity(0.1),
+                  color: _getStatusColor(
+                    order.status.toString(),
+                  ).withOpacity(0.1),
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Text(
@@ -478,18 +480,23 @@ class _RestaurantDashboardState extends State<RestaurantDashboard> {
                     _showDeleteOrderDialog(order);
                   }
                 },
-                itemBuilder: (context) => [
-                  const PopupMenuItem(
-                    value: 'delete',
-                    child: Row(
-                      children: [
-                        Icon(Icons.delete, color: Colors.red, size: 16),
-                        SizedBox(width: 8),
-                        Text('Delete'),
-                      ],
-                    ),
-                  ),
-                ],
+                itemBuilder:
+                    (context) => [
+                      PopupMenuItem(
+                        value: 'delete',
+                        child: Row(
+                          children: [
+                            Icon(
+                              Icons.delete,
+                              color: SnakoColors.harissa,
+                              size: 16,
+                            ),
+                            SizedBox(width: 8),
+                            Text(_tr('Delete')),
+                          ],
+                        ),
+                      ),
+                    ],
               ),
             ],
           ),
@@ -501,19 +508,19 @@ class _RestaurantDashboardState extends State<RestaurantDashboard> {
   Color _getStatusColor(String status) {
     switch (status.toLowerCase()) {
       case 'pending':
-        return Colors.orange;
+        return SnakoColors.harissa;
       case 'confirmed':
-        return Colors.blue;
+        return SnakoColors.harissa;
       case 'preparing':
-        return Colors.purple;
+        return SnakoColors.harissa;
       case 'ready':
-        return Colors.green;
+        return SnakoColors.mintTea;
       case 'pickedup':
-        return Colors.indigo;
+        return Theme.of(context).colorScheme.onSurface;
       case 'delivered':
-        return Colors.green;
+        return SnakoColors.mintTea;
       case 'cancelled':
-        return Colors.red;
+        return SnakoColors.harissa;
       default:
         return Colors.grey;
     }
@@ -543,56 +550,93 @@ class _RestaurantDashboardState extends State<RestaurantDashboard> {
   void _showDeleteOrderDialog(order) {
     showDialog(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Delete Order'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('Are you sure you want to delete this order?'),
-            const SizedBox(height: 12),
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: Colors.red[50],
-                borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: Colors.red[200]!),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('Order #${order.id.substring(0, 8)}'),
-                  Text('Customer: ${order.customerName ?? 'Unknown'}'),
-                  Text('Total: ${Formatters.formatHungarianForint(order.total)}'),
-                  Text('Status: ${order.status.toString().split('.').last.toUpperCase()}'),
-                ],
-              ),
+      builder:
+          (context) => AlertDialog(
+            title: Text(_tr('Delete Order')),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(_tr('Are you sure you want to delete this order?')),
+                const SizedBox(height: 12),
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: SnakoColors.harissa.withValues(alpha: 0.08),
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(
+                      color: SnakoColors.harissa.withValues(alpha: 0.2)!,
+                    ),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        AppStrings.format(
+                          context,
+                          'Order #{id}',
+                          values: {'id': order.id.substring(0, 8)},
+                        ),
+                      ),
+                      Text(
+                        AppStrings.format(
+                          context,
+                          'Customer: {name}',
+                          values: {
+                            'name': order.customerName ?? _tr('Unknown'),
+                          },
+                        ),
+                      ),
+                      Text(
+                        AppStrings.format(
+                          context,
+                          'Total: {amount}',
+                          values: {
+                            'amount': Formatters.formatPrice(order.total),
+                          },
+                        ),
+                      ),
+                      Text(
+                        AppStrings.format(
+                          context,
+                          'Status: {status}',
+                          values: {
+                            'status': _tr(
+                              order.status.toString().split('.').last,
+                            ),
+                          },
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  _tr('This action cannot be undone.'),
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.primary,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ],
             ),
-            const SizedBox(height: 12),
-            const Text(
-              'This action cannot be undone.',
-              style: TextStyle(
-                color: Colors.red,
-                fontWeight: FontWeight.w500,
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(context).pop(),
+                child: Text(_tr('Cancel')),
               ),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Cancel'),
+              ElevatedButton(
+                onPressed: () {
+                  Navigator.of(context).pop();
+                  _deleteOrder(order);
+                },
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: SnakoColors.harissa,
+                ),
+                child: Text(_tr('Delete')),
+              ),
+            ],
           ),
-          ElevatedButton(
-            onPressed: () {
-              Navigator.of(context).pop();
-              _deleteOrder(order);
-            },
-            style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
-            child: const Text('Delete'),
-          ),
-        ],
-      ),
     );
   }
 
@@ -600,12 +644,18 @@ class _RestaurantDashboardState extends State<RestaurantDashboard> {
     try {
       final orderProvider = context.read<OrderProvider>();
       final success = await orderProvider.deleteOrder(order.id);
-      
+
       if (success) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Order #${order.id.substring(0, 8)} deleted successfully'),
-            backgroundColor: Colors.green,
+            content: Text(
+              AppStrings.format(
+                context,
+                'Order #{id} deleted successfully',
+                values: {'id': order.id.substring(0, 8)},
+              ),
+            ),
+            backgroundColor: SnakoColors.mintTea,
           ),
         );
         // Refresh data
@@ -613,16 +663,28 @@ class _RestaurantDashboardState extends State<RestaurantDashboard> {
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Failed to delete order: ${orderProvider.error}'),
-            backgroundColor: Colors.red,
+            content: Text(
+              AppStrings.format(
+                context,
+                'Failed to delete order: {error}',
+                values: {'error': orderProvider.error ?? ''},
+              ),
+            ),
+            backgroundColor: SnakoColors.harissa,
           ),
         );
       }
     } catch (e) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Error deleting order: $e'),
-          backgroundColor: Colors.red,
+          content: Text(
+            AppStrings.format(
+              context,
+              'Error deleting order: {error}',
+              values: {'error': e.toString()},
+            ),
+          ),
+          backgroundColor: SnakoColors.harissa,
         ),
       );
     }

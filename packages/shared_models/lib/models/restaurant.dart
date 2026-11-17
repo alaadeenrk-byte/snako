@@ -1,6 +1,8 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:shared_utils/shared_utils.dart';
 import 'menu_item.dart';
+import 'opening_hours.dart';
+
+const double _defaultDeliveryFee = 500.0;
 
 class Restaurant {
   final String id;
@@ -22,6 +24,17 @@ class Restaurant {
   final DateTime createdAt;
   final DateTime updatedAt;
 
+  /// Weekly schedule; when [scheduleEnabled], Snako opens and closes the
+  /// store automatically. These three fields are written only by the
+  /// opening-hours screen and the server, never by [toFirestore].
+  final WeeklyHours? openingHours;
+  final bool scheduleEnabled;
+
+  /// Closed by the store right now, whatever the schedule says.
+  final bool emergencyClosed;
+  final DateTime? temporaryClosureUntil;
+  final String? temporaryClosureReason;
+
   const Restaurant({
     required this.id,
     required this.name,
@@ -32,7 +45,7 @@ class Restaurant {
     this.imageUrl,
     this.rating = 0.0,
     this.reviewCount = 0,
-    this.deliveryFee = AppConstants.defaultDeliveryFee,
+    this.deliveryFee = _defaultDeliveryFee,
     this.estimatedDeliveryTime = 30,
     this.isOpen = true,
     this.categories = const [],
@@ -41,6 +54,11 @@ class Restaurant {
     required this.ownerId,
     required this.createdAt,
     required this.updatedAt,
+    this.openingHours,
+    this.scheduleEnabled = false,
+    this.emergencyClosed = false,
+    this.temporaryClosureUntil,
+    this.temporaryClosureReason,
   });
 
   factory Restaurant.fromFirestore(DocumentSnapshot doc) {
@@ -55,17 +73,35 @@ class Restaurant {
       imageUrl: data['imageUrl'],
       rating: (data['rating'] ?? 0.0).toDouble(),
       reviewCount: data['reviewCount'] ?? 0,
-      deliveryFee: (data['deliveryFee'] ?? 0.0).toDouble() == 0.0 ? AppConstants.defaultDeliveryFee : (data['deliveryFee'] ?? AppConstants.defaultDeliveryFee).toDouble(),
+      deliveryFee:
+          (data['deliveryFee'] ?? 0.0).toDouble() == 0.0
+              ? _defaultDeliveryFee
+              : (data['deliveryFee'] ?? _defaultDeliveryFee).toDouble(),
       estimatedDeliveryTime: data['estimatedDeliveryTime'] ?? 30,
       isOpen: data['isOpen'] ?? true,
       categories: List<String>.from(data['categories'] ?? []),
-      menuItems: (data['menuItems'] as List<dynamic>?)
-          ?.map((item) => MenuItem.fromMap(item as Map<String, dynamic>))
-          .toList() ?? [],
+      menuItems:
+          (data['menuItems'] as List<dynamic>?)
+              ?.map((item) => MenuItem.fromMap(item as Map<String, dynamic>))
+              .toList() ??
+          [],
       location: data['location'] as GeoPoint,
       ownerId: data['ownerId'] ?? '',
       createdAt: (data['createdAt'] as Timestamp).toDate(),
       updatedAt: (data['updatedAt'] as Timestamp).toDate(),
+      openingHours:
+          data['openingHours'] is Map
+              ? WeeklyHours.fromMap(
+                Map<String, dynamic>.from(data['openingHours'] as Map),
+              )
+              : null,
+      scheduleEnabled: data['scheduleEnabled'] == true,
+      emergencyClosed: data['emergencyClosed'] == true,
+      temporaryClosureUntil:
+          data['temporaryClosureUntil'] is Timestamp
+              ? (data['temporaryClosureUntil'] as Timestamp).toDate()
+              : null,
+      temporaryClosureReason: data['temporaryClosureReason'] as String?,
     );
   }
 
@@ -110,6 +146,11 @@ class Restaurant {
     String? ownerId,
     DateTime? createdAt,
     DateTime? updatedAt,
+    WeeklyHours? openingHours,
+    bool? scheduleEnabled,
+    bool? emergencyClosed,
+    DateTime? temporaryClosureUntil,
+    String? temporaryClosureReason,
   }) {
     return Restaurant(
       id: id ?? this.id,
@@ -122,7 +163,8 @@ class Restaurant {
       rating: rating ?? this.rating,
       reviewCount: reviewCount ?? this.reviewCount,
       deliveryFee: deliveryFee ?? this.deliveryFee,
-      estimatedDeliveryTime: estimatedDeliveryTime ?? this.estimatedDeliveryTime,
+      estimatedDeliveryTime:
+          estimatedDeliveryTime ?? this.estimatedDeliveryTime,
       isOpen: isOpen ?? this.isOpen,
       categories: categories ?? this.categories,
       menuItems: menuItems ?? this.menuItems,
@@ -130,8 +172,13 @@ class Restaurant {
       ownerId: ownerId ?? this.ownerId,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
+      openingHours: openingHours ?? this.openingHours,
+      scheduleEnabled: scheduleEnabled ?? this.scheduleEnabled,
+      emergencyClosed: emergencyClosed ?? this.emergencyClosed,
+      temporaryClosureUntil:
+          temporaryClosureUntil ?? this.temporaryClosureUntil,
+      temporaryClosureReason:
+          temporaryClosureReason ?? this.temporaryClosureReason,
     );
   }
 }
-
-

@@ -1,4 +1,3 @@
-import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_widgets/shared_widgets.dart';
@@ -6,7 +5,6 @@ import 'package:shared_utils/shared_utils.dart';
 import 'package:shared_services/shared_services.dart';
 import 'package:shared_models/shared_models.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:geocoding/geocoding.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/restaurant_provider.dart';
@@ -25,10 +23,28 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   final _addressController = TextEditingController();
   final _phoneController = TextEditingController();
   final _emailController = TextEditingController();
-  
+
   String? _imageUrl;
   bool _isOpen = true;
   bool _isLoading = false;
+
+  /// Map position chosen with the Google Maps picker in this session.
+  GeoPoint? _pickedLocation;
+
+  Future<void> _pickAddressOnMap() async {
+    final current = context.read<RestaurantProvider>().restaurant?.location;
+    final picked = await AddressPickerScreen.open(
+      context,
+      initialAddress: _addressController.text,
+      initialLatitude: _pickedLocation?.latitude ?? current?.latitude,
+      initialLongitude: _pickedLocation?.longitude ?? current?.longitude,
+    );
+    if (picked == null || !mounted) return;
+    setState(() {
+      _addressController.text = picked.address;
+      _pickedLocation = GeoPoint(picked.latitude, picked.longitude);
+    });
+  }
 
   @override
   void initState() {
@@ -39,7 +55,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   void _loadRestaurantData() {
     final restaurantProvider = context.read<RestaurantProvider>();
     final restaurant = restaurantProvider.restaurant;
-    
+
     if (restaurant != null) {
       _nameController.text = restaurant.name;
       _descriptionController.text = restaurant.description;
@@ -55,14 +71,18 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     try {
       // First pick image, then upload
       final ImagePicker picker = ImagePicker();
-      final XFile? image = await picker.pickImage(source: ImageSource.gallery);
+      final XFile? image = await picker.pickImage(
+        source: ImageSource.gallery,
+        maxWidth: 1600,
+        maxHeight: 1600,
+        imageQuality: 85,
+      );
       if (image != null) {
-        final File imageFile = File(image.path);
         final restaurantProvider = context.read<RestaurantProvider>();
         final restaurant = restaurantProvider.restaurant;
         if (restaurant != null) {
           final imageUrl = await StorageService().uploadRestaurantImage(
-            imageFile: imageFile,
+            imageFile: image,
             restaurantId: restaurant.id,
           );
           setState(() {
@@ -73,8 +93,14 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     } catch (e) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Error picking image: $e'),
-          backgroundColor: Colors.red,
+          content: Text(
+            AppStrings.format(
+              context,
+              'Error picking image: {error}',
+              values: {'error': '$e'},
+            ),
+          ),
+          backgroundColor: SnakoColors.harissa,
         ),
       );
     }
@@ -92,39 +118,48 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     try {
       final restaurantProvider = context.read<RestaurantProvider>();
       final authProvider = context.read<AuthProvider>();
-      
+
       if (authProvider.user == null) {
         throw Exception('User not authenticated');
       }
 
       // Update restaurant information
       final currentRestaurant = restaurantProvider.restaurant;
-      
+
       if (currentRestaurant != null) {
-        // Check if address changed - if so, geocode it
-        GeoPoint restaurantLocation = currentRestaurant.location;
+        // A pin chosen on Google Maps wins; a typed address is looked up.
+        GeoPoint restaurantLocation =
+            _pickedLocation ?? currentRestaurant.location;
         final newAddress = _addressController.text.trim();
         final addressChanged = newAddress != currentRestaurant.address;
-        
-        if (addressChanged) {
-          try {
-            print('[EditProfile] Address changed, geocoding new address: $newAddress');
-            final locations = await locationFromAddress(newAddress);
-            
-            if (locations.isNotEmpty) {
-              final location = locations.first;
-              restaurantLocation = GeoPoint(location.latitude, location.longitude);
-              print('[EditProfile]  Address geocoded successfully: ${location.latitude}, ${location.longitude}');
-            } else {
-              print('[EditProfile] WARNING: Could not geocode new address, keeping existing location');
-              // Keep existing location if geocoding fails
-            }
-          } catch (e) {
-            print('[EditProfile] ERROR: Error geocoding address: $e');
-            // Keep existing location if geocoding fails
+        // Stores created by the original template sat on a placeholder
+        // point far outside Algeria.
+        final hasPlaceholderLocation =
+            (restaurantLocation.latitude - 46.0725).abs() < 0.0001 &&
+            (restaurantLocation.longitude - 18.2308).abs() < 0.0001;
+
+        if (_pickedLocation == null &&
+            (addressChanged || hasPlaceholderLocation)) {
+          final place = await PlacesService.findAddress(
+            newAddress,
+          ).catchError((_) => null);
+          if (place != null) {
+            restaurantLocation = GeoPoint(place.latitude, place.longitude);
+          } else if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text(
+                  AppStrings.translate(
+                    context,
+                    'Saved, but we could not find this address on the map. Add the street and city so drivers can find you.',
+                  ),
+                ),
+                backgroundColor: SnakoColors.harissa,
+              ),
+            );
           }
         }
-        
+
         final updatedRestaurant = Restaurant(
           id: currentRestaurant.id,
           name: _nameController.text.trim(),
@@ -133,7 +168,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
           phone: _phoneController.text.trim(),
           email: _emailController.text.trim(),
           imageUrl: _imageUrl,
-          isOpen: _isOpen,
+          isOpen: currentRestaurant.isOpen,
           rating: currentRestaurant.rating,
           reviewCount: currentRestaurant.reviewCount,
           deliveryFee: currentRestaurant.deliveryFee,
@@ -145,14 +180,16 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
           createdAt: currentRestaurant.createdAt,
           updatedAt: DateTime.now(),
         );
-        
+
         await restaurantProvider.updateRestaurant(updatedRestaurant);
       }
 
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Profile updated successfully!'),
-          backgroundColor: Colors.green,
+        SnackBar(
+          content: Text(
+            AppStrings.translate(context, 'Profile updated successfully!'),
+          ),
+          backgroundColor: SnakoColors.mintTea,
         ),
       );
 
@@ -160,8 +197,14 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     } catch (e) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Error updating profile: $e'),
-          backgroundColor: Colors.red,
+          content: Text(
+            AppStrings.format(
+              context,
+              'Error updating profile: {error}',
+              values: {'error': '$e'},
+            ),
+          ),
+          backgroundColor: SnakoColors.harissa,
         ),
       );
     } finally {
@@ -175,17 +218,18 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Edit Profile'),
+        title: Text(AppStrings.translate(context, 'Edit Profile')),
         actions: [
           TextButton(
             onPressed: _isLoading ? null : _saveProfile,
-            child: _isLoading
-                ? const SizedBox(
-                    width: 20,
-                    height: 20,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : const Text('Save'),
+            child:
+                _isLoading
+                    ? const SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                    : Text(AppStrings.translate(context, 'Save')),
           ),
         ],
       ),
@@ -210,24 +254,35 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                           color: Colors.grey[200],
                           border: Border.all(color: Colors.grey, width: 2),
                         ),
-                        child: _imageUrl != null && _imageUrl!.isNotEmpty
-                            ? ClipOval(
-                                child: Image.network(
-                                  _imageUrl!,
-                                  fit: BoxFit.cover,
-                                  errorBuilder: (context, error, stackTrace) {
-                                    return const Icon(Icons.restaurant, size: 60, color: Colors.grey);
-                                  },
+                        child:
+                            _imageUrl != null && _imageUrl!.isNotEmpty
+                                ? ClipOval(
+                                  child: Image.network(
+                                    _imageUrl!,
+                                    fit: BoxFit.cover,
+                                    errorBuilder: (context, error, stackTrace) {
+                                      return const Icon(
+                                        Icons.restaurant,
+                                        size: 60,
+                                        color: Colors.grey,
+                                      );
+                                    },
+                                  ),
+                                )
+                                : const Icon(
+                                  Icons.restaurant,
+                                  size: 60,
+                                  color: Colors.grey,
                                 ),
-                              )
-                            : const Icon(Icons.restaurant, size: 60, color: Colors.grey),
                       ),
                     ),
                     const SizedBox(height: 8),
                     TextButton.icon(
                       onPressed: _pickImage,
                       icon: const Icon(Icons.camera_alt),
-                      label: const Text('Change Photo'),
+                      label: Text(
+                        AppStrings.translate(context, 'Change Photo'),
+                      ),
                     ),
                   ],
                 ),
@@ -238,14 +293,17 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
               // Restaurant Name
               TextFormField(
                 controller: _nameController,
-                decoration: const InputDecoration(
-                  labelText: 'Restaurant Name',
+                decoration: InputDecoration(
+                  labelText: AppStrings.translate(context, 'Restaurant Name'),
                   prefixIcon: Icon(Icons.restaurant),
                   border: OutlineInputBorder(),
                 ),
                 validator: (value) {
                   if (value == null || value.trim().isEmpty) {
-                    return 'Please enter restaurant name';
+                    return AppStrings.translateValidation(
+                      context,
+                      'Please enter restaurant name',
+                    );
                   }
                   return null;
                 },
@@ -256,15 +314,18 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
               // Description
               TextFormField(
                 controller: _descriptionController,
-                decoration: const InputDecoration(
-                  labelText: 'Description',
+                decoration: InputDecoration(
+                  labelText: AppStrings.translate(context, 'Description'),
                   prefixIcon: Icon(Icons.description),
                   border: OutlineInputBorder(),
                 ),
                 maxLines: 3,
                 validator: (value) {
                   if (value == null || value.trim().isEmpty) {
-                    return 'Please enter description';
+                    return AppStrings.translateValidation(
+                      context,
+                      'Please enter description',
+                    );
                   }
                   return null;
                 },
@@ -275,14 +336,24 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
               // Address
               TextFormField(
                 controller: _addressController,
-                decoration: const InputDecoration(
-                  labelText: 'Address',
+                readOnly: true,
+                onTap: _pickAddressOnMap,
+                decoration: InputDecoration(
+                  labelText: AppStrings.translate(context, 'Address'),
+                  helperText: AppStrings.translate(
+                    context,
+                    'Tap to choose on Google Maps',
+                  ),
                   prefixIcon: Icon(Icons.location_on),
+                  suffixIcon: const Icon(Icons.map_outlined),
                   border: OutlineInputBorder(),
                 ),
                 validator: (value) {
                   if (value == null || value.trim().isEmpty) {
-                    return 'Please enter address';
+                    return AppStrings.translateValidation(
+                      context,
+                      'Please enter address',
+                    );
                   }
                   return null;
                 },
@@ -293,15 +364,18 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
               // Phone
               TextFormField(
                 controller: _phoneController,
-                decoration: const InputDecoration(
-                  labelText: 'Phone',
+                decoration: InputDecoration(
+                  labelText: AppStrings.translate(context, 'Phone'),
                   prefixIcon: Icon(Icons.phone),
                   border: OutlineInputBorder(),
                 ),
                 keyboardType: TextInputType.phone,
                 validator: (value) {
                   if (value == null || value.trim().isEmpty) {
-                    return 'Please enter phone number';
+                    return AppStrings.translateValidation(
+                      context,
+                      'Please enter phone number',
+                    );
                   }
                   return null;
                 },
@@ -312,18 +386,24 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
               // Email
               TextFormField(
                 controller: _emailController,
-                decoration: const InputDecoration(
-                  labelText: 'Email',
+                decoration: InputDecoration(
+                  labelText: AppStrings.translate(context, 'Email'),
                   prefixIcon: Icon(Icons.email),
                   border: OutlineInputBorder(),
                 ),
                 keyboardType: TextInputType.emailAddress,
                 validator: (value) {
                   if (value == null || value.trim().isEmpty) {
-                    return 'Please enter email';
+                    return AppStrings.translateValidation(
+                      context,
+                      'Please enter email',
+                    );
                   }
                   if (!value.contains('@')) {
-                    return 'Please enter a valid email';
+                    return AppStrings.translateValidation(
+                      context,
+                      'Please enter a valid email',
+                    );
                   }
                   return null;
                 },
@@ -331,21 +411,21 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
 
               const SizedBox(height: 16),
 
-              // Open/Closed Status
+              // Open/closed is run by the opening hours and the emergency
+              // button, so saving the profile never changes it.
               Card(
-                child: SwitchListTile(
-                  title: const Text('Restaurant Status'),
-                  subtitle: Text(_isOpen ? 'Open' : 'Closed'),
-                  value: _isOpen,
-                  onChanged: (value) {
-                    setState(() {
-                      _isOpen = value;
-                    });
-                  },
-                  secondary: Icon(
-                    _isOpen ? Icons.restaurant : Icons.restaurant_menu,
-                    color: _isOpen ? Colors.green : Colors.red,
+                child: ListTile(
+                  leading: const Icon(Icons.schedule),
+                  title: Text(AppStrings.translate(context, 'Opening hours')),
+                  subtitle: Text(
+                    AppStrings.translate(
+                      context,
+                      'Set the days and times your store opens',
+                    ),
                   ),
+                  trailing: const Icon(Icons.arrow_forward_ios),
+                  onTap:
+                      () => Navigator.of(context).pushNamed('/opening-hours'),
                 ),
               ),
 
@@ -355,7 +435,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
               SizedBox(
                 width: double.infinity,
                 child: CustomButton(
-                  text: 'Save Changes',
+                  text: AppStrings.translate(context, 'Save Changes'),
                   onPressed: _isLoading ? null : _saveProfile,
                   icon: Icons.save,
                 ),

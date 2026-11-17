@@ -79,7 +79,7 @@ class PaymentMethod {
 
 class PaymentMethodsProvider extends ChangeNotifier {
   final FirestoreService _firestoreService = FirestoreService();
-  
+
   List<PaymentMethod> _paymentMethods = [];
   bool _isLoading = false;
   String? _error;
@@ -95,47 +95,53 @@ class PaymentMethodsProvider extends ChangeNotifier {
 
     try {
       // Load from Firestore using PaymentMethodService
-      final paymentMethodsData = await PaymentMethodService.getUserPaymentMethods(userId);
-      
+      final paymentMethodsData =
+          await PaymentMethodService.getUserPaymentMethods(userId);
+
       // Convert Map data to PaymentMethod objects
-      _paymentMethods = paymentMethodsData.map((data) {
-        DateTime createdAt;
-        DateTime updatedAt;
-        
-        if (data['createdAt'] is DateTime) {
-          createdAt = data['createdAt'];
-        } else if (data['createdAt'] is int) {
-          createdAt = DateTime.fromMillisecondsSinceEpoch(data['createdAt']);
-        } else {
-          createdAt = DateTime.now();
-        }
-        
-        if (data['updatedAt'] is DateTime) {
-          updatedAt = data['updatedAt'];
-        } else if (data['updatedAt'] is int) {
-          updatedAt = DateTime.fromMillisecondsSinceEpoch(data['updatedAt']);
-        } else {
-          updatedAt = DateTime.now();
-        }
-        
-        return PaymentMethod(
-          id: data['id'] ?? '',
-          type: data['type'] ?? 'card',
-          cardNumber: data['cardNumber'] ?? '',
-          cardHolder: data['cardHolder'] ?? '',
-          expiryDate: data['expiryDate'] ?? '',
-          cvv: data['cvv'] ?? '',
-          isDefault: data['isDefault'] ?? false,
-          createdAt: createdAt,
-          updatedAt: updatedAt,
-        );
-      }).toList();
-      
+      _paymentMethods =
+          paymentMethodsData.map((data) {
+            DateTime createdAt;
+            DateTime updatedAt;
+
+            if (data['createdAt'] is DateTime) {
+              createdAt = data['createdAt'];
+            } else if (data['createdAt'] is int) {
+              createdAt = DateTime.fromMillisecondsSinceEpoch(
+                data['createdAt'],
+              );
+            } else {
+              createdAt = DateTime.now();
+            }
+
+            if (data['updatedAt'] is DateTime) {
+              updatedAt = data['updatedAt'];
+            } else if (data['updatedAt'] is int) {
+              updatedAt = DateTime.fromMillisecondsSinceEpoch(
+                data['updatedAt'],
+              );
+            } else {
+              updatedAt = DateTime.now();
+            }
+
+            return PaymentMethod(
+              id: data['id'] ?? '',
+              type: data['type'] ?? 'card',
+              cardNumber: data['cardNumber'] ?? '',
+              cardHolder: data['cardHolder'] ?? '',
+              expiryDate: data['expiryDate'] ?? '',
+              cvv: data['cvv'] ?? '',
+              isDefault: data['isDefault'] ?? false,
+              createdAt: createdAt,
+              updatedAt: updatedAt,
+            );
+          }).toList();
+
       print('Loaded ${_paymentMethods.length} payment methods from Firebase');
       for (var pm in _paymentMethods) {
         print('Payment Method: ${pm.cardHolder} - ${pm.cardNumber}');
       }
-      
+
       _setLoading(false);
       notifyListeners();
     } catch (e) {
@@ -145,7 +151,10 @@ class PaymentMethodsProvider extends ChangeNotifier {
   }
 
   // Add new payment method
-  Future<void> addPaymentMethod(String userId, PaymentMethod paymentMethod) async {
+  Future<void> addPaymentMethod(
+    String userId,
+    PaymentMethod paymentMethod,
+  ) async {
     _setLoading(true);
     _clearError();
 
@@ -170,8 +179,11 @@ class PaymentMethodsProvider extends ChangeNotifier {
         'createdAt': paymentMethod.createdAt,
         'updatedAt': paymentMethod.updatedAt,
       };
-      final paymentMethodId = await PaymentMethodService.addPaymentMethod(userId, paymentMethodData);
-      
+      final paymentMethodId = await PaymentMethodService.addPaymentMethod(
+        userId,
+        paymentMethodData,
+      );
+
       if (paymentMethodId != null) {
         // Update the local payment method with the Firebase ID
         final index = _paymentMethods.indexOf(paymentMethod);
@@ -196,7 +208,10 @@ class PaymentMethodsProvider extends ChangeNotifier {
   }
 
   // Update payment method
-  Future<void> updatePaymentMethod(String userId, PaymentMethod paymentMethod) async {
+  Future<void> updatePaymentMethod(
+    String userId,
+    PaymentMethod paymentMethod,
+  ) async {
     _setLoading(true);
     _clearError();
 
@@ -213,8 +228,11 @@ class PaymentMethodsProvider extends ChangeNotifier {
         'createdAt': paymentMethod.createdAt,
         'updatedAt': paymentMethod.updatedAt,
       };
-      final success = await PaymentMethodService.updatePaymentMethod(userId, paymentMethodData);
-      
+      final success = await PaymentMethodService.updatePaymentMethod(
+        userId,
+        paymentMethodData,
+      );
+
       if (success) {
         // Reload payment methods to get the updated list
         await loadPaymentMethods(userId);
@@ -229,14 +247,20 @@ class PaymentMethodsProvider extends ChangeNotifier {
   }
 
   // Delete payment method
-  Future<void> deletePaymentMethod(String userId, String paymentMethodId) async {
+  Future<void> deletePaymentMethod(
+    String userId,
+    String paymentMethodId,
+  ) async {
     _setLoading(true);
     _clearError();
 
     try {
       // Delete from Firestore using PaymentMethodService
-      final success = await PaymentMethodService.deletePaymentMethod(userId, paymentMethodId);
-      
+      final success = await PaymentMethodService.deletePaymentMethod(
+        userId,
+        paymentMethodId,
+      );
+
       if (success) {
         // Reload payment methods to get the updated list
         await loadPaymentMethods(userId);
@@ -251,14 +275,20 @@ class PaymentMethodsProvider extends ChangeNotifier {
   }
 
   // Set default payment method
-  Future<void> setDefaultPaymentMethod(String userId, String paymentMethodId) async {
+  Future<void> setDefaultPaymentMethod(
+    String userId,
+    String paymentMethodId,
+  ) async {
     _setLoading(true);
     _clearError();
 
     try {
       // Set default in Firestore using PaymentMethodService
-      final success = await PaymentMethodService.setDefaultPaymentMethod(userId, paymentMethodId);
-      
+      final success = await PaymentMethodService.setDefaultPaymentMethod(
+        userId,
+        paymentMethodId,
+      );
+
       if (success) {
         // Reload payment methods to get the updated list
         await loadPaymentMethods(userId);

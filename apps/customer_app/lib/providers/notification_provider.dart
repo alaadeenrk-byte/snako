@@ -5,7 +5,7 @@ import '../services/notification_service.dart';
 class NotificationProvider extends ChangeNotifier {
   bool _orderUpdates = true;
   bool _deliveryUpdates = true;
-  
+
   bool _isLoading = false;
   String? _error;
 
@@ -30,7 +30,7 @@ class NotificationProvider extends ChangeNotifier {
 
       // In a real app, you would save these preferences to Firestore
       // await _firestoreService.updateNotificationPreferences(userId, preferences);
-      
+
       _setLoading(false);
       notifyListeners();
     } catch (e) {
@@ -47,11 +47,11 @@ class NotificationProvider extends ChangeNotifier {
     try {
       // In a real app, you would load from Firestore
       // final preferences = await _firestoreService.getNotificationPreferences(userId);
-      
+
       // For now, use default values
       _orderUpdates = true;
       _deliveryUpdates = true;
-      
+
       _setLoading(false);
       notifyListeners();
     } catch (e) {
@@ -88,7 +88,6 @@ class NotificationProvider extends ChangeNotifier {
       );
     }
   }
-
 
   void _setLoading(bool loading) {
     _isLoading = loading;

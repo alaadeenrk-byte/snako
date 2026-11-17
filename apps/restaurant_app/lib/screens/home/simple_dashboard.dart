@@ -59,7 +59,7 @@ class _SimpleDashboardState extends State<SimpleDashboard> {
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
         gradient: LinearGradient(
-          colors: [Colors.blue[600]!, Colors.blue[400]!],
+          colors: [SnakoColors.harissa!, SnakoColors.harissa!],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
@@ -69,12 +69,10 @@ class _SimpleDashboardState extends State<SimpleDashboard> {
         children: [
           CircleAvatar(
             radius: 30,
-            backgroundColor: Colors.white.withOpacity(0.2),
-            child: const Icon(
-              Icons.restaurant,
-              size: 30,
-              color: Colors.white,
-            ),
+            backgroundColor: Theme.of(
+              context,
+            ).colorScheme.surface.withOpacity(0.2),
+            child: const Icon(Icons.restaurant, size: 30, color: Colors.white),
           ),
           const SizedBox(width: 16),
           Expanded(
@@ -106,9 +104,18 @@ class _SimpleDashboardState extends State<SimpleDashboard> {
   }
 
   Widget _buildStatsCards(List orders) {
-    final pendingOrders = orders.where((order) => order.status.toString().contains('pending')).length;
-    final confirmedOrders = orders.where((order) => order.status.toString().contains('confirmed')).length;
-    final preparingOrders = orders.where((order) => order.status.toString().contains('preparing')).length;
+    final pendingOrders =
+        orders
+            .where((order) => order.status.toString().contains('pending'))
+            .length;
+    final confirmedOrders =
+        orders
+            .where((order) => order.status.toString().contains('confirmed'))
+            .length;
+    final preparingOrders =
+        orders
+            .where((order) => order.status.toString().contains('preparing'))
+            .length;
     final totalOrders = orders.length;
 
     return Column(
@@ -116,10 +123,7 @@ class _SimpleDashboardState extends State<SimpleDashboard> {
       children: [
         const Text(
           'Order Statistics',
-          style: TextStyle(
-            fontSize: 20,
-            fontWeight: FontWeight.bold,
-          ),
+          style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
         ),
         const SizedBox(height: 16),
         Row(
@@ -129,7 +133,7 @@ class _SimpleDashboardState extends State<SimpleDashboard> {
                 'Total Orders',
                 totalOrders.toString(),
                 Icons.shopping_bag,
-                Colors.blue,
+                SnakoColors.harissa,
               ),
             ),
             const SizedBox(width: 12),
@@ -138,7 +142,7 @@ class _SimpleDashboardState extends State<SimpleDashboard> {
                 'Pending',
                 pendingOrders.toString(),
                 Icons.pending,
-                Colors.orange,
+                SnakoColors.harissa,
               ),
             ),
           ],
@@ -151,7 +155,7 @@ class _SimpleDashboardState extends State<SimpleDashboard> {
                 'Confirmed',
                 confirmedOrders.toString(),
                 Icons.check_circle,
-                Colors.green,
+                SnakoColors.mintTea,
               ),
             ),
             const SizedBox(width: 12),
@@ -160,7 +164,7 @@ class _SimpleDashboardState extends State<SimpleDashboard> {
                 'Preparing',
                 preparingOrders.toString(),
                 Icons.restaurant,
-                Colors.purple,
+                SnakoColors.harissa,
               ),
             ),
           ],
@@ -169,11 +173,16 @@ class _SimpleDashboardState extends State<SimpleDashboard> {
     );
   }
 
-  Widget _buildStatCard(String title, String value, IconData icon, Color color) {
+  Widget _buildStatCard(
+    String title,
+    String value,
+    IconData icon,
+    Color color,
+  ) {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: Theme.of(context).colorScheme.surface,
         borderRadius: BorderRadius.circular(12),
         boxShadow: [
           BoxShadow(
@@ -186,11 +195,7 @@ class _SimpleDashboardState extends State<SimpleDashboard> {
       ),
       child: Column(
         children: [
-          Icon(
-            icon,
-            color: color,
-            size: 32,
-          ),
+          Icon(icon, color: color, size: 32),
           const SizedBox(height: 8),
           Text(
             value,
@@ -203,10 +208,7 @@ class _SimpleDashboardState extends State<SimpleDashboard> {
           const SizedBox(height: 4),
           Text(
             title,
-            style: TextStyle(
-              fontSize: 12,
-              color: Colors.grey[600],
-            ),
+            style: TextStyle(fontSize: 12, color: Colors.grey[600]),
             textAlign: TextAlign.center,
           ),
         ],
@@ -225,17 +227,14 @@ class _SimpleDashboardState extends State<SimpleDashboard> {
           children: [
             const Text(
               'Recent Orders',
-              style: TextStyle(
-                fontSize: 20,
-                fontWeight: FontWeight.bold,
-              ),
+              style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
             ),
             TextButton(
               onPressed: () {
                 // Navigate to orders screen
                 Navigator.of(context).pushNamed('/orders');
               },
-              child: const Text('View All'),
+              child: Text(AppStrings.translate(context, 'View All')),
             ),
           ],
         ),
@@ -250,11 +249,7 @@ class _SimpleDashboardState extends State<SimpleDashboard> {
             ),
             child: const Column(
               children: [
-                Icon(
-                  Icons.shopping_bag_outlined,
-                  size: 48,
-                  color: Colors.grey,
-                ),
+                Icon(Icons.shopping_bag_outlined, size: 48, color: Colors.grey),
                 SizedBox(height: 16),
                 Text(
                   'No orders yet',
@@ -267,10 +262,7 @@ class _SimpleDashboardState extends State<SimpleDashboard> {
                 SizedBox(height: 8),
                 Text(
                   'Customer orders will appear here',
-                  style: TextStyle(
-                    fontSize: 14,
-                    color: Colors.grey,
-                  ),
+                  style: TextStyle(fontSize: 14, color: Colors.grey),
                 ),
               ],
             ),
@@ -286,7 +278,7 @@ class _SimpleDashboardState extends State<SimpleDashboard> {
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: Theme.of(context).colorScheme.surface,
         borderRadius: BorderRadius.circular(12),
         boxShadow: [
           BoxShadow(
@@ -300,7 +292,9 @@ class _SimpleDashboardState extends State<SimpleDashboard> {
       child: Row(
         children: [
           CircleAvatar(
-            backgroundColor: _getStatusColor(order.status.toString()).withOpacity(0.1),
+            backgroundColor: _getStatusColor(
+              order.status.toString(),
+            ).withOpacity(0.1),
             child: Icon(
               _getStatusIcon(order.status.toString()),
               color: _getStatusColor(order.status.toString()),
@@ -321,17 +315,14 @@ class _SimpleDashboardState extends State<SimpleDashboard> {
                 const SizedBox(height: 4),
                 Text(
                   order.customerName ?? 'Unknown Customer',
-                  style: TextStyle(
-                    color: Colors.grey[600],
-                    fontSize: 14,
-                  ),
+                  style: TextStyle(color: Colors.grey[600], fontSize: 14),
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  Formatters.formatHungarianForint(order.total),
-                  style: const TextStyle(
+                  Formatters.formatPrice(order.total),
+                  style: TextStyle(
                     fontWeight: FontWeight.bold,
-                    color: Colors.green,
+                    color: Theme.of(context).colorScheme.onSurface,
                     fontSize: 16,
                   ),
                 ),
@@ -361,19 +352,19 @@ class _SimpleDashboardState extends State<SimpleDashboard> {
   Color _getStatusColor(String status) {
     switch (status.toLowerCase()) {
       case 'pending':
-        return Colors.orange;
+        return SnakoColors.harissa;
       case 'confirmed':
-        return Colors.blue;
+        return SnakoColors.harissa;
       case 'preparing':
-        return Colors.purple;
+        return SnakoColors.harissa;
       case 'ready':
-        return Colors.amber;
+        return SnakoColors.semoule;
       case 'pickedup':
-        return Colors.indigo;
+        return Theme.of(context).colorScheme.onSurface;
       case 'delivered':
-        return Colors.green;
+        return SnakoColors.mintTea;
       case 'cancelled':
-        return Colors.red;
+        return SnakoColors.harissa;
       default:
         return Colors.grey;
     }

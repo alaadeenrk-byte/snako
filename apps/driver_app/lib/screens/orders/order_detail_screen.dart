@@ -23,10 +23,11 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
       final orderProvider = context.read<OrderProvider>();
       _order = orderProvider.myOrders.firstWhere(
         (order) => order.id == orderId,
-        orElse: () => orderProvider.availableOrders.firstWhere(
-          (order) => order.id == orderId,
-          orElse: () => throw Exception('Order not found'),
-        ),
+        orElse:
+            () => orderProvider.availableOrders.firstWhere(
+              (order) => order.id == orderId,
+              orElse: () => throw Exception('Order not found'),
+            ),
       );
     }
   }
@@ -35,19 +36,25 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
   Widget build(BuildContext context) {
     if (_order == null) {
       return Scaffold(
-        appBar: AppBar(title: const Text('Order Details')),
-        body: const Center(
-          child: Text('Order not found'),
+        appBar: AppBar(
+          title: Text(AppStrings.translate(context, 'Order Details')),
+        ),
+        body: Center(
+          child: Text(AppStrings.translate(context, 'Order not found')),
         ),
       );
     }
 
     return Scaffold(
       appBar: AppBar(
-        title: Text('Order #${_order!.id.substring(0, 8)}'),
-        actions: [
-          _buildStatusActions(),
-        ],
+        title: Text(
+          AppStrings.format(
+            context,
+            'Order #{id}',
+            values: {'id': _order!.id.substring(0, 8)},
+          ),
+        ),
+        actions: [_buildStatusActions()],
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
@@ -71,14 +78,27 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            Formatters.formatOrderStatus(_order!.status.name),
-                            style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                            AppStrings.translate(
+                              context,
+                              Formatters.formatOrderStatus(_order!.status.name),
+                            ),
+                            style: Theme.of(
+                              context,
+                            ).textTheme.headlineSmall?.copyWith(
                               fontWeight: FontWeight.bold,
                               color: _getStatusColor(_order!.status),
                             ),
                           ),
                           Text(
-                            'Order placed ${Formatters.formatRelativeTime(_order!.createdAt)}',
+                            AppStrings.format(
+                              context,
+                              'Order placed {time}',
+                              values: {
+                                'time': Formatters.formatRelativeTime(
+                                  _order!.createdAt,
+                                ),
+                              },
+                            ),
                             style: TextStyle(color: Colors.grey[600]),
                           ),
                         ],
@@ -92,10 +112,10 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
 
             // Restaurant Information
             Text(
-              'Restaurant Information',
-              style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                fontWeight: FontWeight.bold,
-              ),
+              AppStrings.translate(context, 'Restaurant Information'),
+              style: Theme.of(
+                context,
+              ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 8),
             Card(
@@ -103,9 +123,15 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                 padding: const EdgeInsets.all(16),
                 child: Column(
                   children: [
-                    _buildInfoRow('Restaurant', _order!.restaurantName ?? 'N/A'),
+                    _buildInfoRow(
+                      'Restaurant',
+                      _order!.restaurantName ?? 'N/A',
+                    ),
                     _buildInfoRow('Phone', _order!.restaurantPhone ?? 'N/A'),
-                    _buildInfoRow('Address', _order!.restaurantAddress ?? 'N/A'),
+                    _buildInfoRow(
+                      'Address',
+                      _order!.restaurantAddress ?? 'N/A',
+                    ),
                   ],
                 ),
               ),
@@ -114,10 +140,10 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
 
             // Customer Information
             Text(
-              'Customer Information',
-              style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                fontWeight: FontWeight.bold,
-              ),
+              AppStrings.translate(context, 'Customer Information'),
+              style: Theme.of(
+                context,
+              ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 8),
             Card(
@@ -136,17 +162,20 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
 
             // Order Items
             Text(
-              'Order Items',
-              style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                fontWeight: FontWeight.bold,
-              ),
+              AppStrings.translate(context, 'Order Items'),
+              style: Theme.of(
+                context,
+              ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 8),
             Card(
               child: Padding(
                 padding: const EdgeInsets.all(16),
                 child: Column(
-                  children: _order!.items.map((item) => _buildOrderItem(item)).toList(),
+                  children:
+                      _order!.items
+                          .map((item) => _buildOrderItem(item))
+                          .toList(),
                 ),
               ),
             ),
@@ -154,10 +183,10 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
 
             // Order Summary
             Text(
-              'Order Summary',
-              style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                fontWeight: FontWeight.bold,
-              ),
+              AppStrings.translate(context, 'Order Summary'),
+              style: Theme.of(
+                context,
+              ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 8),
             Card(
@@ -174,6 +203,37 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                       _order!.totalAmount,
                       isTotal: true,
                     ),
+                    const SizedBox(height: 8),
+                    Row(
+                      children: [
+                        Icon(
+                          _order!.paymentMethod == PaymentMethod.cash
+                              ? Icons.payments_outlined
+                              : Icons.credit_card,
+                          size: 18,
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            _order!.paymentMethod == PaymentMethod.cash
+                                ? AppStrings.format(
+                                  context,
+                                  'Cash on delivery: collect {amount}',
+                                  values: {
+                                    'amount': Formatters.formatPrice(
+                                      _order!.totalAmount,
+                                    ),
+                                  },
+                                )
+                                : AppStrings.translate(
+                                  context,
+                                  'Paid by card: nothing to collect',
+                                ),
+                            style: const TextStyle(fontWeight: FontWeight.w600),
+                          ),
+                        ),
+                      ],
+                    ),
                   ],
                 ),
               ),
@@ -183,10 +243,10 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
             // Special Instructions
             if (_order!.specialInstructions?.isNotEmpty == true) ...[
               Text(
-                'Special Instructions',
-                style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                  fontWeight: FontWeight.bold,
-                ),
+                AppStrings.translate(context, 'Special Instructions'),
+                style: Theme.of(
+                  context,
+                ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: 8),
               Card(
@@ -211,7 +271,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
           SizedBox(
             width: 80,
             child: Text(
-              '$label:',
+              '${AppStrings.translate(context, label)}:',
               style: const TextStyle(fontWeight: FontWeight.w500),
             ),
           ),
@@ -237,10 +297,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                 if (item.specialInstructions?.isNotEmpty == true)
                   Text(
                     item.specialInstructions ?? '',
-                    style: TextStyle(
-                      color: Colors.grey[600],
-                      fontSize: 12,
-                    ),
+                    style: TextStyle(color: Colors.grey[600], fontSize: 12),
                   ),
               ],
             ),
@@ -248,7 +305,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
           Text('${item.quantity}x'),
           const SizedBox(width: 16),
           Text(
-            Formatters.formatHungarianForint(item.price * item.quantity),
+            Formatters.formatPrice(item.price * item.quantity),
             style: const TextStyle(fontWeight: FontWeight.bold),
           ),
         ],
@@ -263,18 +320,18 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           Text(
-            label,
+            AppStrings.translate(context, label),
             style: TextStyle(
               fontWeight: isTotal ? FontWeight.bold : FontWeight.w500,
               fontSize: isTotal ? 16 : 14,
             ),
           ),
           Text(
-            Formatters.formatHungarianForint(amount),
+            Formatters.formatPrice(amount),
             style: TextStyle(
               fontWeight: FontWeight.bold,
               fontSize: isTotal ? 16 : 14,
-              color: isTotal ? Colors.green : null,
+              color: isTotal ? Theme.of(context).colorScheme.onSurface : null,
             ),
           ),
         ],
@@ -288,19 +345,19 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
         return ElevatedButton(
           onPressed: () => _pickupOrder(),
           style: ElevatedButton.styleFrom(
-            backgroundColor: Colors.blue,
+            backgroundColor: SnakoColors.harissa,
             foregroundColor: Colors.white,
           ),
-          child: const Text('Pickup Order'),
+          child: Text(AppStrings.translate(context, 'Pickup Order')),
         );
       case OrderStatus.pickedup:
         return ElevatedButton(
           onPressed: () => _deliverOrder(),
           style: ElevatedButton.styleFrom(
-            backgroundColor: Colors.green,
+            backgroundColor: SnakoColors.mintTea,
             foregroundColor: Colors.white,
           ),
-          child: const Text('Mark Delivered'),
+          child: Text(AppStrings.translate(context, 'Mark Delivered')),
         );
       default:
         return const SizedBox.shrink();
@@ -311,12 +368,16 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     final orderProvider = context.read<OrderProvider>();
     orderProvider.pickupOrder(_order!.id);
     setState(() {
-      _order = orderProvider.myOrders.firstWhere((order) => order.id == _order!.id);
+      _order = orderProvider.myOrders.firstWhere(
+        (order) => order.id == _order!.id,
+      );
     });
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Order picked up successfully!'),
-        backgroundColor: Colors.blue,
+      SnackBar(
+        content: Text(
+          AppStrings.translate(context, 'Order picked up successfully!'),
+        ),
+        backgroundColor: SnakoColors.mintTea,
       ),
     );
   }
@@ -325,12 +386,16 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     final orderProvider = context.read<OrderProvider>();
     orderProvider.deliverOrder(_order!.id);
     setState(() {
-      _order = orderProvider.myOrders.firstWhere((order) => order.id == _order!.id);
+      _order = orderProvider.myOrders.firstWhere(
+        (order) => order.id == _order!.id,
+      );
     });
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Order delivered successfully!'),
-        backgroundColor: Colors.green,
+      SnackBar(
+        content: Text(
+          AppStrings.translate(context, 'Order delivered successfully!'),
+        ),
+        backgroundColor: SnakoColors.mintTea,
       ),
     );
   }
@@ -338,20 +403,20 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
   Color _getStatusColor(OrderStatus status) {
     switch (status) {
       case OrderStatus.pending:
-        return Colors.orange;
+        return SnakoColors.harissa;
       case OrderStatus.confirmed:
-        return Colors.blue;
+        return SnakoColors.harissa;
       case OrderStatus.preparing:
-        return Colors.purple;
+        return SnakoColors.harissa;
       case OrderStatus.ready:
-        return Colors.green;
+        return SnakoColors.mintTea;
       case OrderStatus.pickedup:
       case OrderStatus.pickedUp:
-        return Colors.teal;
+        return SnakoColors.mintTea;
       case OrderStatus.delivered:
-        return Colors.green;
+        return SnakoColors.mintTea;
       case OrderStatus.cancelled:
-        return Colors.red;
+        return SnakoColors.harissa;
     }
   }
 
@@ -375,6 +440,3 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     }
   }
 }
-
-
-

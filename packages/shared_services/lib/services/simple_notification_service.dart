@@ -16,9 +16,11 @@ class SimpleNotificationService {
       await _firestore.collection('notifications').add({
         'userId': userId,
         'title': title,
+        'message': body,
         'body': body,
         'orderId': orderId,
         'type': type ?? 'general',
+        'read': false,
         'isRead': false,
         'createdAt': FieldValue.serverTimestamp(),
       });

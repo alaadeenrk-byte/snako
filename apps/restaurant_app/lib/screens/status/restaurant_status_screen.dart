@@ -17,12 +17,14 @@ class _RestaurantStatusScreenState extends State<RestaurantStatusScreen> {
   bool _isLoading = false;
   String? _error;
 
+  String _tr(String text) => AppStrings.translate(context, text);
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Restaurant Status'),
-        backgroundColor: Colors.orange,
+        title: Text(_tr('Restaurant Status')),
+        backgroundColor: SnakoColors.harissa,
         foregroundColor: Colors.white,
         actions: [
           IconButton(
@@ -30,7 +32,9 @@ class _RestaurantStatusScreenState extends State<RestaurantStatusScreen> {
             onPressed: () {
               final authProvider = context.read<AuthProvider>();
               if (authProvider.user != null) {
-                context.read<RestaurantProvider>().loadRestaurant(authProvider.user!.id);
+                context.read<RestaurantProvider>().loadRestaurant(
+                  authProvider.user!.id,
+                );
               }
             },
           ),
@@ -39,7 +43,7 @@ class _RestaurantStatusScreenState extends State<RestaurantStatusScreen> {
       body: Consumer<RestaurantProvider>(
         builder: (context, restaurantProvider, child) {
           if (restaurantProvider.isLoading) {
-            return const LoadingWidget(message: 'Loading restaurant status...');
+            return LoadingWidget(message: _tr('Loading restaurant status...'));
           }
 
           if (restaurantProvider.error != null) {
@@ -56,14 +60,14 @@ class _RestaurantStatusScreenState extends State<RestaurantStatusScreen> {
 
           final restaurant = restaurantProvider.restaurant;
           if (restaurant == null) {
-            return const Center(
+            return Center(
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   Icon(Icons.restaurant, size: 64, color: Colors.grey),
                   SizedBox(height: 16),
                   Text(
-                    'Restaurant not found',
+                    _tr('Restaurant not found'),
                     style: TextStyle(fontSize: 16),
                     textAlign: TextAlign.center,
                   ),
@@ -98,18 +102,22 @@ class _RestaurantStatusScreenState extends State<RestaurantStatusScreen> {
                   Container(
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: Colors.red.shade50,
+                      color: SnakoColors.harissa.withValues(alpha: 0.08),
                       borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: Colors.red.shade200),
+                      border: Border.all(
+                        color: SnakoColors.harissa.withValues(alpha: 0.2),
+                      ),
                     ),
                     child: Row(
                       children: [
-                        Icon(Icons.error, color: Colors.red.shade700),
+                        Icon(Icons.error, color: SnakoColors.harissa),
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
                             _error!,
-                            style: TextStyle(color: Colors.red.shade700),
+                            style: TextStyle(
+                              color: Theme.of(context).colorScheme.primary,
+                            ),
                           ),
                         ),
                       ],
@@ -132,7 +140,7 @@ class _RestaurantStatusScreenState extends State<RestaurantStatusScreen> {
           children: [
             Row(
               children: [
-                Icon(Icons.restaurant, color: Colors.orange.shade700, size: 24),
+                Icon(Icons.restaurant, color: SnakoColors.harissa, size: 24),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
@@ -164,21 +172,27 @@ class _RestaurantStatusScreenState extends State<RestaurantStatusScreen> {
                   child: _buildInfoItem(
                     'Rating',
                     '${restaurant.rating.toStringAsFixed(1)} ',
-                    Colors.amber,
+                    SnakoColors.semoule,
                   ),
                 ),
                 Expanded(
                   child: _buildInfoItem(
                     'Reviews',
                     '${restaurant.reviewCount}',
-                    Colors.blue,
+                    SnakoColors.harissa,
                   ),
                 ),
                 Expanded(
                   child: _buildInfoItem(
                     'Delivery Time',
-                    '${restaurant.estimatedDeliveryTime} min',
-                    Colors.green,
+                    AppStrings.format(
+                      context,
+                      '{minutes} min',
+                      values: {
+                        'minutes': restaurant.estimatedDeliveryTime.toString(),
+                      },
+                    ),
+                    SnakoColors.mintTea,
                   ),
                 ),
               ],
@@ -201,11 +215,8 @@ class _RestaurantStatusScreenState extends State<RestaurantStatusScreen> {
           ),
         ),
         Text(
-          label,
-          style: TextStyle(
-            fontSize: 12,
-            color: Colors.grey.shade600,
-          ),
+          _tr(label),
+          style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
         ),
       ],
     );
@@ -222,7 +233,10 @@ class _RestaurantStatusScreenState extends State<RestaurantStatusScreen> {
               children: [
                 Icon(
                   restaurant.isOpen ? Icons.check_circle : Icons.cancel,
-                  color: restaurant.isOpen ? Colors.green : Colors.red,
+                  color:
+                      restaurant.isOpen
+                          ? SnakoColors.mintTea
+                          : SnakoColors.harissa,
                   size: 24,
                 ),
                 const SizedBox(width: 12),
@@ -231,17 +245,26 @@ class _RestaurantStatusScreenState extends State<RestaurantStatusScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        restaurant.isOpen ? 'Restaurant is OPEN' : 'Restaurant is CLOSED',
+                        _tr(
+                          restaurant.isOpen
+                              ? 'Restaurant is OPEN'
+                              : 'Restaurant is CLOSED',
+                        ),
                         style: TextStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.bold,
-                          color: restaurant.isOpen ? Colors.green : Colors.red,
+                          color:
+                              restaurant.isOpen
+                                  ? Theme.of(context).colorScheme.onSurface
+                                  : Theme.of(context).colorScheme.primary,
                         ),
                       ),
                       Text(
-                        restaurant.isOpen 
-                            ? 'Accepting orders from customers'
-                            : 'Not accepting orders from customers',
+                        _tr(
+                          restaurant.isOpen
+                              ? 'Accepting orders from customers'
+                              : 'Not accepting orders from customers',
+                        ),
                         style: TextStyle(
                           color: Colors.grey.shade600,
                           fontSize: 14,
@@ -257,7 +280,7 @@ class _RestaurantStatusScreenState extends State<RestaurantStatusScreen> {
               children: [
                 Expanded(
                   child: Text(
-                    'Toggle restaurant status:',
+                    _tr('Toggle restaurant status:'),
                     style: const TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.w500,
@@ -266,18 +289,23 @@ class _RestaurantStatusScreenState extends State<RestaurantStatusScreen> {
                 ),
                 Switch(
                   value: restaurant.isOpen,
-                  onChanged: _isLoading ? null : (value) {
-                    _toggleRestaurantStatus(restaurant, value);
-                  },
-                  activeColor: Colors.green,
-                  inactiveThumbColor: Colors.red,
-                  inactiveTrackColor: Colors.red.shade200,
+                  onChanged:
+                      _isLoading
+                          ? null
+                          : (value) {
+                            _toggleRestaurantStatus(restaurant, value);
+                          },
+                  activeColor: SnakoColors.mintTea,
+                  inactiveThumbColor: SnakoColors.harissa,
+                  inactiveTrackColor: SnakoColors.harissa.withValues(
+                    alpha: 0.2,
+                  ),
                 ),
               ],
             ),
             if (_isLoading)
-              const Padding(
-                padding: EdgeInsets.only(top: 12),
+              Padding(
+                padding: const EdgeInsets.only(top: 12),
                 child: Row(
                   children: [
                     SizedBox(
@@ -286,7 +314,7 @@ class _RestaurantStatusScreenState extends State<RestaurantStatusScreen> {
                       child: CircularProgressIndicator(strokeWidth: 2),
                     ),
                     SizedBox(width: 8),
-                    Text('Updating status...'),
+                    Text(_tr('Updating status...')),
                   ],
                 ),
               ),
@@ -298,7 +326,10 @@ class _RestaurantStatusScreenState extends State<RestaurantStatusScreen> {
 
   Widget _buildStatusInfoCard(Restaurant restaurant) {
     return Card(
-      color: restaurant.isOpen ? Colors.green.shade50 : Colors.red.shade50,
+      color:
+          restaurant.isOpen
+              ? SnakoColors.mintTea.withValues(alpha: 0.08)
+              : SnakoColors.harissa.withValues(alpha: 0.08),
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
@@ -308,16 +339,26 @@ class _RestaurantStatusScreenState extends State<RestaurantStatusScreen> {
               children: [
                 Icon(
                   restaurant.isOpen ? Icons.info : Icons.warning,
-                  color: restaurant.isOpen ? Colors.green.shade700 : Colors.red.shade700,
+                  color:
+                      restaurant.isOpen
+                          ? SnakoColors.mintTea
+                          : SnakoColors.harissa,
                   size: 20,
                 ),
                 const SizedBox(width: 8),
                 Text(
-                  restaurant.isOpen ? 'Open Status Information' : 'Closed Status Information',
+                  _tr(
+                    restaurant.isOpen
+                        ? 'Open Status Information'
+                        : 'Closed Status Information',
+                  ),
                   style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.bold,
-                    color: restaurant.isOpen ? Colors.green.shade700 : Colors.red.shade700,
+                    color:
+                        restaurant.isOpen
+                            ? Theme.of(context).colorScheme.onSurface
+                            : Theme.of(context).colorScheme.primary,
                   ),
                 ),
               ],
@@ -325,36 +366,36 @@ class _RestaurantStatusScreenState extends State<RestaurantStatusScreen> {
             const SizedBox(height: 12),
             if (restaurant.isOpen) ...[
               _buildStatusInfoItem(
-                ' Customers can browse your menu',
+                'Customers can browse your menu',
                 'All menu items are visible to customers',
               ),
               _buildStatusInfoItem(
-                ' Customers can place orders',
+                'Customers can place orders',
                 'Orders will be sent to your restaurant app',
               ),
               _buildStatusInfoItem(
-                ' You will receive notifications',
+                'You will receive notifications',
                 'New orders will trigger notifications',
               ),
               _buildStatusInfoItem(
-                ' Drivers can accept deliveries',
+                'Drivers can accept deliveries',
                 'Your orders will appear in driver app',
               ),
             ] else ...[
               _buildStatusInfoItem(
-                ' Menu items are hidden',
+                'Menu items are hidden',
                 'Customers cannot see your menu items',
               ),
               _buildStatusInfoItem(
-                ' No new orders accepted',
+                'No new orders accepted',
                 'Customers cannot place orders',
               ),
               _buildStatusInfoItem(
-                ' Existing orders continue',
+                'Existing orders continue',
                 'Orders already placed will be processed',
               ),
               _buildStatusInfoItem(
-                ' Drivers cannot accept new deliveries',
+                'Drivers cannot accept new deliveries',
                 'Only existing orders will be delivered',
               ),
             ],
@@ -371,18 +412,12 @@ class _RestaurantStatusScreenState extends State<RestaurantStatusScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            title,
-            style: const TextStyle(
-              fontWeight: FontWeight.w500,
-              fontSize: 14,
-            ),
+            _tr(title),
+            style: const TextStyle(fontWeight: FontWeight.w500, fontSize: 14),
           ),
           Text(
-            description,
-            style: TextStyle(
-              color: Colors.grey.shade600,
-              fontSize: 12,
-            ),
+            _tr(description),
+            style: TextStyle(color: Colors.grey.shade600, fontSize: 12),
           ),
         ],
       ),
@@ -390,7 +425,8 @@ class _RestaurantStatusScreenState extends State<RestaurantStatusScreen> {
   }
 
   Widget _buildMenuItemsStatusCard(Restaurant restaurant) {
-    final availableItems = restaurant.menuItems.where((item) => item.isAvailable).length;
+    final availableItems =
+        restaurant.menuItems.where((item) => item.isAvailable).length;
     final totalItems = restaurant.menuItems.length;
 
     return Card(
@@ -401,14 +437,15 @@ class _RestaurantStatusScreenState extends State<RestaurantStatusScreen> {
           children: [
             Row(
               children: [
-                Icon(Icons.restaurant_menu, color: Colors.orange.shade700, size: 20),
+                Icon(
+                  Icons.restaurant_menu,
+                  color: SnakoColors.harissa,
+                  size: 20,
+                ),
                 const SizedBox(width: 8),
-                const Text(
-                  'Menu Items Status',
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                  ),
+                Text(
+                  _tr('Menu Items Status'),
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
                 ),
               ],
             ),
@@ -417,23 +454,23 @@ class _RestaurantStatusScreenState extends State<RestaurantStatusScreen> {
               children: [
                 Expanded(
                   child: _buildMenuInfoItem(
-                    'Total Items',
+                    _tr('Total Items'),
                     '$totalItems',
-                    Colors.blue,
+                    SnakoColors.harissa,
                   ),
                 ),
                 Expanded(
                   child: _buildMenuInfoItem(
-                    'Available',
+                    _tr('Available'),
                     '$availableItems',
-                    Colors.green,
+                    SnakoColors.mintTea,
                   ),
                 ),
                 Expanded(
                   child: _buildMenuInfoItem(
-                    'Unavailable',
+                    _tr('Unavailable'),
                     '${totalItems - availableItems}',
-                    Colors.red,
+                    SnakoColors.harissa,
                   ),
                 ),
               ],
@@ -443,19 +480,23 @@ class _RestaurantStatusScreenState extends State<RestaurantStatusScreen> {
               Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: Colors.orange.shade50,
+                  color: SnakoColors.harissa.withValues(alpha: 0.08),
                   borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: Colors.orange.shade200),
+                  border: Border.all(
+                    color: SnakoColors.harissa.withValues(alpha: 0.2),
+                  ),
                 ),
                 child: Row(
                   children: [
-                    Icon(Icons.warning, color: Colors.orange.shade700, size: 16),
+                    Icon(Icons.warning, color: SnakoColors.harissa, size: 16),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
-                        'Warning: No menu items are available. Customers cannot place orders.',
+                        _tr(
+                          'Warning: No menu items are available. Customers cannot place orders.',
+                        ),
                         style: TextStyle(
-                          color: Colors.orange.shade700,
+                          color: Theme.of(context).colorScheme.primary,
                           fontSize: 12,
                         ),
                       ),
@@ -481,17 +522,17 @@ class _RestaurantStatusScreenState extends State<RestaurantStatusScreen> {
           ),
         ),
         Text(
-          label,
-          style: TextStyle(
-            fontSize: 12,
-            color: Colors.grey.shade600,
-          ),
+          _tr(label),
+          style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
         ),
       ],
     );
   }
 
-  Future<void> _toggleRestaurantStatus(Restaurant restaurant, bool newStatus) async {
+  Future<void> _toggleRestaurantStatus(
+    Restaurant restaurant,
+    bool newStatus,
+  ) async {
     setState(() {
       _isLoading = true;
       _error = null;
@@ -499,33 +540,40 @@ class _RestaurantStatusScreenState extends State<RestaurantStatusScreen> {
 
     try {
       final restaurantProvider = context.read<RestaurantProvider>();
-      
+
       final updatedRestaurant = restaurant.copyWith(
         isOpen: newStatus,
         updatedAt: DateTime.now(),
       );
 
       await restaurantProvider.updateRestaurant(updatedRestaurant);
-      
+
       if (restaurantProvider.error == null) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              newStatus 
-                  ? 'Restaurant is now OPEN for orders' 
-                  : 'Restaurant is now CLOSED for orders',
+              _tr(
+                newStatus
+                    ? 'Restaurant is now OPEN for orders'
+                    : 'Restaurant is now CLOSED for orders',
+              ),
             ),
-            backgroundColor: newStatus ? Colors.green : Colors.red,
+            backgroundColor:
+                newStatus ? SnakoColors.mintTea : SnakoColors.harissa,
           ),
         );
       } else {
         setState(() {
-          _error = 'Failed to update restaurant status';
+          _error = _tr('Failed to update restaurant status');
         });
       }
     } catch (e) {
       setState(() {
-        _error = 'Error: $e';
+        _error = AppStrings.format(
+          context,
+          'Error: {error}',
+          values: {'error': e.toString()},
+        );
       });
     } finally {
       setState(() {
@@ -534,11 +582,3 @@ class _RestaurantStatusScreenState extends State<RestaurantStatusScreen> {
     }
   }
 }
-
-
-
-
-
-
-
-

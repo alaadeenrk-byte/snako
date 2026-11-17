@@ -6,6 +6,7 @@ import 'package:shared_models/shared_models.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/order_provider.dart';
 import 'order_detail_screen.dart';
+import '../../widgets/order_actions.dart';
 
 class OrdersScreen extends StatefulWidget {
   const OrdersScreen({super.key});
@@ -14,18 +15,21 @@ class OrdersScreen extends StatefulWidget {
   State<OrdersScreen> createState() => _OrdersScreenState();
 }
 
-class _OrdersScreenState extends State<OrdersScreen> with SingleTickerProviderStateMixin {
+class _OrdersScreenState extends State<OrdersScreen>
+    with SingleTickerProviderStateMixin {
   late TabController _tabController;
 
   @override
   void initState() {
     super.initState();
     _tabController = TabController(length: 4, vsync: this);
-    
+
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final authProvider = context.read<AuthProvider>();
       if (authProvider.user != null) {
-        context.read<OrderProvider>().loadRestaurantOrders(authProvider.user!.id);
+        context.read<OrderProvider>().loadRestaurantOrders(
+          authProvider.user!.id,
+        );
       }
     });
   }
@@ -40,21 +44,35 @@ class _OrdersScreenState extends State<OrdersScreen> with SingleTickerProviderSt
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Orders'),
+        title: Text(AppStrings.translate(context, 'Orders')),
         bottom: TabBar(
           controller: _tabController,
-          tabs: const [
-            Tab(text: 'Pending', icon: Icon(Icons.pending)),
-            Tab(text: 'Preparing', icon: Icon(Icons.restaurant)),
-            Tab(text: 'Ready', icon: Icon(Icons.check_circle)),
-            Tab(text: 'All', icon: Icon(Icons.list)),
+          tabs: [
+            Tab(
+              text: AppStrings.translate(context, 'Pending'),
+              icon: const Icon(Icons.pending),
+            ),
+            Tab(
+              text: AppStrings.translate(context, 'Preparing'),
+              icon: const Icon(Icons.restaurant),
+            ),
+            Tab(
+              text: AppStrings.translate(context, 'Ready'),
+              icon: const Icon(Icons.check_circle),
+            ),
+            Tab(
+              text: AppStrings.translate(context, 'All'),
+              icon: const Icon(Icons.list),
+            ),
           ],
         ),
       ),
       body: Consumer2<AuthProvider, OrderProvider>(
         builder: (context, authProvider, orderProvider, child) {
           if (orderProvider.isLoading) {
-            return const LoadingWidget(message: 'Loading orders...');
+            return LoadingWidget(
+              message: AppStrings.translate(context, 'Loading orders...'),
+            );
           }
 
           if (orderProvider.error != null) {
@@ -84,9 +102,12 @@ class _OrdersScreenState extends State<OrdersScreen> with SingleTickerProviderSt
 
   Widget _buildOrdersList(List<Order> orders) {
     if (orders.isEmpty) {
-      return const EmptyStateWidget(
-        title: 'No orders',
-        message: 'Orders will appear here when customers place them',
+      return EmptyStateWidget(
+        title: AppStrings.translate(context, 'No orders'),
+        message: AppStrings.translate(
+          context,
+          'Orders will appear here when customers place them',
+        ),
         icon: Icons.receipt_long,
       );
     }
@@ -101,41 +122,70 @@ class _OrdersScreenState extends State<OrdersScreen> with SingleTickerProviderSt
           child: ListTile(
             leading: CircleAvatar(
               backgroundColor: _getStatusColor(order.status),
-              child: Icon(
-                _getStatusIcon(order.status),
-                color: Colors.white,
+              child: Icon(_getStatusIcon(order.status), color: Colors.white),
+            ),
+            title: Text(
+              AppStrings.format(
+                context,
+                'Order #{id}',
+                values: {'id': order.id.substring(0, 8)},
               ),
             ),
-            title: Text('Order #${order.id.substring(0, 8)}'),
             subtitle: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 // Customer Information
                 if (order.customerName != null)
                   Text(
-                    'Customer: ${order.customerName}',
-                    style: const TextStyle(
+                    AppStrings.format(
+                      context,
+                      'Customer: {name}',
+                      values: {'name': order.customerName!},
+                    ),
+                    style: TextStyle(
                       fontWeight: FontWeight.bold,
-                      color: Colors.blue,
+                      color: Theme.of(context).colorScheme.primary,
                     ),
                   ),
                 if (order.customerPhone != null)
                   Text(
-                    'Phone: ${order.customerPhone}',
-                    style: const TextStyle(
-                      fontSize: 12,
-                      color: Colors.grey,
+                    AppStrings.format(
+                      context,
+                      'Phone: {phone}',
+                      values: {'phone': order.customerPhone!},
                     ),
+                    style: const TextStyle(fontSize: 12, color: Colors.grey),
                   ),
                 const SizedBox(height: 4),
                 // Order Details
-                Text('${order.items.length} items'),
                 Text(
-                  'Total: ${Formatters.formatHungarianForint(order.totalAmount)}',
+                  AppStrings.format(
+                    context,
+                    '{count} items',
+                    values: {'count': '${order.items.length}'},
+                  ),
+                ),
+                Text(
+                  AppStrings.format(
+                    context,
+                    'Total: {amount}',
+                    values: {
+                      'amount': Formatters.formatPrice(order.totalAmount),
+                    },
+                  ),
                   style: const TextStyle(fontWeight: FontWeight.bold),
                 ),
                 Text(
-                  'Status: ${Formatters.formatOrderStatus(order.status.name)}',
+                  AppStrings.format(
+                    context,
+                    'Status: {status}',
+                    values: {
+                      'status': AppStrings.translate(
+                        context,
+                        Formatters.formatOrderStatus(order.status.name),
+                      ),
+                    },
+                  ),
                   style: TextStyle(
                     color: _getStatusColor(order.status),
                     fontWeight: FontWeight.w500,
@@ -148,19 +198,22 @@ class _OrdersScreenState extends State<OrdersScreen> with SingleTickerProviderSt
               children: [
                 _buildOrderActions(order),
                 // Delete button for delivered/cancelled orders
-                if (order.status == OrderStatus.delivered || order.status == OrderStatus.cancelled)
+                if (order.status == OrderStatus.delivered ||
+                    order.status == OrderStatus.cancelled)
                   IconButton(
-                    icon: const Icon(Icons.delete_outline, color: Colors.red),
+                    icon: const Icon(
+                      Icons.delete_outline,
+                      color: SnakoColors.harissa,
+                    ),
                     onPressed: () => _showDeleteConfirmation(order),
-                    tooltip: 'Delete Order',
+                    tooltip: AppStrings.translate(context, 'Delete Order'),
                   ),
               ],
             ),
             onTap: () {
-              Navigator.of(context).pushNamed(
-                '/order-detail',
-                arguments: order.id,
-              );
+              Navigator.of(
+                context,
+              ).pushNamed('/order-detail', arguments: order.id);
             },
           ),
         );
@@ -171,94 +224,124 @@ class _OrdersScreenState extends State<OrdersScreen> with SingleTickerProviderSt
   void _showDeleteConfirmation(Order order) {
     showDialog(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Delete Order'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text('Are you sure you want to delete this order from your history?'),
-            const SizedBox(height: 8),
-            Text(
-              'Order #${order.id.substring(0, 8)}',
-              style: const TextStyle(fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 12),
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: Colors.blue.withOpacity(0.1),
-                borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: Colors.blue.withOpacity(0.3)),
-              ),
-              child: const Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
+      builder:
+          (context) => AlertDialog(
+            title: Text(AppStrings.translate(context, 'Delete Order')),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  AppStrings.translate(
+                    context,
+                    'Are you sure you want to delete this order from your history?',
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  AppStrings.format(
+                    context,
+                    'Order #{id}',
+                    values: {'id': order.id.substring(0, 8)},
+                  ),
+                  style: const TextStyle(fontWeight: FontWeight.bold),
+                ),
+                const SizedBox(height: 12),
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: SnakoColors.harissa.withOpacity(0.1),
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(
+                      color: SnakoColors.harissa.withOpacity(0.3),
+                    ),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Icon(Icons.info_outline, color: Colors.blue, size: 16),
-                      SizedBox(width: 8),
+                      Row(
+                        children: [
+                          Icon(
+                            Icons.info_outline,
+                            color: SnakoColors.harissa,
+                            size: 16,
+                          ),
+                          SizedBox(width: 8),
+                          Text(
+                            AppStrings.translate(context, 'Important:'),
+                            style: TextStyle(
+                              fontWeight: FontWeight.bold,
+                              color: Theme.of(context).colorScheme.primary,
+                            ),
+                          ),
+                        ],
+                      ),
+                      SizedBox(height: 4),
                       Text(
-                        'Important:',
+                        AppStrings.translate(
+                          context,
+                          '• This order will be removed from your order history\n'
+                          '• Analytics and business data will be preserved\n'
+                          '• This action cannot be undone',
+                        ),
                         style: TextStyle(
-                          fontWeight: FontWeight.bold,
-                          color: Colors.blue,
+                          fontSize: 12,
+                          color: Theme.of(context).colorScheme.primary,
                         ),
                       ),
                     ],
                   ),
-                  SizedBox(height: 4),
-                  Text(
-                    '• This order will be removed from your order history\n'
-                    '• Analytics and business data will be preserved\n'
-                    '• This action cannot be undone',
-                    style: TextStyle(fontSize: 12, color: Colors.blue),
-                  ),
-                ],
+                ),
+              ],
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(context).pop(),
+                child: Text(AppStrings.translate(context, 'Cancel')),
               ),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Cancel'),
+              ElevatedButton(
+                onPressed: () {
+                  Navigator.of(context).pop();
+                  _deleteOrder(order.id);
+                },
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: SnakoColors.harissa,
+                  foregroundColor: Colors.white,
+                ),
+                child: Text(AppStrings.translate(context, 'Delete')),
+              ),
+            ],
           ),
-          ElevatedButton(
-            onPressed: () {
-              Navigator.of(context).pop();
-              _deleteOrder(order.id);
-            },
-            style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.red,
-              foregroundColor: Colors.white,
-            ),
-            child: const Text('Delete'),
-          ),
-        ],
-      ),
     );
   }
 
   void _deleteOrder(String orderId) async {
     final orderProvider = context.read<OrderProvider>();
-    
+
     try {
       final success = await orderProvider.deleteOrder(orderId);
-      
+
       if (context.mounted) {
         if (success) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text('Order #${orderId.substring(0, 8)} deleted successfully'),
-              backgroundColor: Colors.green,
+              content: Text(
+                AppStrings.format(
+                  context,
+                  'Order #{id} deleted successfully',
+                  values: {'id': orderId.substring(0, 8)},
+                ),
+              ),
+              backgroundColor: SnakoColors.mintTea,
             ),
           );
         } else {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Failed to delete order'),
-              backgroundColor: Colors.red,
+            SnackBar(
+              content: Text(
+                AppStrings.translate(context, 'Failed to delete order'),
+              ),
+              backgroundColor: SnakoColors.harissa,
             ),
           );
         }
@@ -267,8 +350,14 @@ class _OrdersScreenState extends State<OrdersScreen> with SingleTickerProviderSt
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Failed to delete order: $e'),
-            backgroundColor: Colors.red,
+            content: Text(
+              AppStrings.format(
+                context,
+                'Failed to delete order: {error}',
+                values: {'error': '$e'},
+              ),
+            ),
+            backgroundColor: SnakoColors.harissa,
           ),
         );
       }
@@ -282,34 +371,37 @@ class _OrdersScreenState extends State<OrdersScreen> with SingleTickerProviderSt
           mainAxisSize: MainAxisSize.min,
           children: [
             IconButton(
-              icon: const Icon(Icons.check, color: Colors.green),
+              icon: const Icon(Icons.check, color: SnakoColors.mintTea),
               onPressed: () => _acceptOrder(order.id),
-              tooltip: 'Accept Order',
+              tooltip: AppStrings.translate(context, 'Accept Order'),
             ),
             IconButton(
-              icon: const Icon(Icons.cancel, color: Colors.red),
-              onPressed: () => _cancelOrder(order.id),
-              tooltip: 'Cancel Order',
+              icon: const Icon(Icons.cancel, color: SnakoColors.harissa),
+              onPressed:
+                  () => cancelOrderWithReason(
+                    context,
+                    orderId: order.id,
+                    cancel:
+                        () => context.read<OrderProvider>().cancelOrder(order.id),
+                  ),
+              tooltip: AppStrings.translate(context, 'Cancel Order'),
             ),
           ],
         );
       case OrderStatus.confirmed:
         return IconButton(
-          icon: const Icon(Icons.restaurant, color: Colors.blue),
+          icon: const Icon(Icons.restaurant, color: SnakoColors.harissa),
           onPressed: () => _startPreparing(order.id),
-          tooltip: 'Start Preparing',
+          tooltip: AppStrings.translate(context, 'Start Preparing'),
         );
       case OrderStatus.preparing:
         return IconButton(
-          icon: const Icon(Icons.check_circle, color: Colors.green),
+          icon: const Icon(Icons.check_circle, color: SnakoColors.mintTea),
           onPressed: () => _markReady(order.id),
-          tooltip: 'Mark Ready',
+          tooltip: AppStrings.translate(context, 'Mark Ready'),
         );
       case OrderStatus.ready:
-        return const Icon(
-          Icons.check_circle,
-          color: Colors.green,
-        );
+        return const Icon(Icons.check_circle, color: SnakoColors.mintTea);
       default:
         return const SizedBox.shrink();
     }
@@ -319,9 +411,9 @@ class _OrdersScreenState extends State<OrdersScreen> with SingleTickerProviderSt
     final orderProvider = context.read<OrderProvider>();
     orderProvider.acceptOrder(orderId);
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Order accepted'),
-        backgroundColor: Colors.green,
+      SnackBar(
+        content: Text(AppStrings.translate(context, 'Order accepted')),
+        backgroundColor: SnakoColors.mintTea,
       ),
     );
   }
@@ -330,9 +422,11 @@ class _OrdersScreenState extends State<OrdersScreen> with SingleTickerProviderSt
     final orderProvider = context.read<OrderProvider>();
     orderProvider.startPreparing(orderId);
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Order preparation started'),
-        backgroundColor: Colors.blue,
+      SnackBar(
+        content: Text(
+          AppStrings.translate(context, 'Order preparation started'),
+        ),
+        backgroundColor: SnakoColors.harissa,
       ),
     );
   }
@@ -341,9 +435,9 @@ class _OrdersScreenState extends State<OrdersScreen> with SingleTickerProviderSt
     final orderProvider = context.read<OrderProvider>();
     orderProvider.markReady(orderId);
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Order marked as ready'),
-        backgroundColor: Colors.green,
+      SnackBar(
+        content: Text(AppStrings.translate(context, 'Order marked as ready')),
+        backgroundColor: SnakoColors.mintTea,
       ),
     );
   }
@@ -351,51 +445,64 @@ class _OrdersScreenState extends State<OrdersScreen> with SingleTickerProviderSt
   void _cancelOrder(String orderId) {
     showDialog(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Cancel Order'),
-        content: const Text('Are you sure you want to cancel this order?'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text('No'),
-          ),
-          TextButton(
-            onPressed: () {
-              Navigator.of(context).pop();
-              final orderProvider = context.read<OrderProvider>();
-              orderProvider.cancelOrder(orderId);
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text('Order cancelled'),
-                  backgroundColor: Colors.red,
+      builder:
+          (context) => AlertDialog(
+            title: Text(AppStrings.translate(context, 'Cancel Order')),
+            content: Text(
+              AppStrings.translate(
+                context,
+                'Are you sure you want to cancel this order?',
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(context).pop(),
+                child: Text(AppStrings.translate(context, 'No')),
+              ),
+              TextButton(
+                onPressed: () {
+                  Navigator.of(context).pop();
+                  final orderProvider = context.read<OrderProvider>();
+                  orderProvider.cancelOrder(orderId);
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(
+                        AppStrings.translate(context, 'Order cancelled'),
+                      ),
+                      backgroundColor: SnakoColors.harissa,
+                    ),
+                  );
+                },
+                child: Text(
+                  AppStrings.translate(context, 'Yes'),
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.primary,
+                  ),
                 ),
-              );
-            },
-            child: const Text('Yes', style: TextStyle(color: Colors.red)),
+              ),
+            ],
           ),
-        ],
-      ),
     );
   }
 
   Color _getStatusColor(OrderStatus status) {
     switch (status) {
       case OrderStatus.pending:
-        return Colors.orange;
+        return SnakoColors.harissa;
       case OrderStatus.confirmed:
-        return Colors.blue;
+        return SnakoColors.harissa;
       case OrderStatus.preparing:
-        return Colors.purple;
+        return SnakoColors.harissa;
       case OrderStatus.ready:
-        return Colors.green;
+        return SnakoColors.mintTea;
       case OrderStatus.pickedup:
-        return Colors.teal;
+        return SnakoColors.mintTea;
       case OrderStatus.pickedUp:
-        return Colors.teal;
+        return SnakoColors.mintTea;
       case OrderStatus.delivered:
-        return Colors.green;
+        return SnakoColors.mintTea;
       case OrderStatus.cancelled:
-        return Colors.red;
+        return SnakoColors.harissa;
     }
   }
 
@@ -420,6 +527,3 @@ class _OrdersScreenState extends State<OrdersScreen> with SingleTickerProviderSt
     }
   }
 }
-
-
-

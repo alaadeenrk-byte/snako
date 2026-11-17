@@ -6,7 +6,7 @@ import 'package:shared_models/models/menu_item.dart' as MenuItemModel;
 
 class RestaurantProvider with ChangeNotifier {
   final FirestoreService _firestoreService = FirestoreService();
-  
+
   List<RestaurantModel.Restaurant> _restaurants = [];
   List<RestaurantModel.Restaurant> _filteredRestaurants = [];
   List<MenuItemModel.MenuItem> _menuItems = [];
@@ -16,20 +16,34 @@ class RestaurantProvider with ChangeNotifier {
   Map<String, List<MenuItemModel.MenuItem>> _categoryCache = {};
   RestaurantModel.Restaurant? _selectedRestaurant;
   bool _isLoading = false;
+  bool _isLoadingSelectedRestaurant = false;
+  // Menu items load separately so an empty menu never re-shows the
+  // restaurants spinner, and a finished load is not retried on every build.
+  bool _isLoadingMenuItems = false;
+  bool _allMenuItemsLoaded = false;
   String? _error;
   StreamSubscription<List<MenuItemModel.MenuItem>>? _menuItemsSubscription;
 
-  List<RestaurantModel.Restaurant> get restaurants => _filteredRestaurants.isNotEmpty ? _filteredRestaurants : _restaurants;
+  List<RestaurantModel.Restaurant> get restaurants =>
+      _filteredRestaurants.isNotEmpty ? _filteredRestaurants : _restaurants;
   List<MenuItemModel.MenuItem> get menuItems => _menuItems;
   List<MenuItemModel.MenuItem> get allMenuItems => _allMenuItems;
   List<MenuItemModel.MenuItem> get categoryMenuItems => _categoryMenuItems;
   RestaurantModel.Restaurant? get selectedRestaurant => _selectedRestaurant;
   bool get isLoading => _isLoading;
+  bool get isLoadingSelectedRestaurant => _isLoadingSelectedRestaurant;
+  bool get isLoadingMenuItems => _isLoadingMenuItems;
+  bool get allMenuItemsLoaded => _allMenuItemsLoaded;
+  bool isCategoryLoaded(String category) =>
+      _categoryCache.containsKey(category);
   String? get error => _error;
 
   Future<void> loadRestaurants() async {
     _isLoading = true;
     _error = null;
+    // Refreshing restaurants also refreshes menus (partners add dishes live).
+    _allMenuItemsLoaded = false;
+    _categoryCache.clear();
     notifyListeners();
 
     try {
@@ -82,7 +96,9 @@ class RestaurantProvider with ChangeNotifier {
     }
   }
 
-  Future<List<MenuItemModel.MenuItem>> getRestaurantMenu(String restaurantId) async {
+  Future<List<MenuItemModel.MenuItem>> getRestaurantMenu(
+    String restaurantId,
+  ) async {
     try {
       _menuItems = await _firestoreService.getMenuItems(restaurantId);
       notifyListeners();
@@ -99,26 +115,32 @@ class RestaurantProvider with ChangeNotifier {
   void startMenuItemsStream(String restaurantId) {
     // Cancel existing subscription if any
     _menuItemsSubscription?.cancel();
-    
-    print('[RestaurantProvider] Starting real-time menu items stream for restaurant: $restaurantId');
-    
-    // Subscribe to real-time updates
-    _menuItemsSubscription = _firestoreService.streamMenuItems(restaurantId).listen(
-      (menuItems) {
-        print('[RestaurantProvider] Menu items updated: ${menuItems.length} items');
-        _menuItems = menuItems;
-        // Clear category cache when menu items change
-        _categoryCache.clear();
-        _categoryMenuItems = [];
-        _currentCategory = '';
-        notifyListeners();
-      },
-      onError: (error) {
-        print('[RestaurantProvider] Error in menu items stream: $error');
-        _error = error.toString();
-        notifyListeners();
-      },
+
+    print(
+      '[RestaurantProvider] Starting real-time menu items stream for restaurant: $restaurantId',
     );
+
+    // Subscribe to real-time updates
+    _menuItemsSubscription = _firestoreService
+        .streamMenuItems(restaurantId)
+        .listen(
+          (menuItems) {
+            print(
+              '[RestaurantProvider] Menu items updated: ${menuItems.length} items',
+            );
+            _menuItems = menuItems;
+            // Clear category cache when menu items change
+            _categoryCache.clear();
+            _categoryMenuItems = [];
+            _currentCategory = '';
+            notifyListeners();
+          },
+          onError: (error) {
+            print('[RestaurantProvider] Error in menu items stream: $error');
+            _error = error.toString();
+            notifyListeners();
+          },
+        );
   }
 
   /// Stop listening to menu items stream
@@ -131,15 +153,24 @@ class RestaurantProvider with ChangeNotifier {
   void selectRestaurant(String restaurantId) async {
     // Stop previous stream if any
     stopMenuItemsStream();
-    
-    _selectedRestaurant = await getRestaurant(restaurantId);
-    if (_selectedRestaurant != null) {
-      // Load menu items initially
-      await getRestaurantMenu(restaurantId);
-      // Start real-time stream for updates
-      startMenuItemsStream(restaurantId);
-    }
+
+    _isLoadingSelectedRestaurant = true;
+    _selectedRestaurant = null;
+    _error = null;
     notifyListeners();
+
+    try {
+      _selectedRestaurant = await getRestaurant(restaurantId);
+      if (_selectedRestaurant != null) {
+        // Load menu items initially
+        await getRestaurantMenu(restaurantId);
+        // Start real-time stream for updates
+        startMenuItemsStream(restaurantId);
+      }
+    } finally {
+      _isLoadingSelectedRestaurant = false;
+      notifyListeners();
+    }
   }
 
   @override
@@ -150,18 +181,18 @@ class RestaurantProvider with ChangeNotifier {
 
   // Load all menu items from all restaurants
   Future<void> loadAllMenuItems() async {
-    _isLoading = true;
-    _error = null;
+    if (_isLoadingMenuItems) return;
+    _isLoadingMenuItems = true;
     notifyListeners();
 
     try {
       _allMenuItems = await _firestoreService.getAllMenuItems();
-      _error = null;
     } catch (e) {
-      _error = e.toString();
+      debugPrint('Could not load menu items: $e');
       _allMenuItems = [];
     } finally {
-      _isLoading = false;
+      _isLoadingMenuItems = false;
+      _allMenuItemsLoaded = true;
       notifyListeners();
     }
   }
@@ -169,29 +200,28 @@ class RestaurantProvider with ChangeNotifier {
   // Load menu items by category
   Future<void> loadMenuItemsByCategory(String category) async {
     // Check if we already have this category cached
-    if (_categoryCache.containsKey(category) && _currentCategory == category) {
+    if (_categoryCache.containsKey(category)) {
       _categoryMenuItems = _categoryCache[category]!;
-      notifyListeners();
+      _currentCategory = category;
       return;
     }
+    if (_isLoadingMenuItems) return;
 
-    _isLoading = true;
-    _error = null;
+    _isLoadingMenuItems = true;
     notifyListeners();
 
     try {
-      print('Loading menu items for category: $category');
-      _categoryMenuItems = await _firestoreService.getMenuItemsByCategory(category);
-      print('Found ${_categoryMenuItems.length} items for category: $category');
-      _categoryCache[category] = _categoryMenuItems;
-      _currentCategory = category;
-      _error = null;
+      _categoryMenuItems = await _firestoreService.getMenuItemsByCategory(
+        category,
+      );
     } catch (e) {
-      print('Error loading menu items for category $category: $e');
-      _error = e.toString();
+      debugPrint('Could not load menu items for $category: $e');
       _categoryMenuItems = [];
     } finally {
-      _isLoading = false;
+      // Cache empty results too, so the screen does not reload forever.
+      _categoryCache[category] = _categoryMenuItems;
+      _currentCategory = category;
+      _isLoadingMenuItems = false;
       notifyListeners();
     }
   }
@@ -216,13 +246,22 @@ class RestaurantProvider with ChangeNotifier {
     if (query.isEmpty) {
       _filteredRestaurants = [];
     } else {
-      _filteredRestaurants = _restaurants.where((restaurant) =>
-        restaurant.name.toLowerCase().contains(query.toLowerCase()) ||
-        restaurant.description.toLowerCase().contains(query.toLowerCase()) ||
-        restaurant.categories.any((category) => 
-          category.toLowerCase().contains(query.toLowerCase())
-        )
-      ).toList();
+      _filteredRestaurants =
+          _restaurants
+              .where(
+                (restaurant) =>
+                    restaurant.name.toLowerCase().contains(
+                      query.toLowerCase(),
+                    ) ||
+                    restaurant.description.toLowerCase().contains(
+                      query.toLowerCase(),
+                    ) ||
+                    restaurant.categories.any(
+                      (category) =>
+                          category.toLowerCase().contains(query.toLowerCase()),
+                    ),
+              )
+              .toList();
     }
     notifyListeners();
     return _filteredRestaurants;

@@ -3,71 +3,93 @@ import 'package:http/http.dart' as http;
 import 'package:flutter/material.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:flutter_polyline_points/flutter_polyline_points.dart';
+import 'package:shared_utils/shared_utils.dart';
 
-/// Service to fetch directions from Google Directions API
+/// Driving routes from the Google Routes API.
 class DirectionsService {
   static final PolylinePoints _polylinePoints = PolylinePoints();
-  
-  // API key - must be set via setApiKey() before use
-  static String? _apiKey;
-  
-  /// Set the Google Maps API key (call this from app initialization)
+
+  static String _apiKey = MapsConfig.apiKey;
+
+  /// Overrides the Google Maps API key (defaults to [MapsConfig.apiKey]).
   static void setApiKey(String key) {
-    _apiKey = key;
-  }
-  
-  /// Get the API key, throwing an error if not set
-  static String get _requireApiKey {
-    if (_apiKey == null || _apiKey!.isEmpty) {
-      throw Exception('Google Maps API key not configured. Call DirectionsService.setApiKey() during app initialization.');
-    }
-    return _apiKey!;
+    if (key.isNotEmpty) _apiKey = key;
   }
 
-  /// Fetch route from Google Directions API
+  static Future<Map<String, dynamic>?> _computeRoute({
+    required double startLat,
+    required double startLng,
+    required double endLat,
+    required double endLng,
+    required String mode,
+  }) async {
+    final travelMode = switch (mode) {
+      'walking' => 'WALK',
+      'bicycling' => 'BICYCLE',
+      'two_wheeler' => 'TWO_WHEELER',
+      _ => 'DRIVE',
+    };
+    final response = await http.post(
+      Uri.https('routes.googleapis.com', '/directions/v2:computeRoutes'),
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Goog-Api-Key': _apiKey,
+        'X-Goog-FieldMask':
+            'routes.distanceMeters,routes.duration,routes.polyline.encodedPolyline',
+      },
+      body: jsonEncode({
+        'origin': {
+          'location': {
+            'latLng': {'latitude': startLat, 'longitude': startLng},
+          },
+        },
+        'destination': {
+          'location': {
+            'latLng': {'latitude': endLat, 'longitude': endLng},
+          },
+        },
+        'travelMode': travelMode,
+      }),
+    );
+    if (response.statusCode != 200) {
+      debugPrint('[Navigation] Routes API error ${response.statusCode}');
+      return null;
+    }
+    final routes =
+        (jsonDecode(response.body) as Map<String, dynamic>)['routes'] as List?;
+    if (routes == null || routes.isEmpty) return null;
+    return routes.first as Map<String, dynamic>;
+  }
+
+  /// Route points between two places; empty when no route is found.
   static Future<List<LatLng>> getRoute({
     required double startLat,
     required double startLng,
     required double endLat,
     required double endLng,
-    String mode = 'driving', // driving, walking, bicycling, transit
+    String mode = 'driving',
   }) async {
     try {
-      final uri = Uri.parse(
-        'https://maps.googleapis.com/maps/api/directions/json?'
-        'origin=$startLat,$startLng&'
-        'destination=$endLat,$endLng&'
-        'mode=$mode&'
-        'key=$_requireApiKey'
+      final route = await _computeRoute(
+        startLat: startLat,
+        startLng: startLng,
+        endLat: endLat,
+        endLng: endLng,
+        mode: mode,
       );
-      final response = await http.get(uri);
-      if (response.statusCode != 200) {
-        throw Exception('Failed to fetch directions: ${response.statusCode}');
-      }
-      final data = jsonDecode(response.body) as Map<String, dynamic>;
-      if (data['status'] != 'OK') {
-        final errorMsg = data['error_message'] as String? ?? 'Unknown error';
-        print('[Navigation] Directions API error: ${data['status']} - $errorMsg');
-        throw Exception('Directions API returned: ${data['status']}');
-      }
-      if (data['routes'] == null || (data['routes'] as List).isEmpty) {
-        throw Exception('No routes found');
-      }
-      final route = (data['routes'] as List).first as Map<String, dynamic>;
-      final overviewPolyline = route['overview_polyline'] as Map<String, dynamic>;
-      final points = overviewPolyline['points'] as String;
-      // Decode polyline points
-      final decoded = _polylinePoints.decodePolyline(points);   
-      if (decoded.isEmpty) {
-        throw Exception('Failed to decode polyline');
-      }  
-      return decoded.map((p) => LatLng(p.latitude, p.longitude)).toList();
+      final encoded = route?['polyline']?['encodedPolyline'] as String?;
+      if (encoded == null) return [];
+      return _polylinePoints
+          .decodePolyline(encoded)
+          .map((p) => LatLng(p.latitude, p.longitude))
+          .toList();
     } catch (e) {
-      print('[Navigation] Route fetch failed: $e, using fallback straight line'); // Return empty list on error
+      debugPrint('[Navigation] Route fetch failed: $e');
       return [];
-    }}
+    }
+  }
 
-  /// Get route polyline for display on map
+  /// Route polyline for display on the map.
   static Future<Polyline?> getRoutePolyline({
     required double startLat,
     required double startLng,
@@ -84,11 +106,7 @@ class DirectionsService {
       endLng: endLng,
       mode: mode,
     );
-    
-    if (points.isEmpty) {
-      return null;
-    }
-    
+    if (points.isEmpty) return null;
     return Polyline(
       polylineId: const PolylineId('route'),
       points: points,
@@ -98,7 +116,7 @@ class DirectionsService {
     );
   }
 
-  /// Get route information (distance, duration)
+  /// Distance and travel time of the route.
   static Future<Map<String, dynamic>?> getRouteInfo({
     required double startLat,
     required double startLng,
@@ -107,49 +125,36 @@ class DirectionsService {
     String mode = 'driving',
   }) async {
     try {
-      final uri = Uri.parse(
-        'https://maps.googleapis.com/maps/api/directions/json?'
-        'origin=$startLat,$startLng&'
-        'destination=$endLat,$endLng&'
-        'mode=$mode&'
-        'key=$_requireApiKey'
+      final route = await _computeRoute(
+        startLat: startLat,
+        startLng: startLng,
+        endLat: endLat,
+        endLng: endLng,
+        mode: mode,
       );
-      
-      final response = await http.get(uri);
-      
-      if (response.statusCode != 200) {
-        return null;
-      }
-      
-      final data = jsonDecode(response.body) as Map<String, dynamic>;
-      
-      if (data['status'] != 'OK' || 
-          data['routes'] == null || 
-          (data['routes'] as List).isEmpty) {
-        return null;
-      }
-      
-      final route = (data['routes'] as List).first as Map<String, dynamic>;
-      final legs = route['legs'] as List;
-      
-      if (legs.isEmpty) {
-        return null;
-      }
-      
-      final leg = legs.first as Map<String, dynamic>;
-      final distance = leg['distance'] as Map<String, dynamic>;
-      final duration = leg['duration'] as Map<String, dynamic>;
-      
+      if (route == null) return null;
+      final meters = (route['distanceMeters'] as num?)?.toInt() ?? 0;
+      final seconds =
+          int.tryParse(
+            (route['duration'] as String? ?? '0s').replaceAll('s', ''),
+          ) ??
+          0;
+      final minutes = (seconds / 60).round();
       return {
-        'distance': distance['text'] as String,
-        'distanceMeters': distance['value'] as int,
-        'duration': duration['text'] as String,
-        'durationSeconds': duration['value'] as int,
+        'distance':
+            meters >= 1000
+                ? '${(meters / 1000).toStringAsFixed(1)} km'
+                : '$meters m',
+        'distanceMeters': meters,
+        'duration':
+            minutes >= 60
+                ? '${minutes ~/ 60} h ${minutes % 60} min'
+                : '${minutes < 1 ? 1 : minutes} min',
+        'durationSeconds': seconds,
       };
     } catch (e) {
-      print('Error getting route info: $e');
+      debugPrint('Error getting route info: $e');
       return null;
     }
   }
 }
-

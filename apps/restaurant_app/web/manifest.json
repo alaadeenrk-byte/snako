@@ -1,11 +1,11 @@
 {
-    "name": "restaurant_app",
-    "short_name": "restaurant_app",
+    "name": "Snako Partner",
+    "short_name": "Snako Partner",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#FFF4E3",
+    "theme_color": "#D9341C",
+    "description": "Snako Partner: manage your restaurant or food store on snako.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

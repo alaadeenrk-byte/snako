@@ -4,7 +4,7 @@ import 'package:shared_services/shared_services.dart';
 
 class FavoritesProvider extends ChangeNotifier {
   final FirestoreService _firestoreService = FirestoreService();
-  
+
   List<MenuItem> _favorites = [];
   bool _isLoading = false;
   String? _error;
@@ -24,7 +24,7 @@ class FavoritesProvider extends ChangeNotifier {
       // Load from Firestore
       final favoritesData = await _firestoreService.getUserFavorites(userId);
       _favorites = favoritesData.map((data) => MenuItem.fromMap(data)).toList();
-      
+
       _currentUserId = userId;
       _hasLoaded = true;
       _setLoading(false);
@@ -51,13 +51,13 @@ class FavoritesProvider extends ChangeNotifier {
       // Check if already in favorites
       if (!_favorites.any((item) => item.id == menuItem.id)) {
         _favorites.add(menuItem);
-        
+
         // Save to Firestore
         await _firestoreService.addToFavorites(userId, menuItem);
-        
+
         notifyListeners();
       }
-      
+
       _setLoading(false);
     } catch (e) {
       _setError(e.toString());
@@ -72,10 +72,10 @@ class FavoritesProvider extends ChangeNotifier {
 
     try {
       _favorites.removeWhere((item) => item.id == menuItemId);
-      
+
       // Remove from Firestore
       await _firestoreService.removeFromFavorites(userId, menuItemId);
-      
+
       _setLoading(false);
       notifyListeners();
     } catch (e) {
@@ -92,10 +92,10 @@ class FavoritesProvider extends ChangeNotifier {
   // Search favorites
   List<MenuItem> searchFavorites(String query) {
     if (query.isEmpty) return _favorites;
-    
+
     return _favorites.where((item) {
       return item.name.toLowerCase().contains(query.toLowerCase()) ||
-             item.description.toLowerCase().contains(query.toLowerCase());
+          item.description.toLowerCase().contains(query.toLowerCase());
     }).toList();
   }
 

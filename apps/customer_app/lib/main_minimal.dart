@@ -1,14 +1,15 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
 import 'package:shared_utils/shared_utils.dart';
+import 'package:shared_widgets/shared_widgets.dart';
 
 // Minimal version without Firebase to reduce memory usage
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  
+  await AppLocaleSettings.initialize();
+
   // Skip Firebase initialization to save memory
   print('Running in minimal mode (Firebase disabled)');
-  
+
   runApp(const MinimalFoodDeliveryApp());
 }
 
@@ -17,37 +18,22 @@ class MinimalFoodDeliveryApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Food Delivery App (Minimal)',
-      debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        primarySwatch: Colors.orange,
-        primaryColor: Colors.orange,
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: Colors.orange,
-          brightness: Brightness.light,
-        ),
-        useMaterial3: true,
-        appBarTheme: const AppBarTheme(
-          centerTitle: true,
-          elevation: 0,
-        ),
-        elevatedButtonTheme: ElevatedButtonThemeData(
-          style: ElevatedButton.styleFrom(
-            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(8),
+    return ValueListenableBuilder<Locale>(
+      valueListenable: AppLocaleSettings.locale,
+      builder:
+          (context, locale, _) => MaterialApp(
+            locale: locale,
+            supportedLocales: AppLocaleSettings.supportedLocales,
+            localizationsDelegates: AppLocaleSettings.localizationsDelegates,
+            title: 'snako',
+            debugShowCheckedModeBanner: false,
+            theme: SnakoTheme.light(),
+            darkTheme: SnakoTheme.dark(),
+            themeMode: ThemeMode.system,
+            home: LanguageSelectionScreen(
+              homeBuilder: (_) => const MinimalHomeScreen(),
             ),
           ),
-        ),
-        inputDecorationTheme: InputDecorationTheme(
-          border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(8),
-          ),
-          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-        ),
-      ),
-      home: const MinimalHomeScreen(),
     );
   }
 }
@@ -58,42 +44,24 @@ class MinimalHomeScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Food Delivery App'),
-        backgroundColor: Colors.orange,
-        foregroundColor: Colors.white,
-      ),
-      body: const Center(
+      appBar: AppBar(title: const SnakoLogo(width: 128, height: 40)),
+      body: Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(
-              Icons.restaurant,
-              size: 100,
-              color: Colors.orange,
-            ),
+            SnakoLogo(width: 240, height: 74),
             SizedBox(height: 20),
-            Text(
-              'Food Delivery App',
-              style: TextStyle(
-                fontSize: 24,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
             SizedBox(height: 10),
             Text(
               'Running in minimal mode',
-              style: TextStyle(
-                fontSize: 16,
-                color: Colors.grey,
-              ),
+              style: TextStyle(fontSize: 16, color: Colors.grey),
             ),
             SizedBox(height: 20),
             Text(
               'Memory optimized version',
               style: TextStyle(
                 fontSize: 14,
-                color: Colors.green,
+                color: Theme.of(context).colorScheme.onSurface,
               ),
             ),
           ],
@@ -102,6 +70,3 @@ class MinimalHomeScreen extends StatelessWidget {
     );
   }
 }
-
-
-

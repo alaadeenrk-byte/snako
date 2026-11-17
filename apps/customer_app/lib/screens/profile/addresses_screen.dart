@@ -4,7 +4,6 @@ import 'package:shared_widgets/shared_widgets.dart';
 import 'package:shared_utils/shared_utils.dart';
 import 'package:shared_models/shared_models.dart';
 import 'package:shared_services/shared_services.dart';
-import 'package:geolocator/geolocator.dart';
 import '../../providers/addresses_provider.dart';
 import '../../providers/auth_provider.dart';
 
@@ -31,7 +30,7 @@ class _AddressesScreenState extends State<AddressesScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Addresses'),
+        title: Text(AppStrings.translate(context, 'Addresses')),
         centerTitle: true,
         actions: [
           IconButton(
@@ -45,7 +44,9 @@ class _AddressesScreenState extends State<AddressesScreen> {
       body: Consumer<AddressesProvider>(
         builder: (context, addressesProvider, child) {
           if (addressesProvider.isLoading) {
-            return const LoadingWidget(message: 'Loading addresses...');
+            return LoadingWidget(
+              message: AppStrings.translate(context, 'Loading addresses...'),
+            );
           }
 
           if (addressesProvider.error != null) {
@@ -63,9 +64,12 @@ class _AddressesScreenState extends State<AddressesScreen> {
           final addresses = addressesProvider.addresses;
 
           if (addresses.isEmpty) {
-            return const EmptyStateWidget(
-              title: 'No addresses saved',
-              message: 'Add your first address to get started with food delivery',
+            return EmptyStateWidget(
+              title: AppStrings.translate(context, 'No addresses saved'),
+              message: AppStrings.translate(
+                context,
+                'Add your first address to get started with food delivery',
+              ),
               icon: Icons.location_on,
             );
           }
@@ -103,7 +107,7 @@ class _AddressesScreenState extends State<AddressesScreen> {
               children: [
                 Icon(
                   address.title == 'Home' ? Icons.home : Icons.work,
-                  color: Colors.blue,
+                  color: SnakoColors.harissa,
                 ),
                 const SizedBox(width: 8),
                 Text(
@@ -116,15 +120,18 @@ class _AddressesScreenState extends State<AddressesScreen> {
                 const Spacer(),
                 if (address.isDefault)
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 4,
+                    ),
                     decoration: BoxDecoration(
-                      color: Colors.green[100],
+                      color: SnakoColors.mintTea.withValues(alpha: 0.12),
                       borderRadius: BorderRadius.circular(12),
                     ),
-                    child: const Text(
-                      'Default',
+                    child: Text(
+                      AppStrings.translate(context, 'Default'),
                       style: TextStyle(
-                        color: Colors.green,
+                        color: Theme.of(context).colorScheme.onSurface,
                         fontSize: 12,
                         fontWeight: FontWeight.bold,
                       ),
@@ -135,10 +142,7 @@ class _AddressesScreenState extends State<AddressesScreen> {
             const SizedBox(height: 8),
             Text(
               address.address,
-              style: TextStyle(
-                color: Colors.grey[600],
-                fontSize: 14,
-              ),
+              style: TextStyle(color: Colors.grey[600], fontSize: 14),
             ),
             const SizedBox(height: 12),
             Row(
@@ -149,7 +153,7 @@ class _AddressesScreenState extends State<AddressesScreen> {
                       _editAddress(address);
                     },
                     icon: const Icon(Icons.edit, size: 16),
-                    label: const Text('Edit'),
+                    label: Text(AppStrings.translate(context, 'Edit')),
                   ),
                 ),
                 const SizedBox(width: 8),
@@ -159,7 +163,7 @@ class _AddressesScreenState extends State<AddressesScreen> {
                       _setAsDefault(address);
                     },
                     icon: const Icon(Icons.star, size: 16),
-                    label: const Text('Set Default'),
+                    label: Text(AppStrings.translate(context, 'Set Default')),
                   ),
                 ),
                 const SizedBox(width: 8),
@@ -167,7 +171,7 @@ class _AddressesScreenState extends State<AddressesScreen> {
                   onPressed: () {
                     _deleteAddress(address);
                   },
-                  icon: const Icon(Icons.delete, color: Colors.red),
+                  icon: const Icon(Icons.delete, color: SnakoColors.harissa),
                 ),
               ],
             ),
@@ -177,138 +181,66 @@ class _AddressesScreenState extends State<AddressesScreen> {
     );
   }
 
-  void _showAddAddressDialog() {
-    final titleController = TextEditingController();
-    final addressController = TextEditingController();
+  Future<void> _showAddAddressDialog() async {
+    final picked = await AddressPickerScreen.open(context, askTitle: true);
+    if (picked == null || !mounted) return;
+    final addressesProvider = context.read<AddressesProvider>();
+    final authProvider = context.read<AuthProvider>();
+    if (authProvider.user == null) return;
 
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Add New Address'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(
-              controller: titleController,
-              decoration: const InputDecoration(
-                labelText: 'Address Title (e.g., Home, Work)',
-                border: OutlineInputBorder(),
-              ),
-            ),
-            const SizedBox(height: 16),
-            TextField(
-              controller: addressController,
-              decoration: const InputDecoration(
-                labelText: 'Full Address',
-                border: OutlineInputBorder(),
-              ),
-              maxLines: 3,
-            ),
-          ],
+    final address = Address(
+      id: DateTime.now().millisecondsSinceEpoch.toString(),
+      title: picked.title,
+      address: picked.address,
+      latitude: picked.latitude,
+      longitude: picked.longitude,
+      isDefault: addressesProvider.addresses.isEmpty,
+      createdAt: DateTime.now(),
+      updatedAt: DateTime.now(),
+    );
+    await addressesProvider.addAddress(authProvider.user!.id, address);
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          AppStrings.translate(context, 'Address added successfully!'),
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Cancel'),
-          ),
-          TextButton(
-            onPressed: () async {
-              if (titleController.text.isNotEmpty && addressController.text.isNotEmpty) {
-                final addressesProvider = context.read<AddressesProvider>();
-                final authProvider = context.read<AuthProvider>();
-                
-                if (authProvider.user != null) {
-                  // Get coordinates for the address
-                  final coordinates = await _getCoordinatesForAddress(addressController.text);
-                  
-                  final address = Address(
-                    id: DateTime.now().millisecondsSinceEpoch.toString(),
-                    title: titleController.text,
-                    address: addressController.text,
-                    latitude: coordinates?.latitude ?? 0.0, // Use 0.0 if geocoding fails
-                    longitude: coordinates?.longitude ?? 0.0,
-                    isDefault: addressesProvider.addresses.isEmpty,
-                    createdAt: DateTime.now(),
-                    updatedAt: DateTime.now(),
-                  );
-                  
-                  addressesProvider.addAddress(authProvider.user!.id, address);
-                  Navigator.of(context).pop();
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('Address added successfully!'),
-                      backgroundColor: Colors.green,
-                    ),
-                  );
-                }
-              }
-            },
-            child: const Text('Add'),
-          ),
-        ],
+        backgroundColor: SnakoColors.mintTea,
       ),
     );
   }
 
-  void _editAddress(Address address) {
-    final titleController = TextEditingController(text: address.title);
-    final addressController = TextEditingController(text: address.address);
+  Future<void> _editAddress(Address address) async {
+    final picked = await AddressPickerScreen.open(
+      context,
+      askTitle: true,
+      initialTitle: address.title,
+      initialAddress: address.address,
+      initialLatitude: address.latitude,
+      initialLongitude: address.longitude,
+    );
+    if (picked == null || !mounted) return;
+    final addressesProvider = context.read<AddressesProvider>();
+    final authProvider = context.read<AuthProvider>();
+    if (authProvider.user == null) return;
 
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Edit Address'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(
-              controller: titleController,
-              decoration: const InputDecoration(
-                labelText: 'Address Title',
-                border: OutlineInputBorder(),
-              ),
-            ),
-            const SizedBox(height: 16),
-            TextField(
-              controller: addressController,
-              decoration: const InputDecoration(
-                labelText: 'Full Address',
-                border: OutlineInputBorder(),
-              ),
-              maxLines: 3,
-            ),
-          ],
+    await addressesProvider.updateAddress(
+      authProvider.user!.id,
+      address.copyWith(
+        title: picked.title,
+        address: picked.address,
+        latitude: picked.latitude,
+        longitude: picked.longitude,
+        updatedAt: DateTime.now(),
+      ),
+    );
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          AppStrings.translate(context, 'Address updated successfully!'),
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Cancel'),
-          ),
-          TextButton(
-            onPressed: () {
-              final addressesProvider = context.read<AddressesProvider>();
-              final authProvider = context.read<AuthProvider>();
-              
-              if (authProvider.user != null) {
-                final updatedAddress = address.copyWith(
-                  title: titleController.text,
-                  address: addressController.text,
-                  updatedAt: DateTime.now(),
-                );
-                
-                addressesProvider.updateAddress(authProvider.user!.id, updatedAddress);
-                Navigator.of(context).pop();
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text('Address updated successfully!'),
-                    backgroundColor: Colors.green,
-                  ),
-                );
-              }
-            },
-            child: const Text('Save'),
-          ),
-        ],
+        backgroundColor: SnakoColors.mintTea,
       ),
     );
   }
@@ -316,14 +248,20 @@ class _AddressesScreenState extends State<AddressesScreen> {
   void _setAsDefault(Address address) {
     final addressesProvider = context.read<AddressesProvider>();
     final authProvider = context.read<AuthProvider>();
-    
+
     if (authProvider.user != null) {
       addressesProvider.setDefaultAddress(authProvider.user!.id, address.id);
-      
+
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('${address.title} set as default address'),
-          backgroundColor: Colors.green,
+          content: Text(
+            AppStrings.format(
+              context,
+              '{title} set as default address',
+              values: {'title': address.title},
+            ),
+          ),
+          backgroundColor: SnakoColors.mintTea,
         ),
       );
     }
@@ -332,46 +270,50 @@ class _AddressesScreenState extends State<AddressesScreen> {
   void _deleteAddress(Address address) {
     showDialog(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Delete Address'),
-        content: Text('Are you sure you want to delete "${address.title}"?'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Cancel'),
+      builder:
+          (context) => AlertDialog(
+            title: Text(AppStrings.translate(context, 'Delete Address')),
+            content: Text(
+              AppStrings.format(
+                context,
+                'Are you sure you want to delete "{title}"?',
+                values: {'title': address.title},
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(context).pop(),
+                child: Text(AppStrings.translate(context, 'Cancel')),
+              ),
+              TextButton(
+                onPressed: () {
+                  final addressesProvider = context.read<AddressesProvider>();
+                  final authProvider = context.read<AuthProvider>();
+
+                  if (authProvider.user != null) {
+                    addressesProvider.deleteAddress(
+                      authProvider.user!.id,
+                      address.id,
+                    );
+                    Navigator.of(context).pop();
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text(
+                          AppStrings.format(
+                            context,
+                            '{title} deleted',
+                            values: {'title': address.title},
+                          ),
+                        ),
+                        backgroundColor: SnakoColors.harissa,
+                      ),
+                    );
+                  }
+                },
+                child: Text(AppStrings.translate(context, 'Delete')),
+              ),
+            ],
           ),
-          TextButton(
-            onPressed: () {
-              final addressesProvider = context.read<AddressesProvider>();
-              final authProvider = context.read<AuthProvider>();
-              
-              if (authProvider.user != null) {
-                addressesProvider.deleteAddress(authProvider.user!.id, address.id);
-                Navigator.of(context).pop();
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text('${address.title} deleted'),
-                    backgroundColor: Colors.orange,
-                  ),
-                );
-              }
-            },
-            child: const Text('Delete'),
-          ),
-        ],
-      ),
     );
   }
-
-  // Get coordinates for an address using geocoding
-  Future<Position?> _getCoordinatesForAddress(String address) async {
-    try {
-      final position = await NavigationService.getCoordinatesFromAddress(address);
-      return position;
-    } catch (e) {
-      print('Error getting coordinates for address: $e');
-      return null;
-    }
-  }
-
 }

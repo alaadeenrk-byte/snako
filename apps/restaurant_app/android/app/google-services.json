@@ -1,0 +1,142 @@
+{
+  "project_info": {
+    "project_number": "841716196771",
+    "project_id": "food-delivery-mvp-2026",
+    "storage_bucket": "food-delivery-mvp-2026.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:841716196771:android:64f03a8d7829fe9d47e616",
+        "android_client_info": {
+          "package_name": "com.fooddelivery.customer_app"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "841716196771-09s1bfp7k4pvjfb51i32ng36g3bhea9n.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.fooddelivery.customer_app",
+            "certificate_hash": "1036dd9b4404964b0e11293404bc9f32f826550f"
+          }
+        },
+        {
+          "client_id": "841716196771-khbkrdls3ti2aeobmgf0fff20nje91b6.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBzkVVzovngwIlGK8QXG_FUGfs_FeMv34s"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "841716196771-khbkrdls3ti2aeobmgf0fff20nje91b6.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "841716196771-3olrjsqptbpea9j8277a2qbcfhj8a6q9.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.fooddelivery.customerApp"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:841716196771:android:4b216def2da7cb4f47e616",
+        "android_client_info": {
+          "package_name": "com.fooddelivery.driver_app"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "841716196771-qp163uk68k79pno8p079af4qg34sahvs.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.fooddelivery.driver_app",
+            "certificate_hash": "1036dd9b4404964b0e11293404bc9f32f826550f"
+          }
+        },
+        {
+          "client_id": "841716196771-khbkrdls3ti2aeobmgf0fff20nje91b6.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBzkVVzovngwIlGK8QXG_FUGfs_FeMv34s"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "841716196771-khbkrdls3ti2aeobmgf0fff20nje91b6.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "841716196771-3olrjsqptbpea9j8277a2qbcfhj8a6q9.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.fooddelivery.customerApp"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:841716196771:android:f7bb4fae7196987347e616",
+        "android_client_info": {
+          "package_name": "com.fooddelivery.restaurant_app"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "841716196771-hcqgvu0e1hjv7e0vq60ftob73a3eos5p.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.fooddelivery.restaurant_app",
+            "certificate_hash": "1036dd9b4404964b0e11293404bc9f32f826550f"
+          }
+        },
+        {
+          "client_id": "841716196771-khbkrdls3ti2aeobmgf0fff20nje91b6.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBzkVVzovngwIlGK8QXG_FUGfs_FeMv34s"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "841716196771-khbkrdls3ti2aeobmgf0fff20nje91b6.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "841716196771-3olrjsqptbpea9j8277a2qbcfhj8a6q9.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.fooddelivery.customerApp"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

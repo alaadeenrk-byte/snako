@@ -1,8 +1,11 @@
+import 'package:firebase_auth/firebase_auth.dart' show FirebaseAuth;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:shared_services/shared_services.dart';
 import 'package:shared_widgets/shared_widgets.dart';
 import 'package:shared_utils/shared_utils.dart';
 import 'package:shared_models/shared_models.dart';
+import '../home/home_screen.dart' show StoreHoursCard;
 import '../../providers/auth_provider.dart';
 import '../../providers/restaurant_provider.dart';
 import 'analytics_screen.dart';
@@ -21,7 +24,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final authProvider = context.read<AuthProvider>();
       if (authProvider.user != null) {
-        context.read<RestaurantProvider>().loadRestaurant(authProvider.user!.id);
+        context.read<RestaurantProvider>().loadRestaurant(
+          authProvider.user!.id,
+        );
       }
     });
   }
@@ -30,7 +35,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Profile'),
+        title: Text(AppStrings.translate(context, 'Profile')),
         actions: [
           IconButton(
             icon: const Icon(Icons.edit),
@@ -47,7 +52,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
       body: Consumer2<AuthProvider, RestaurantProvider>(
         builder: (context, authProvider, restaurantProvider, child) {
           if (restaurantProvider.isLoading) {
-            return const LoadingWidget(message: 'Loading profile...');
+            return LoadingWidget(
+              message: AppStrings.translate(context, 'Loading profile...'),
+            );
           }
 
           if (restaurantProvider.error != null) {
@@ -65,8 +72,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
           final restaurant = restaurantProvider.restaurant;
 
           if (user == null) {
-            return const Center(
-              child: Text('User not found'),
+            return Center(
+              child: Text(AppStrings.translate(context, 'User not found')),
             );
           }
 
@@ -80,35 +87,30 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     padding: const EdgeInsets.all(16),
                     child: Column(
                       children: [
-                        CircleAvatar(
+                        NetworkAvatar(
+                          url: restaurant?.imageUrl,
                           radius: 50,
-                          backgroundColor: Colors.orange,
-                          backgroundImage: restaurant?.imageUrl != null 
-                              ? NetworkImage(restaurant!.imageUrl!)
-                              : null,
-                          child: restaurant?.imageUrl == null
-                              ? Text(
-                                  restaurant?.name.isNotEmpty == true 
-                                      ? restaurant!.name[0].toUpperCase() 
-                                      : user.name.isNotEmpty 
-                                          ? user.name[0].toUpperCase() 
-                                          : 'R',
-                                  style: const TextStyle(
-                                    fontSize: 32,
-                                    fontWeight: FontWeight.bold,
-                                    color: Colors.white,
-                                  ),
-                                )
-                              : null,
+                          backgroundColor: SnakoColors.harissa,
+                          fallback: Text(
+                            restaurant?.name.isNotEmpty == true
+                                ? restaurant!.name[0].toUpperCase()
+                                : user.name.isNotEmpty
+                                ? user.name[0].toUpperCase()
+                                : 'R',
+                            style: const TextStyle(
+                              fontSize: 32,
+                              fontWeight: FontWeight.bold,
+                              color: Colors.white,
+                            ),
+                          ),
                         ),
                         const SizedBox(height: 16),
                         Text(
-                          restaurant?.name.isNotEmpty == true 
-                              ? restaurant!.name 
+                          restaurant?.name.isNotEmpty == true
+                              ? restaurant!.name
                               : user.name,
-                          style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                            fontWeight: FontWeight.bold,
-                          ),
+                          style: Theme.of(context).textTheme.headlineSmall
+                              ?.copyWith(fontWeight: FontWeight.bold),
                         ),
                         Text(
                           user.email,
@@ -121,11 +123,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             vertical: 6,
                           ),
                           decoration: BoxDecoration(
-                            color: Colors.orange,
+                            color: SnakoColors.harissa,
                             borderRadius: BorderRadius.circular(16),
                           ),
-                          child: const Text(
-                            'Restaurant Owner',
+                          child: Text(
+                            AppStrings.translate(context, 'Restaurant Owner'),
                             style: TextStyle(
                               color: Colors.white,
                               fontWeight: FontWeight.w500,
@@ -141,7 +143,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 // Restaurant Information
                 if (restaurant != null) ...[
                   Text(
-                    'Restaurant Information',
+                    AppStrings.translate(context, 'Restaurant Information'),
                     style: Theme.of(context).textTheme.titleLarge?.copyWith(
                       fontWeight: FontWeight.bold,
                     ),
@@ -160,14 +162,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              const Text('Status'),
+                              Text(AppStrings.translate(context, 'Status')),
                               Switch(
                                 value: restaurant.isOpen,
-                                onChanged: (value) {
-                                  _toggleRestaurantStatus(restaurant, value);
-                                },
-                                activeColor: Colors.green,
-                                inactiveThumbColor: Colors.red,
+                                onChanged:
+                                    (value) =>
+                                        StoreHoursCard.setOpen(context, value),
+                                activeColor: SnakoColors.mintTea,
+                                inactiveThumbColor: SnakoColors.harissa,
                               ),
                             ],
                           ),
@@ -180,10 +182,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
                 // Account Information
                 Text(
-                  'Account Information',
-                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.bold,
-                  ),
+                  AppStrings.translate(context, 'Account Information'),
+                  style: Theme.of(
+                    context,
+                  ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
                 ),
                 const SizedBox(height: 8),
                 Card(
@@ -194,7 +196,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         _buildInfoRow('Name', user.name),
                         _buildInfoRow('Email', user.email),
                         _buildInfoRow('Phone', user.phone),
-                        _buildInfoRow('Member Since', Formatters.formatDate(user.createdAt)),
+                        _buildInfoRow(
+                          'Member Since',
+                          Formatters.formatDate(user.createdAt),
+                        ),
                       ],
                     ),
                   ),
@@ -203,18 +208,57 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
                 // Actions
                 Text(
-                  'Actions',
-                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.bold,
-                  ),
+                  AppStrings.translate(context, 'Actions'),
+                  style: Theme.of(
+                    context,
+                  ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
                 ),
                 const SizedBox(height: 8),
                 Card(
                   child: Column(
                     children: [
+                      const LanguageSettingsTile(),
+                      const Divider(),
+                      ListTile(
+                        leading: const Icon(Icons.share_outlined),
+                        title: Text(
+                          AppStrings.translate(context, 'Share Snako'),
+                        ),
+                        trailing: const Icon(Icons.arrow_forward_ios),
+                        onTap: _showShareApps,
+                      ),
+                      if (restaurant != null) ...[
+                        const Divider(),
+                        ListTile(
+                          leading: const Icon(Icons.restaurant_outlined),
+                          title: Text(
+                            AppStrings.translate(context, 'Share restaurant'),
+                          ),
+                          subtitle: Text(restaurant.name),
+                          trailing: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              IconButton(
+                                tooltip: AppStrings.translate(
+                                  context,
+                                  'Copy link',
+                                ),
+                                icon: const Icon(Icons.copy_outlined),
+                                onPressed:
+                                    () => _copyRestaurantLink(restaurant),
+                              ),
+                              const Icon(Icons.arrow_forward_ios),
+                            ],
+                          ),
+                          onTap: () => _shareRestaurant(restaurant),
+                        ),
+                      ],
+                      const Divider(),
                       ListTile(
                         leading: const Icon(Icons.edit),
-                        title: const Text('Edit Profile'),
+                        title: Text(
+                          AppStrings.translate(context, 'Edit Profile'),
+                        ),
                         trailing: const Icon(Icons.arrow_forward_ios),
                         onTap: () {
                           Navigator.of(context).pushNamed('/edit-profile');
@@ -222,8 +266,20 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       ),
                       const Divider(),
                       ListTile(
+                        leading: const Icon(Icons.schedule),
+                        title: Text(
+                          AppStrings.translate(context, 'Opening hours'),
+                        ),
+                        trailing: const Icon(Icons.arrow_forward_ios),
+                        onTap:
+                            () => Navigator.of(
+                              context,
+                            ).pushNamed('/opening-hours'),
+                      ),
+                      const Divider(),
+                      ListTile(
                         leading: const Icon(Icons.analytics),
-                        title: const Text('Analytics'),
+                        title: Text(AppStrings.translate(context, 'Analytics')),
                         trailing: const Icon(Icons.arrow_forward_ios),
                         onTap: () {
                           Navigator.of(context).pushNamed('/analytics');
@@ -232,7 +288,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       const Divider(),
                       ListTile(
                         leading: const Icon(Icons.help),
-                        title: const Text('Help & Support'),
+                        title: Text(
+                          AppStrings.translate(context, 'Help & Support'),
+                        ),
                         trailing: const Icon(Icons.arrow_forward_ios),
                         onTap: () {
                           Navigator.of(context).pushNamed('/help');
@@ -243,12 +301,20 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 ),
                 const SizedBox(height: 24),
 
+                const NotificationPermissionTile(),
+                SystemNotificationsCard(userId: user.id),
+                const SizedBox(height: 12),
+                // Change or set the password.
+                const AccountSecurityCard(),
+                const SizedBox(height: 12),
+                const AccountDeletionTile(),
+
                 // Logout Button
                 CustomButton(
-                  text: 'Sign Out',
+                  text: AppStrings.translate(context, 'Sign Out'),
                   onPressed: _showLogoutDialog,
                   isFullWidth: true,
-                  backgroundColor: Colors.red,
+                  backgroundColor: SnakoColors.harissa,
                 ),
               ],
             ),
@@ -256,6 +322,88 @@ class _ProfileScreenState extends State<ProfileScreen> {
         },
       ),
     );
+  }
+
+  Future<void> _showShareApps() async {
+    final target = await ShareAppsSheet.show(
+      context,
+      userId: FirebaseAuth.instance.currentUser?.uid,
+    );
+    if (target == null || !mounted) return;
+
+    final link = ShareLinks.app(target);
+    await _shareLink(link, AppStrings.translate(context, 'Join Snako'));
+  }
+
+  Future<void> _shareRestaurant(Restaurant restaurant) async {
+    final link = ShareLinks.restaurant(restaurant.id);
+    await _shareLink(
+      link,
+      AppStrings.format(
+        context,
+        'Discover {name} on Snako',
+        values: {'name': restaurant.name},
+      ),
+      publishProfile: true,
+    );
+  }
+
+  Future<void> _copyRestaurantLink(Restaurant restaurant) async {
+    try {
+      await PublicShareProfileService().refreshMyProfile();
+      final copied = await ShareLinkService.copy(
+        ShareLinks.restaurant(restaurant.id),
+        context: context,
+      );
+      if (!mounted || !copied) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(AppStrings.translate(context, 'Link copied'))),
+      );
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            AppStrings.format(
+              context,
+              'Could not share link: {error}',
+              values: {'error': error.toString()},
+            ),
+          ),
+        ),
+      );
+    }
+  }
+
+  Future<void> _shareLink(
+    Uri link,
+    String message, {
+    bool publishProfile = false,
+  }) async {
+    try {
+      if (publishProfile) {
+        await PublicShareProfileService().refreshMyProfile();
+      }
+      await ShareLinkService.share(
+        context: context,
+        link: link,
+        message: message,
+        subject: AppStrings.translate(context, 'Share Snako'),
+      );
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            AppStrings.format(
+              context,
+              'Could not share link: {error}',
+              values: {'error': error.toString()},
+            ),
+          ),
+        ),
+      );
+    }
   }
 
   Widget _buildInfoRow(String label, String value) {
@@ -267,16 +415,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
           SizedBox(
             width: 120,
             child: Text(
-              '$label:',
+              '${AppStrings.translate(context, label)}:',
               style: const TextStyle(fontWeight: FontWeight.w500),
             ),
           ),
           Expanded(
             child: Text(
-              value.isNotEmpty ? value : 'Not provided',
-              style: TextStyle(
-                color: value.isEmpty ? Colors.grey[600] : null,
-              ),
+              value.isNotEmpty
+                  ? value
+                  : AppStrings.translate(context, 'Not provided'),
+              style: TextStyle(color: value.isEmpty ? Colors.grey[600] : null),
             ),
           ),
         ],
@@ -287,32 +435,46 @@ class _ProfileScreenState extends State<ProfileScreen> {
   void _showLogoutDialog() {
     showDialog(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Sign Out'),
-        content: const Text('Are you sure you want to sign out?'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Cancel'),
+      builder:
+          (context) => AlertDialog(
+            title: Text(AppStrings.translate(context, 'Sign Out')),
+            content: Text(
+              AppStrings.translate(
+                context,
+                'Are you sure you want to sign out?',
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(context).pop(),
+                child: Text(AppStrings.translate(context, 'Cancel')),
+              ),
+              TextButton(
+                onPressed: () {
+                  Navigator.of(context).pop();
+                  final authProvider = context.read<AuthProvider>();
+                  authProvider.signOut();
+                  Navigator.of(context).pushReplacementNamed('/login');
+                },
+                child: Text(
+                  AppStrings.translate(context, 'Sign Out'),
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.primary,
+                  ),
+                ),
+              ),
+            ],
           ),
-          TextButton(
-            onPressed: () {
-              Navigator.of(context).pop();
-              final authProvider = context.read<AuthProvider>();
-              authProvider.signOut();
-              Navigator.of(context).pushReplacementNamed('/login');
-            },
-            child: const Text('Sign Out', style: TextStyle(color: Colors.red)),
-          ),
-        ],
-      ),
     );
   }
 
-  Future<void> _toggleRestaurantStatus(Restaurant restaurant, bool isOpen) async {
+  Future<void> _toggleRestaurantStatus(
+    Restaurant restaurant,
+    bool isOpen,
+  ) async {
     try {
       final restaurantProvider = context.read<RestaurantProvider>();
-      
+
       // Update the restaurant status
       final updatedRestaurant = Restaurant(
         id: restaurant.id,
@@ -340,25 +502,33 @@ class _ProfileScreenState extends State<ProfileScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            isOpen 
-              ? 'Restaurant is now open for orders!' 
-              : 'Restaurant is now closed. Orders are disabled.',
+            isOpen
+                ? AppStrings.translate(
+                  context,
+                  'Restaurant is now open for orders!',
+                )
+                : AppStrings.translate(
+                  context,
+                  'Restaurant is now closed. Orders are disabled.',
+                ),
           ),
-          backgroundColor: isOpen ? Colors.green : Colors.orange,
+          backgroundColor: isOpen ? SnakoColors.mintTea : SnakoColors.harissa,
           duration: const Duration(seconds: 3),
         ),
       );
     } catch (e) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Failed to update restaurant status: $e'),
-          backgroundColor: Colors.red,
+          content: Text(
+            AppStrings.format(
+              context,
+              'Failed to update restaurant status: {error}',
+              values: {'error': e.toString()},
+            ),
+          ),
+          backgroundColor: SnakoColors.harissa,
         ),
       );
     }
   }
 }
-
-
-
-

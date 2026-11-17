@@ -39,6 +39,18 @@ class Order {
   final String? restaurantPhone;
   final String? restaurantAddress;
 
+  /// Store offer applied at checkout (amount taken off the food price).
+  final double discount;
+  final String? offerTitle;
+
+  /// Set when the store gave this order a special price (the total before).
+  final double? originalTotal;
+  final String? specialPriceNote;
+
+  /// Someone else receives the order (delivered to another person/place).
+  final String? recipientName;
+  final String? recipientPhone;
+
   // Null-safe getter for specialInstructions
   String get safeSpecialInstructions => specialInstructions ?? '';
 
@@ -46,6 +58,10 @@ class Order {
   final String customerId;
   final String restaurantId;
   final String? driverId;
+
+  /// Driver the store assigned who has not accepted yet. Read-only here;
+  /// assignment and acceptance write it directly.
+  final String? pendingDriverId;
   final List<OrderItem> items;
   final double subtotal;
   final double deliveryFee;
@@ -96,6 +112,7 @@ class Order {
     required this.customerId,
     required this.restaurantId,
     this.driverId,
+    this.pendingDriverId,
     required this.items,
     required this.subtotal,
     required this.deliveryFee,
@@ -103,7 +120,7 @@ class Order {
     required this.total,
     this.status = OrderStatus.pending,
     this.paymentStatus = PaymentStatus.pending,
-    this.paymentMethod = PaymentMethod.card,
+    this.paymentMethod = PaymentMethod.cash,
     required this.deliveryAddress,
     required this.deliveryLocation,
     this.specialInstructions,
@@ -117,6 +134,12 @@ class Order {
     this.restaurantName,
     this.restaurantPhone,
     this.restaurantAddress,
+    this.discount = 0,
+    this.offerTitle,
+    this.originalTotal,
+    this.specialPriceNote,
+    this.recipientName,
+    this.recipientPhone,
   });
 
   factory Order.fromFirestore(DocumentSnapshot doc) {
@@ -130,6 +153,9 @@ class Order {
       customerId: data['customerId'] ?? '',
       restaurantId: data['restaurantId'] ?? '',
       driverId: driverId,
+      pendingDriverId: data['pendingDriverId'] is String
+          ? data['pendingDriverId'] as String
+          : null,
       items: (data['items'] as List<dynamic>?)
           ?.map((item) => OrderItem.fromMap(item as Map<String, dynamic>))
           .toList() ?? [],
@@ -161,6 +187,15 @@ class Order {
       restaurantName: data['restaurantName'],
       restaurantPhone: data['restaurantPhone'],
       restaurantAddress: data['restaurantAddress'],
+      discount: (data['discount'] as num?)?.toDouble() ?? 0,
+      offerTitle: data['offerTitle'] as String?,
+      originalTotal: (data['originalTotal'] as num?)?.toDouble(),
+      specialPriceNote:
+          data['specialPrice'] is Map
+              ? (data['specialPrice'] as Map)['note'] as String?
+              : null,
+      recipientName: data['recipientName'] as String?,
+      recipientPhone: data['recipientPhone'] as String?,
     );
   }
 
@@ -192,6 +227,10 @@ class Order {
       'restaurantName': restaurantName,
       'restaurantPhone': restaurantPhone,
       'restaurantAddress': restaurantAddress,
+      if (discount > 0) 'discount': discount,
+      if (offerTitle != null) 'offerTitle': offerTitle,
+      if (recipientName != null) 'recipientName': recipientName,
+      if (recipientPhone != null) 'recipientPhone': recipientPhone,
     };
   }
 
@@ -248,8 +287,13 @@ class Order {
       restaurantName: restaurantName ?? this.restaurantName,
       restaurantPhone: restaurantPhone ?? this.restaurantPhone,
       restaurantAddress: restaurantAddress ?? this.restaurantAddress,
+      discount: discount,
+      offerTitle: offerTitle,
+      originalTotal: originalTotal,
+      specialPriceNote: specialPriceNote,
+      recipientName: recipientName,
+      recipientPhone: recipientPhone,
     );
   }
 }
-
 

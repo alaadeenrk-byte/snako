@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:shared_utils/shared_utils.dart';
+import 'package:shared_widgets/shared_widgets.dart';
 import '../providers/auth_provider.dart';
 
 class SplashScreen extends StatefulWidget {
@@ -17,14 +19,30 @@ class _SplashScreenState extends State<SplashScreen> {
   }
 
   Future<void> _checkAuthStatus() async {
-    await Future.delayed(const Duration(seconds: 2));
-    
+    final authProvider = Provider.of<AuthProvider>(context, listen: false);
+    // Firebase Auth normally emits its initial state immediately. On web, a
+    // blocked or slow auth request must not leave the app on the splash screen.
+    await authProvider.waitForInitialization().timeout(
+      const Duration(seconds: 10),
+      onTimeout: () {},
+    );
+
     if (mounted) {
-      final authProvider = Provider.of<AuthProvider>(context, listen: false);
       if (authProvider.isAuthenticated) {
-        Navigator.of(context).pushReplacementNamed('/home');
+        Navigator.of(context).pushReplacementNamed(
+          authProvider.needsProfileCompletion
+              ? '/complete-profile'
+              : authProvider.isApproved
+              ? '/home'
+              : '/pending-approval',
+        );
       } else {
-        Navigator.of(context).pushReplacementNamed('/login');
+        // Keep a referral link such as /register?ref=abc instead of
+        // dropping the visitor on the login page.
+        final start = StartLink.consume();
+        Navigator.of(context).pushReplacementNamed(
+          start?.path == '/register' ? start.toString() : '/login',
+        );
       }
     }
   }
@@ -32,57 +50,22 @@ class _SplashScreenState extends State<SplashScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.blue,
+      backgroundColor: Theme.of(context).colorScheme.surface,
       body: Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Icon(
-              Icons.local_shipping,
-              size: 100,
-              color: Colors.white,
-            ),
+            const SnakoLogo(label: 'Driver'),
             const SizedBox(height: 24),
-            const Text(
-              'Driver App',
-              style: TextStyle(
-                fontSize: 32,
-                fontWeight: FontWeight.bold,
-                color: Colors.white,
-              ),
-            ),
-            const SizedBox(height: 8),
-            const Text(
-              'Deliver with us',
-              style: TextStyle(
-                fontSize: 16,
-                color: Colors.white70,
-              ),
+            Text(
+              AppStrings.translate(context, 'Deliver with us'),
+              style: Theme.of(context).textTheme.bodyLarge,
             ),
             const SizedBox(height: 48),
-            const CircularProgressIndicator(
-              valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
-            ),
+            const CircularProgressIndicator(),
           ],
         ),
       ),
     );
   }
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-

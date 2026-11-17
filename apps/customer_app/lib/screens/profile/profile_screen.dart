@@ -1,5 +1,9 @@
+import 'package:firebase_auth/firebase_auth.dart' show FirebaseAuth;
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:shared_services/shared_services.dart';
+import 'package:shared_utils/shared_utils.dart';
 import 'package:shared_widgets/shared_widgets.dart';
 import '../../providers/auth_provider.dart';
 
@@ -10,7 +14,7 @@ class ProfileScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Profile'),
+        title: Text(AppStrings.translate(context, 'Profile')),
         centerTitle: true,
         actions: [
           IconButton(
@@ -24,8 +28,39 @@ class ProfileScreen extends StatelessWidget {
       body: Consumer<AuthProvider>(
         builder: (context, authProvider, child) {
           if (authProvider.user == null) {
-            return const Center(
-              child: Text('User not found'),
+            // A guest: offer to sign in or create an account.
+            return Center(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(Icons.person_outline, size: 64),
+                    const SizedBox(height: 12),
+                    Text(
+                      AppStrings.translate(
+                        context,
+                        'Sign in to order and follow your deliveries.',
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: 20),
+                    FilledButton(
+                      onPressed:
+                          () => Navigator.of(context).pushNamed('/login'),
+                      child: Text(AppStrings.translate(context, 'Sign in')),
+                    ),
+                    const SizedBox(height: 8),
+                    OutlinedButton(
+                      onPressed:
+                          () => Navigator.of(context).pushNamed('/register'),
+                      child: Text(
+                        AppStrings.translate(context, 'Create account'),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             );
           }
 
@@ -36,14 +71,10 @@ class ProfileScreen extends StatelessWidget {
             child: Column(
               children: [
                 // Profile Picture
-                CircleAvatar(
+                NetworkAvatar(
+                  url: user.profileImageUrl,
                   radius: 60,
-                  backgroundImage: user.profileImageUrl != null
-                      ? NetworkImage(user.profileImageUrl!)
-                      : null,
-                  child: user.profileImageUrl == null
-                      ? const Icon(Icons.person, size: 60)
-                      : null,
+                  fallback: const Icon(Icons.person, size: 60),
                 ),
                 const SizedBox(height: 16),
 
@@ -57,20 +88,27 @@ class ProfileScreen extends StatelessWidget {
                 const SizedBox(height: 8),
                 Text(
                   user.email,
-                  style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                    color: Colors.grey[600],
-                  ),
+                  style: Theme.of(
+                    context,
+                  ).textTheme.bodyLarge?.copyWith(color: Colors.grey[600]),
                 ),
                 const SizedBox(height: 8),
                 Text(
                   user.phone,
-                  style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                    color: Colors.grey[600],
-                  ),
+                  style: Theme.of(
+                    context,
+                  ).textTheme.bodyLarge?.copyWith(color: Colors.grey[600]),
                 ),
                 const SizedBox(height: 32),
 
+                AffiliateProgramCard(
+                  userId: user.id,
+                  onShare: () => _showShareApps(context),
+                ),
+                const SizedBox(height: 16),
+
                 // Menu Items
+                const Card(child: LanguageSettingsTile()),
                 _buildMenuTile(
                   context,
                   icon: Icons.person,
@@ -97,6 +135,12 @@ class ProfileScreen extends StatelessWidget {
                 ),
                 _buildMenuTile(
                   context,
+                  icon: Icons.share_outlined,
+                  title: 'Share Snako',
+                  onTap: () => _showShareApps(context),
+                ),
+                _buildMenuTile(
+                  context,
                   icon: Icons.location_on,
                   title: 'Addresses',
                   onTap: () {
@@ -118,6 +162,46 @@ class ProfileScreen extends StatelessWidget {
                   onTap: () {
                     Navigator.of(context).pushNamed('/notifications');
                   },
+                  leading: StreamBuilder(
+                    stream:
+                        FirebaseFirestore.instance
+                            .collection('notifications')
+                            .where('userId', isEqualTo: user.id)
+                            .snapshots(),
+                    builder: (context, snapshot) {
+                      final count =
+                          snapshot.data?.docs
+                              .where(
+                                (doc) =>
+                                    doc.data()['read'] != true &&
+                                    doc.data()['isRead'] != true,
+                              )
+                              .length ??
+                          0;
+                      return Stack(
+                        clipBehavior: Clip.none,
+                        children: [
+                          const Icon(Icons.notifications_outlined),
+                          if (count > 0)
+                            Positioned(
+                              right: -9,
+                              top: -8,
+                              child: CircleAvatar(
+                                radius: 9,
+                                backgroundColor: Colors.red,
+                                child: Text(
+                                  count > 9 ? '9+' : '$count',
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 9,
+                                  ),
+                                ),
+                              ),
+                            ),
+                        ],
+                      );
+                    },
+                  ),
                 ),
                 _buildMenuTile(
                   context,
@@ -135,6 +219,11 @@ class ProfileScreen extends StatelessWidget {
                     Navigator.of(context).pushNamed('/about');
                   },
                 ),
+                const SizedBox(height: 12),
+                // Change or set the password.
+                const AccountSecurityCard(),
+                const SizedBox(height: 12),
+                const AccountDeletionTile(),
               ],
             ),
           );
@@ -143,17 +232,55 @@ class ProfileScreen extends StatelessWidget {
     );
   }
 
+  Future<void> _showShareApps(BuildContext context) async {
+    final target = await ShareAppsSheet.show(
+      context,
+      userId: FirebaseAuth.instance.currentUser?.uid,
+    );
+    if (target == null || !context.mounted) return;
+
+    try {
+      final userId = context.read<AuthProvider>().user?.id;
+      final member =
+          userId == null || target == ShareAppTarget.customer
+              ? null
+              : await AffiliateProgramService().getMember(userId);
+      if (!context.mounted) return;
+      final link = ShareLinks.app(target, referralCode: member?.referralCode);
+      await ShareLinkService.share(
+        context: context,
+        link: link,
+        message: AppStrings.translate(context, 'Join Snako'),
+        subject: AppStrings.translate(context, 'Share Snako'),
+      );
+    } catch (error) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            AppStrings.format(
+              context,
+              'Could not share link: {error}',
+              values: {'error': error.toString()},
+            ),
+          ),
+        ),
+      );
+    }
+  }
+
   Widget _buildMenuTile(
     BuildContext context, {
     required IconData icon,
     required String title,
     required VoidCallback onTap,
+    Widget? leading,
   }) {
     return Card(
       margin: const EdgeInsets.only(bottom: 8),
       child: ListTile(
-        leading: Icon(icon),
-        title: Text(title),
+        leading: leading ?? Icon(icon),
+        title: Text(AppStrings.translate(context, title)),
         trailing: const Icon(Icons.arrow_forward_ios),
         onTap: onTap,
       ),
@@ -163,30 +290,29 @@ class ProfileScreen extends StatelessWidget {
   void _showLogoutDialog(BuildContext context) {
     showDialog(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Logout'),
-        content: const Text('Are you sure you want to logout?'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Cancel'),
+      builder:
+          (context) => AlertDialog(
+            title: Text(AppStrings.translate(context, 'Logout')),
+            content: Text(
+              AppStrings.translate(context, 'Are you sure you want to logout?'),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(context).pop(),
+                child: Text(AppStrings.translate(context, 'Cancel')),
+              ),
+              CustomButton(
+                text: AppStrings.translate(context, 'Logout'),
+                onPressed: () async {
+                  Navigator.of(context).pop();
+                  await context.read<AuthProvider>().signOut();
+                  if (context.mounted) {
+                    Navigator.of(context).pushReplacementNamed('/login');
+                  }
+                },
+              ),
+            ],
           ),
-          CustomButton(
-            text: 'Logout',
-            onPressed: () async {
-              Navigator.of(context).pop();
-              await context.read<AuthProvider>().signOut();
-              if (context.mounted) {
-                Navigator.of(context).pushReplacementNamed('/login');
-              }
-            },
-          ),
-        ],
-      ),
     );
   }
 }
-
-
-
-

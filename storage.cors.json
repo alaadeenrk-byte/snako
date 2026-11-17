@@ -1,0 +1,17 @@
+[
+  {
+    "origin": [
+      "https://food-delivery-mvp-2026-customer.web.app",
+      "https://food-delivery-mvp-2026-driver.web.app",
+      "https://food-delivery-mvp-2026-restaurant.web.app",
+      "https://food-delivery-mvp-2026-admin.web.app",
+      "https://food-delivery-mvp-2026-customer.firebaseapp.com",
+      "https://food-delivery-mvp-2026-driver.firebaseapp.com",
+      "https://food-delivery-mvp-2026-restaurant.firebaseapp.com",
+      "http://localhost:5000"
+    ],
+    "method": ["GET", "HEAD"],
+    "responseHeader": ["Content-Type"],
+    "maxAgeSeconds": 3600
+  }
+]

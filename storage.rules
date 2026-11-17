@@ -1,9 +1,44 @@
 rules_version = '2';
 service firebase.storage {
   match /b/{bucket}/o {
-    match /{allPaths=**} {
+    function isOwner(userId) {
+      return request.auth != null && request.auth.uid == userId;
+    }
+
+    function isValidImageUpload() {
+      return request.resource != null
+        && request.resource.size <= 5 * 1024 * 1024
+        && request.resource.contentType.matches('image/.*');
+    }
+
+    match /profiles/{userId}/{allPaths=**} {
       allow read: if request.auth != null;
-      allow write: if request.auth != null;
+      allow create, update: if isOwner(userId) && isValidImageUpload();
+      allow delete: if isOwner(userId);
+    }
+
+    match /restaurants/{restaurantId}/{allPaths=**} {
+      allow read: if true; // store photos are public, for guests too
+      allow create, update: if isOwner(restaurantId) && isValidImageUpload();
+      allow delete: if isOwner(restaurantId);
+    }
+
+    // Photos a blocked partner or driver sends with corrected information
+    // (store or vehicle). Private: only the owner and admins.
+    match /review_photos/{userId}/{fileName} {
+      allow read: if isOwner(userId) || (request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.email in ['taskili0023@gmail.com', 'reddeen37@gmail.com',
+          'red1one001@gmail.com', 'enginix.cad@gmail.com', 'berrbilal39@gmail.com',
+          'bessaoudmm@gmail.com']);
+      allow create: if isOwner(userId) && isValidImageUpload();
+      allow delete: if isOwner(userId);
+    }
+
+    match /menu_items/{restaurantId}/{allPaths=**} {
+      allow read: if true; // dish photos are public, for guests too
+      allow create, update: if isOwner(restaurantId) && isValidImageUpload();
+      allow delete: if isOwner(restaurantId);
     }
   }
 }

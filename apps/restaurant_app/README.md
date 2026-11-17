@@ -1,10 +1,10 @@
-# restaurant_app
+# snako
 
-A new Flutter project.
+This is the restaurant-management Flutter app for snako.
 
 ## Getting Started
 
-This project is a starting point for a Flutter application.
+This project contains restaurant order and menu management features.
 
 A few resources to get you started if this is your first Flutter project:
 

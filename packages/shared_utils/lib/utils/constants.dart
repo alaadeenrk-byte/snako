@@ -1,6 +1,6 @@
 class AppConstants {
   // App Information
-  static const String appName = 'Food Delivery';
+  static const String appName = 'snako';
   static const String appVersion = '1.0.0';
   
   // API Keys (These should be moved to environment variables in production)
@@ -48,7 +48,8 @@ class AppConstants {
   // Default Values
   static const double defaultDeliveryRadius = 10.0; // km
   static const double defaultDeliveryFee = 500.0;
-  static const double defaultTaxRate = 0.08; // 8%
+  // Snako charges no tax on orders.
+  static const double defaultTaxRate = 0;
   static const int defaultEstimatedDeliveryTime = 30; // minutes
   
   // UI Constants
@@ -75,7 +76,6 @@ class AppConstants {
   static const int defaultPageSize = 20;
   static const int maxPageSize = 100;
 }
-
 
 
 

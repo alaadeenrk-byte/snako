@@ -13,6 +13,8 @@ class AnalyticsScreen extends StatefulWidget {
 }
 
 class _AnalyticsScreenState extends State<AnalyticsScreen> {
+  String _tr(String text) => AppStrings.translate(context, text);
+
   @override
   void initState() {
     super.initState();
@@ -32,7 +34,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Restaurant Analytics'),
+        title: Text(_tr('Restaurant Analytics')),
         centerTitle: true,
         actions: [
           IconButton(
@@ -44,9 +46,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
       body: Consumer2<OrderProvider, AuthProvider>(
         builder: (context, orderProvider, authProvider, child) {
           if (orderProvider.isLoading) {
-            return const Center(
-              child: CircularProgressIndicator(),
-            );
+            return const Center(child: CircularProgressIndicator());
           }
 
           if (orderProvider.error != null) {
@@ -57,11 +57,11 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                   const Icon(
                     Icons.error_outline,
                     size: 64,
-                    color: Colors.red,
+                    color: SnakoColors.harissa,
                   ),
                   const SizedBox(height: 16),
                   Text(
-                    'Error loading analytics',
+                    _tr('Error loading analytics'),
                     style: Theme.of(context).textTheme.headlineSmall,
                   ),
                   const SizedBox(height: 8),
@@ -73,7 +73,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                   const SizedBox(height: 16),
                   ElevatedButton(
                     onPressed: _loadAnalytics,
-                    child: const Text('Retry'),
+                    child: Text(_tr('Retry')),
                   ),
                 ],
               ),
@@ -115,20 +115,25 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
     final thisMonth = DateTime(now.year, now.month, 1);
 
     // Filter orders by time periods
-    final todayOrders = orders.where((order) {
-      final orderDate = order.createdAt;
-      return orderDate.isAfter(today) || orderDate.isAtSameMomentAs(today);
-    }).toList();
+    final todayOrders =
+        orders.where((order) {
+          final orderDate = order.createdAt;
+          return orderDate.isAfter(today) || orderDate.isAtSameMomentAs(today);
+        }).toList();
 
-    final weekOrders = orders.where((order) {
-      final orderDate = order.createdAt;
-      return orderDate.isAfter(thisWeek) || orderDate.isAtSameMomentAs(thisWeek);
-    }).toList();
+    final weekOrders =
+        orders.where((order) {
+          final orderDate = order.createdAt;
+          return orderDate.isAfter(thisWeek) ||
+              orderDate.isAtSameMomentAs(thisWeek);
+        }).toList();
 
-    final monthOrders = orders.where((order) {
-      final orderDate = order.createdAt;
-      return orderDate.isAfter(thisMonth) || orderDate.isAtSameMomentAs(thisMonth);
-    }).toList();
+    final monthOrders =
+        orders.where((order) {
+          final orderDate = order.createdAt;
+          return orderDate.isAfter(thisMonth) ||
+              orderDate.isAtSameMomentAs(thisMonth);
+        }).toList();
 
     // Calculate totals
     final todayTotal = todayOrders.fold(0.0, (sum, order) => sum + order.total);
@@ -151,10 +156,10 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
       }
     }
 
-    final topItems = itemCounts.entries
-        .toList()
-        ..sort((a, b) => b.value.compareTo(a.value))
-        ..take(5);
+    final topItems =
+        itemCounts.entries.toList()
+          ..sort((a, b) => b.value.compareTo(a.value))
+          ..take(5);
 
     return {
       'todayOrders': todayOrders.length,
@@ -175,49 +180,46 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        const Text(
-          'Overview',
-          style: TextStyle(
-            fontSize: 20,
-            fontWeight: FontWeight.bold,
-          ),
+        Text(
+          _tr('Overview'),
+          style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
         ),
         const SizedBox(height: 16),
-        GridView.count(
+        GridView.extent(
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
-          crossAxisCount: 2,
+          maxCrossAxisExtent: 300,
           childAspectRatio: 1.8, // Increased aspect ratio to give more height
           crossAxisSpacing: 12,
           mainAxisSpacing: 12,
           children: [
             _buildOverviewCard(
-              'Today',
+              _tr('Today'),
               analytics['todayOrders'].toString(),
-              '${Formatters.formatHungarianForint(analytics['todayTotal'])}',
+              '${Formatters.formatPrice(analytics['todayTotal'])}',
               Icons.today,
-              Colors.blue,
+              SnakoColors.harissa,
             ),
             _buildOverviewCard(
-              'This Week',
+              _tr('This Week'),
               analytics['weekOrders'].toString(),
-              '${Formatters.formatHungarianForint(analytics['weekTotal'])}',
+              '${Formatters.formatPrice(analytics['weekTotal'])}',
               Icons.date_range,
-              Colors.green,
+              SnakoColors.mintTea,
             ),
             _buildOverviewCard(
-              'This Month',
+              _tr('This Month'),
               analytics['monthOrders'].toString(),
-              '${Formatters.formatHungarianForint(analytics['monthTotal'])}',
+              '${Formatters.formatPrice(analytics['monthTotal'])}',
               Icons.calendar_month,
-              Colors.purple,
+              SnakoColors.harissa,
             ),
             _buildOverviewCard(
-              'Total',
+              _tr('Total'),
               analytics['totalOrders'].toString(),
-              '${Formatters.formatHungarianForint(analytics['totalRevenue'])}',
+              '${Formatters.formatPrice(analytics['totalRevenue'])}',
               Icons.analytics,
-              Colors.orange,
+              SnakoColors.harissa,
             ),
           ],
         ),
@@ -225,11 +227,17 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
     );
   }
 
-  Widget _buildOverviewCard(String title, String orders, String revenue, IconData icon, Color color) {
+  Widget _buildOverviewCard(
+    String title,
+    String orders,
+    String revenue,
+    IconData icon,
+    Color color,
+  ) {
     return Container(
       padding: const EdgeInsets.all(8),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: Theme.of(context).colorScheme.surface,
         borderRadius: BorderRadius.circular(12),
         boxShadow: [
           BoxShadow(
@@ -244,13 +252,9 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
         mainAxisAlignment: MainAxisAlignment.spaceEvenly,
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(
-            icon,
-            color: color,
-            size: 24,
-          ),
+          Icon(icon, color: color, size: 24),
           Text(
-            title,
+            _tr(title),
             style: TextStyle(
               fontSize: 11,
               fontWeight: FontWeight.w500,
@@ -267,11 +271,8 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
             ),
           ),
           Text(
-            'orders',
-            style: TextStyle(
-              fontSize: 9,
-              color: Colors.grey[600],
-            ),
+            _tr('orders'),
+            style: TextStyle(fontSize: 9, color: Colors.grey[600]),
           ),
           Flexible(
             child: Text(
@@ -279,7 +280,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
               style: TextStyle(
                 fontSize: 10,
                 fontWeight: FontWeight.bold,
-                color: Colors.green[600],
+                color: Theme.of(context).colorScheme.onSurface,
               ),
               overflow: TextOverflow.ellipsis,
               maxLines: 1,
@@ -293,22 +294,19 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
 
   Widget _buildOrderStatusChart(Map<String, dynamic> analytics) {
     final statusCounts = analytics['statusCounts'] as Map<String, int>;
-    
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(
-          'Order Status Distribution',
-          style: TextStyle(
-            fontSize: 20,
-            fontWeight: FontWeight.bold,
-          ),
+        Text(
+          _tr('Order Status Distribution'),
+          style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
         ),
         const SizedBox(height: 16),
         Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: Theme.of(context).colorScheme.surface,
             borderRadius: BorderRadius.circular(12),
             boxShadow: [
               BoxShadow(
@@ -320,47 +318,48 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
             ],
           ),
           child: Column(
-            children: statusCounts.entries.map((entry) {
-              final status = entry.key;
-              final count = entry.value;
-              final total = analytics['totalOrders'] as int;
-              final percentage = total > 0 ? (count / total * 100) : 0.0;
-              
-              return Padding(
-                padding: const EdgeInsets.symmetric(vertical: 8),
-                child: Row(
-                  children: [
-                    Container(
-                      width: 12,
-                      height: 12,
-                      decoration: BoxDecoration(
-                        color: _getStatusColor(status),
-                        shape: BoxShape.circle,
-                      ),
+            children:
+                statusCounts.entries.map((entry) {
+                  final status = entry.key;
+                  final count = entry.value;
+                  final total = analytics['totalOrders'] as int;
+                  final percentage = total > 0 ? (count / total * 100) : 0.0;
+
+                  return Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 8),
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 12,
+                          height: 12,
+                          decoration: BoxDecoration(
+                            color: _getStatusColor(status),
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Text(
+                            _tr(Formatters.formatOrderStatus(status)),
+                            style: const TextStyle(fontWeight: FontWeight.w500),
+                          ),
+                        ),
+                        Text(
+                          count.toString(),
+                          style: const TextStyle(fontWeight: FontWeight.bold),
+                        ),
+                        const SizedBox(width: 8),
+                        Text(
+                          '${percentage.toStringAsFixed(1)}%',
+                          style: TextStyle(
+                            color: Colors.grey[600],
+                            fontSize: 12,
+                          ),
+                        ),
+                      ],
                     ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Text(
-                        status.toUpperCase(),
-                        style: const TextStyle(fontWeight: FontWeight.w500),
-                      ),
-                    ),
-                    Text(
-                      count.toString(),
-                      style: const TextStyle(fontWeight: FontWeight.bold),
-                    ),
-                    const SizedBox(width: 8),
-                    Text(
-                      '${percentage.toStringAsFixed(1)}%',
-                      style: TextStyle(
-                        color: Colors.grey[600],
-                        fontSize: 12,
-                      ),
-                    ),
-                  ],
-                ),
-              );
-            }).toList(),
+                  );
+                }).toList(),
           ),
         ),
       ],
@@ -372,17 +371,14 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        const Text(
-          'Revenue Breakdown',
-          style: TextStyle(
-            fontSize: 20,
-            fontWeight: FontWeight.bold,
-          ),
+        Text(
+          _tr('Revenue Breakdown'),
+          style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
         ),
         const SizedBox(height: 16),
         Container(
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: Theme.of(context).colorScheme.surface,
             borderRadius: BorderRadius.circular(12),
             boxShadow: [
               BoxShadow(
@@ -398,11 +394,28 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                _buildRevenueRow('Today', analytics['todayTotal'], Colors.blue),
-                _buildRevenueRow('This Week', analytics['weekTotal'], Colors.green),
-                _buildRevenueRow('This Month', analytics['monthTotal'], Colors.purple),
+                _buildRevenueRow(
+                  _tr('Today'),
+                  analytics['todayTotal'],
+                  SnakoColors.harissa,
+                ),
+                _buildRevenueRow(
+                  _tr('This Week'),
+                  analytics['weekTotal'],
+                  SnakoColors.mintTea,
+                ),
+                _buildRevenueRow(
+                  _tr('This Month'),
+                  analytics['monthTotal'],
+                  SnakoColors.harissa,
+                ),
                 const Divider(),
-                _buildRevenueRow('Total Revenue', analytics['totalRevenue'], Colors.orange, isTotal: true),
+                _buildRevenueRow(
+                  _tr('Total Revenue'),
+                  analytics['totalRevenue'],
+                  SnakoColors.harissa,
+                  isTotal: true,
+                ),
               ],
             ),
           ),
@@ -411,7 +424,12 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
     );
   }
 
-  Widget _buildRevenueRow(String period, double amount, Color color, {bool isTotal = false}) {
+  Widget _buildRevenueRow(
+    String period,
+    double amount,
+    Color color, {
+    bool isTotal = false,
+  }) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 8),
       child: Row(
@@ -419,15 +437,12 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
           Container(
             width: 12,
             height: 12,
-            decoration: BoxDecoration(
-              color: color,
-              shape: BoxShape.circle,
-            ),
+            decoration: BoxDecoration(color: color, shape: BoxShape.circle),
           ),
           const SizedBox(width: 12),
           Expanded(
             child: Text(
-              period,
+              _tr(period),
               style: TextStyle(
                 fontWeight: isTotal ? FontWeight.bold : FontWeight.w500,
                 fontSize: isTotal ? 16 : 14,
@@ -435,10 +450,10 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
             ),
           ),
           Text(
-            Formatters.formatHungarianForint(amount),
+            Formatters.formatPrice(amount),
             style: TextStyle(
               fontWeight: FontWeight.bold,
-              color: isTotal ? Colors.green[600] : null,
+              color: isTotal ? Theme.of(context).colorScheme.onSurface : null,
               fontSize: isTotal ? 16 : 14,
             ),
           ),
@@ -449,22 +464,19 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
 
   Widget _buildTopItems(Map<String, dynamic> analytics) {
     final topItems = analytics['topItems'] as List<MapEntry<String, int>>;
-    
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        const Text(
-          'Top Selling Items',
-          style: TextStyle(
-            fontSize: 20,
-            fontWeight: FontWeight.bold,
-          ),
+        Text(
+          _tr('Top Selling Items'),
+          style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
         ),
         const SizedBox(height: 16),
         Container(
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: Theme.of(context).colorScheme.surface,
             borderRadius: BorderRadius.circular(12),
             boxShadow: [
               BoxShadow(
@@ -475,66 +487,74 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
               ),
             ],
           ),
-          child: topItems.isEmpty
-              ? const Center(
-                  child: Padding(
-                    padding: EdgeInsets.all(32),
-                    child: Text(
-                      'No items sold yet',
-                      style: TextStyle(color: Colors.grey),
+          child:
+              topItems.isEmpty
+                  ? Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(32),
+                      child: Text(
+                        _tr('No items sold yet'),
+                        style: TextStyle(color: Colors.grey),
+                      ),
+                    ),
+                  )
+                  : Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children:
+                          topItems.asMap().entries.map((entry) {
+                            final index = entry.key;
+                            final item = entry.value;
+                            return Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 6),
+                              child: Row(
+                                children: [
+                                  Container(
+                                    width: 24,
+                                    height: 24,
+                                    decoration: BoxDecoration(
+                                      color: _getRankColor(index),
+                                      shape: BoxShape.circle,
+                                    ),
+                                    child: Center(
+                                      child: Text(
+                                        '${index + 1}',
+                                        style: const TextStyle(
+                                          color: Colors.white,
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.bold,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 12),
+                                  Expanded(
+                                    child: Text(
+                                      item.key,
+                                      style: const TextStyle(
+                                        fontWeight: FontWeight.w500,
+                                      ),
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ),
+                                  Text(
+                                    AppStrings.format(
+                                      context,
+                                      '{count} sold',
+                                      values: {'count': item.value.toString()},
+                                    ),
+                                    style: TextStyle(
+                                      color: Colors.grey[600],
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            );
+                          }).toList(),
                     ),
                   ),
-                )
-              : Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: topItems.asMap().entries.map((entry) {
-                      final index = entry.key;
-                      final item = entry.value;
-                      return Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 6),
-                        child: Row(
-                          children: [
-                            Container(
-                              width: 24,
-                              height: 24,
-                              decoration: BoxDecoration(
-                                color: _getRankColor(index),
-                                shape: BoxShape.circle,
-                              ),
-                              child: Center(
-                                child: Text(
-                                  '${index + 1}',
-                                  style: const TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Text(
-                                item.key,
-                                style: const TextStyle(fontWeight: FontWeight.w500),
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                            Text(
-                              '${item.value} sold',
-                              style: TextStyle(
-                                color: Colors.grey[600],
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                          ],
-                        ),
-                      );
-                    }).toList(),
-                  ),
-                ),
         ),
       ],
     );
@@ -543,19 +563,19 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
   Color _getStatusColor(String status) {
     switch (status.toLowerCase()) {
       case 'pending':
-        return Colors.orange;
+        return SnakoColors.harissa;
       case 'confirmed':
-        return Colors.blue;
+        return SnakoColors.harissa;
       case 'preparing':
-        return Colors.purple;
+        return SnakoColors.harissa;
       case 'ready':
-        return Colors.green;
+        return SnakoColors.mintTea;
       case 'pickedup':
-        return Colors.indigo;
+        return Theme.of(context).colorScheme.onSurface;
       case 'delivered':
-        return Colors.green;
+        return SnakoColors.mintTea;
       case 'cancelled':
-        return Colors.red;
+        return SnakoColors.harissa;
       default:
         return Colors.grey;
     }
@@ -564,13 +584,13 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
   Color _getRankColor(int index) {
     switch (index) {
       case 0:
-        return Colors.amber;
+        return SnakoColors.semoule;
       case 1:
         return Colors.grey[400]!;
       case 2:
-        return Colors.brown[400]!;
+        return Theme.of(context).colorScheme.onSurface!;
       default:
-        return Colors.blue;
+        return SnakoColors.harissa;
     }
   }
 }

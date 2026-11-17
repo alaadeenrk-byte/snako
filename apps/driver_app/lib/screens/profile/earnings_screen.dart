@@ -15,6 +15,8 @@ class EarningsScreen extends StatefulWidget {
 }
 
 class _EarningsScreenState extends State<EarningsScreen> {
+  String _tr(String text) => AppStrings.translate(context, text);
+
   @override
   void initState() {
     super.initState();
@@ -29,13 +31,11 @@ class _EarningsScreenState extends State<EarningsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Earnings'),
-      ),
+      appBar: AppBar(title: Text(_tr('Earnings'))),
       body: Consumer3<AuthProvider, OrderProvider, DriverProvider>(
         builder: (context, authProvider, orderProvider, driverProvider, child) {
           if (orderProvider.isLoading) {
-            return const LoadingWidget(message: 'Loading earnings...');
+            return LoadingWidget(message: _tr('Loading earnings...'));
           }
 
           if (orderProvider.error != null) {
@@ -51,8 +51,12 @@ class _EarningsScreenState extends State<EarningsScreen> {
 
           final completedOrders = orderProvider.completedOrders;
           final driverProvider = context.read<DriverProvider>();
-          final totalEarnings = driverProvider.getTotalEarnings(completedOrders);
-          final thisMonthEarnings = driverProvider.getThisMonthEarnings(completedOrders);
+          final totalEarnings = driverProvider.getTotalEarnings(
+            completedOrders,
+          );
+          final thisMonthEarnings = driverProvider.getThisMonthEarnings(
+            completedOrders,
+          );
           final todayEarnings = _calculateTodayEarnings(completedOrders);
 
           return SingleChildScrollView(
@@ -65,19 +69,19 @@ class _EarningsScreenState extends State<EarningsScreen> {
                   children: [
                     Expanded(
                       child: _EarningsCard(
-                        title: 'This Month',
+                        title: _tr('This Month'),
                         amount: thisMonthEarnings,
                         icon: Icons.calendar_month,
-                        color: Colors.green,
+                        color: SnakoColors.mintTea,
                       ),
                     ),
                     const SizedBox(width: 16),
                     Expanded(
                       child: _EarningsCard(
-                        title: 'Today\'s Earnings',
+                        title: _tr('Today\'s Earnings'),
                         amount: todayEarnings,
                         icon: Icons.today,
-                        color: Colors.blue,
+                        color: SnakoColors.harissa,
                       ),
                     ),
                   ],
@@ -87,20 +91,23 @@ class _EarningsScreenState extends State<EarningsScreen> {
                   children: [
                     Expanded(
                       child: _EarningsCard(
-                        title: 'This Month Orders',
-                        amount: driverProvider.getThisMonthCompletedOrders(completedOrders).toDouble(),
+                        title: _tr('This Month Orders'),
+                        amount:
+                            driverProvider
+                                .getThisMonthCompletedOrders(completedOrders)
+                                .toDouble(),
                         icon: Icons.check_circle,
-                        color: Colors.orange,
+                        color: SnakoColors.harissa,
                         isCount: true,
                       ),
                     ),
                     const SizedBox(width: 16),
                     Expanded(
                       child: _EarningsCard(
-                        title: 'Total Earnings',
+                        title: _tr('Total Earnings'),
                         amount: totalEarnings,
-                        icon: Icons.attach_money,
-                        color: Colors.purple,
+                        icon: SnakoIcons.dinar,
+                        color: SnakoColors.harissa,
                       ),
                     ),
                   ],
@@ -109,21 +116,23 @@ class _EarningsScreenState extends State<EarningsScreen> {
 
                 // Recent Earnings
                 Text(
-                  'Recent Earnings',
-                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.bold,
-                  ),
+                  _tr('Recent Earnings'),
+                  style: Theme.of(
+                    context,
+                  ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
                 ),
                 const SizedBox(height: 16),
 
                 if (completedOrders.isEmpty)
-                  const Card(
+                  Card(
                     child: Padding(
-                      padding: EdgeInsets.all(32),
+                      padding: const EdgeInsets.all(32),
                       child: EmptyStateWidget(
-                        title: 'No earnings yet',
-                        message: 'Completed orders will show your earnings here',
-                        icon: Icons.attach_money,
+                        title: _tr('No earnings yet'),
+                        message: _tr(
+                          'Completed orders will show your earnings here',
+                        ),
+                        icon: SnakoIcons.dinar,
                       ),
                     ),
                   )
@@ -138,21 +147,35 @@ class _EarningsScreenState extends State<EarningsScreen> {
                         margin: const EdgeInsets.only(bottom: 8),
                         child: ListTile(
                           leading: CircleAvatar(
-                            backgroundColor: Colors.green,
+                            backgroundColor: SnakoColors.mintTea,
                             child: const Icon(
-                              Icons.attach_money,
+                              SnakoIcons.dinar,
                               color: Colors.white,
                             ),
                           ),
-                          title: Text('Order #${order.id.substring(0, 8)}'),
+                          title: Text(
+                            AppStrings.format(
+                              context,
+                              'Order #{id}',
+                              values: {'id': order.id.substring(0, 8)},
+                            ),
+                          ),
                           subtitle: Text(
-                            'Delivered on ${Formatters.formatDate(order.actualDeliveryTime ?? order.updatedAt)}',
+                            AppStrings.format(
+                              context,
+                              'Delivered on {date}',
+                              values: {
+                                'date': Formatters.formatDate(
+                                  order.actualDeliveryTime ?? order.updatedAt,
+                                ),
+                              },
+                            ),
                           ),
                           trailing: Text(
-                            '${Formatters.formatHungarianForint(500.0)}',
-                            style: const TextStyle(
+                            '${Formatters.formatPrice(500.0)}',
+                            style: TextStyle(
                               fontWeight: FontWeight.bold,
-                              color: Colors.green,
+                              color: Theme.of(context).colorScheme.onSurface,
                             ),
                           ),
                         ),
@@ -169,14 +192,15 @@ class _EarningsScreenState extends State<EarningsScreen> {
 
   double _calculateTodayEarnings(List<Order> completedOrders) {
     final today = DateTime.now();
-    final todayOrders = completedOrders.where((order) {
-      final deliveryTime = order.actualDeliveryTime ?? order.updatedAt;
-      return deliveryTime.year == today.year &&
-          deliveryTime.month == today.month &&
-          deliveryTime.day == today.day;
-    }).toList();
-    
-    const double deliveryFee = 500.0; // 500 Ft per delivery
+    final todayOrders =
+        completedOrders.where((order) {
+          final deliveryTime = order.actualDeliveryTime ?? order.updatedAt;
+          return deliveryTime.year == today.year &&
+              deliveryTime.month == today.month &&
+              deliveryTime.day == today.day;
+        }).toList();
+
+    const double deliveryFee = 500.0; // 500 DZD per delivery
     return todayOrders.length * deliveryFee;
   }
 }
@@ -210,7 +234,7 @@ class _EarningsCard extends StatelessWidget {
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    title,
+                    AppStrings.translate(context, title),
                     style: const TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.w500,
@@ -221,9 +245,9 @@ class _EarningsCard extends StatelessWidget {
             ),
             const SizedBox(height: 8),
             Text(
-              isCount 
-                ? amount.toInt().toString()
-                : Formatters.formatHungarianForint(amount),
+              isCount
+                  ? amount.toInt().toString()
+                  : Formatters.formatPrice(amount),
               style: TextStyle(
                 fontSize: 20,
                 fontWeight: FontWeight.bold,

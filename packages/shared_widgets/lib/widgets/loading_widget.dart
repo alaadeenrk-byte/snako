@@ -1,16 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:shared_utils/shared_utils.dart';
 
 class LoadingWidget extends StatelessWidget {
   final String? message;
   final double? size;
   final Color? color;
 
-  const LoadingWidget({
-    super.key,
-    this.message,
-    this.size,
-    this.color,
-  });
+  const LoadingWidget({super.key, this.message, this.size, this.color});
 
   @override
   Widget build(BuildContext context) {
@@ -29,7 +25,7 @@ class LoadingWidget extends StatelessWidget {
           if (message != null) ...[
             const SizedBox(height: 16),
             Text(
-              message!,
+              AppStrings.translate(context, message!),
               style: Theme.of(context).textTheme.bodyMedium,
               textAlign: TextAlign.center,
             ),
@@ -54,76 +50,17 @@ class LoadingOverlay extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scrim = Theme.of(context).colorScheme.scrim;
+
     return Stack(
       children: [
         child,
         if (isLoading)
           Container(
-            color: Colors.black.withOpacity(0.3),
+            color: scrim.withValues(alpha: 0.3),
             child: LoadingWidget(message: loadingMessage),
           ),
       ],
     );
   }
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-

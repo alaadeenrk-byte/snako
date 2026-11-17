@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_widgets/shared_widgets.dart';
+import 'package:shared_utils/shared_utils.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../providers/restaurant_provider.dart';
 
@@ -11,7 +12,7 @@ class HelpSupportScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Help & Support'),
+        title: Text(AppStrings.translate(context, 'Help & Support')),
         centerTitle: true,
       ),
       body: SingleChildScrollView(
@@ -22,86 +23,93 @@ class HelpSupportScreen extends StatelessWidget {
             // FAQ Section
             _buildSectionTitle(context, 'Frequently Asked Questions'),
             _buildFAQItem(
+              context,
               'How do I place an order?',
               'Browse restaurants, select items, add to cart, and checkout with your payment method.',
             ),
             _buildFAQItem(
+              context,
               'How long does delivery take?',
               'Delivery times vary by restaurant, typically 30-60 minutes.',
             ),
             _buildFAQItem(
+              context,
               'Can I track my order?',
               'Yes! You can track your order in real-time from the order details screen.',
             ),
             _buildFAQItem(
+              context,
               'What payment methods do you accept?',
-              'We accept all major credit cards, debit cards, and digital wallets.',
+              'Cash on delivery. Dahabiya and CIB card payments are coming soon.',
             ),
             _buildFAQItem(
+              context,
               'Can I cancel my order?',
               'You can cancel your order before it\'s confirmed by the restaurant.',
             ),
-            
+
             const SizedBox(height: 24),
-            
+
             // Contact Support
             _buildSectionTitle(context, 'Contact Support'),
             _buildContactCard(
-              icon: Icons.phone,
-              title: 'Call Us',
-              subtitle: '+36204267723',
-              onTap: () => _makePhoneCall(context, '+36204267723'),
-            ),
-            _buildContactCard(
+              context,
               icon: Icons.email,
               title: 'Email Us',
-              subtitle: 'xioleb@tr.pte.hu',
-              onTap: () => _sendEmail(context, 'xioleb@tr.pte.hu'),
+              subtitle: 'hello@enginex.ink',
+              onTap: () => _sendEmail(context, 'hello@enginex.ink'),
             ),
-            
+
             const SizedBox(height: 24),
-            
+
             // Report Issues
             _buildSectionTitle(context, 'Report Issues'),
             _buildActionCard(
+              context,
               icon: Icons.bug_report,
               title: 'Report a Bug',
               subtitle: 'Found something that\'s not working?',
               onTap: () => _reportBug(context),
             ),
             _buildActionCard(
+              context,
               icon: Icons.feedback,
               title: 'Send Feedback',
               subtitle: 'Help us improve our app',
               onTap: () => _sendFeedback(context),
             ),
             _buildActionCard(
+              context,
               icon: Icons.restaurant,
               title: 'Restaurant Issues',
               subtitle: 'Problems with a specific restaurant?',
               onTap: () => _reportRestaurantIssue(context),
             ),
-            
+
             const SizedBox(height: 24),
-            
+
             // App Info
             _buildSectionTitle(context, 'App Information'),
             _buildInfoCard(
-              'Version',
+              context,
+              AppStrings.translate(context, 'Version'),
               '1.0.0',
             ),
             _buildInfoCard(
-              'Last Updated',
-              'January 2025',
+              context,
+              AppStrings.translate(context, 'Last Updated'),
+              AppStrings.translate(context, 'January 2025'),
             ),
             _buildInfoCard(
-              'Terms of Service',
-              'View our terms and conditions',
+              context,
+              AppStrings.translate(context, 'Terms of Service'),
+              AppStrings.translate(context, 'View our terms and conditions'),
               onTap: () => _showTerms(context),
             ),
             _buildInfoCard(
-              'Privacy Policy',
-              'How we handle your data',
+              context,
+              AppStrings.translate(context, 'Privacy Policy'),
+              AppStrings.translate(context, 'How we handle your data'),
               onTap: () => _showPrivacyPolicy(context),
             ),
           ],
@@ -114,27 +122,25 @@ class HelpSupportScreen extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 16),
       child: Text(
-        title,
-        style: Theme.of(context).textTheme.titleLarge?.copyWith(
-          fontWeight: FontWeight.bold,
-        ),
+        AppStrings.translate(context, title),
+        style: Theme.of(
+          context,
+        ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
       ),
     );
   }
 
-  Widget _buildFAQItem(String question, String answer) {
+  Widget _buildFAQItem(BuildContext context, String question, String answer) {
     return Card(
       margin: const EdgeInsets.only(bottom: 8),
       child: ExpansionTile(
-        title: Text(question),
+        title: Text(AppStrings.translate(context, question)),
         children: [
           Padding(
             padding: const EdgeInsets.all(16),
             child: Text(
-              answer,
-              style: TextStyle(
-                color: Colors.grey[600],
-              ),
+              AppStrings.translate(context, answer),
+              style: TextStyle(color: Colors.grey[600]),
             ),
           ),
         ],
@@ -142,7 +148,8 @@ class HelpSupportScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildContactCard({
+  Widget _buildContactCard(
+    BuildContext context, {
     required IconData icon,
     required String title,
     required String subtitle,
@@ -151,8 +158,8 @@ class HelpSupportScreen extends StatelessWidget {
     return Card(
       margin: const EdgeInsets.only(bottom: 8),
       child: ListTile(
-        leading: Icon(icon, color: Colors.blue),
-        title: Text(title),
+        leading: Icon(icon, color: SnakoColors.harissa),
+        title: Text(AppStrings.translate(context, title)),
         subtitle: Text(subtitle),
         trailing: const Icon(Icons.arrow_forward_ios),
         onTap: onTap,
@@ -160,7 +167,8 @@ class HelpSupportScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildActionCard({
+  Widget _buildActionCard(
+    BuildContext context, {
     required IconData icon,
     required String title,
     required String subtitle,
@@ -169,39 +177,30 @@ class HelpSupportScreen extends StatelessWidget {
     return Card(
       margin: const EdgeInsets.only(bottom: 8),
       child: ListTile(
-        leading: Icon(icon, color: Colors.green),
-        title: Text(title),
-        subtitle: Text(subtitle),
+        leading: Icon(icon, color: SnakoColors.mintTea),
+        title: Text(AppStrings.translate(context, title)),
+        subtitle: Text(AppStrings.translate(context, subtitle)),
         trailing: const Icon(Icons.arrow_forward_ios),
         onTap: onTap,
       ),
     );
   }
 
-  Widget _buildInfoCard(String title, String subtitle, {VoidCallback? onTap}) {
+  Widget _buildInfoCard(
+    BuildContext context,
+    String title,
+    String subtitle, {
+    VoidCallback? onTap,
+  }) {
     return Card(
       margin: const EdgeInsets.only(bottom: 8),
       child: ListTile(
-        title: Text(title),
-        subtitle: Text(subtitle),
+        title: Text(AppStrings.translate(context, title)),
+        subtitle: Text(AppStrings.translate(context, subtitle)),
         trailing: onTap != null ? const Icon(Icons.arrow_forward_ios) : null,
         onTap: onTap,
       ),
     );
-  }
-
-  void _makePhoneCall(BuildContext context, String phoneNumber) async {
-    final Uri phoneUri = Uri(scheme: 'tel', path: phoneNumber);
-    if (await canLaunchUrl(phoneUri)) {
-      await launchUrl(phoneUri);
-    } else {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Could not make phone call'),
-          backgroundColor: Colors.red,
-        ),
-      );
-    }
   }
 
   void _sendEmail(BuildContext context, String email) async {
@@ -214,21 +213,23 @@ class HelpSupportScreen extends StatelessWidget {
       await launchUrl(emailUri);
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Could not open email client'),
-          backgroundColor: Colors.red,
+        SnackBar(
+          content: Text(
+            AppStrings.translate(context, 'Could not open email client'),
+          ),
+          backgroundColor: SnakoColors.harissa,
         ),
       );
     }
   }
 
-
+  // Sent to the Snako team's Reports page (admin panel).
   void _reportBug(BuildContext context) {
-    _showReportDialog(context, 'Bug Report', 'Describe the bug you encountered:');
+    ReportProblemSheet.open(context, app: 'customer');
   }
 
   void _sendFeedback(BuildContext context) {
-    _showReportDialog(context, 'Feedback', 'Share your feedback with us:');
+    ReportProblemSheet.open(context, app: 'customer', type: 'feedback');
   }
 
   void _reportRestaurantIssue(BuildContext context) {
@@ -238,122 +239,152 @@ class HelpSupportScreen extends StatelessWidget {
   void _showRestaurantSelectionDialog(BuildContext context) {
     showDialog(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Select Restaurant'),
-        content: Consumer<RestaurantProvider>(
-          builder: (context, restaurantProvider, child) {
-            if (restaurantProvider.isLoading) {
-              return const Center(child: CircularProgressIndicator());
-            }
-            
-            if (restaurantProvider.restaurants.isEmpty) {
-              return const Text('No restaurants available');
-            }
-            
-            return SizedBox(
-              height: 300,
-              width: double.maxFinite,
-              child: ListView.builder(
-                itemCount: restaurantProvider.restaurants.length,
-                itemBuilder: (context, index) {
-                  final restaurant = restaurantProvider.restaurants[index];
-                  return ListTile(
-                    leading: CircleAvatar(
-                      backgroundImage: restaurant.imageUrl != null 
-                          ? NetworkImage(restaurant.imageUrl!)
-                          : null,
-                      child: restaurant.imageUrl == null 
-                          ? const Icon(Icons.restaurant)
-                          : null,
-                    ),
-                    title: Text(restaurant.name),
-                    subtitle: Text(restaurant.email),
-                    onTap: () {
-                      Navigator.of(context).pop();
-                      _showRestaurantIssueDialog(context, restaurant);
-                    },
+      builder:
+          (context) => AlertDialog(
+            title: Text(AppStrings.translate(context, 'Select Restaurant')),
+            content: Consumer<RestaurantProvider>(
+              builder: (context, restaurantProvider, child) {
+                if (restaurantProvider.isLoading) {
+                  return const Center(child: CircularProgressIndicator());
+                }
+
+                if (restaurantProvider.restaurants.isEmpty) {
+                  return Text(
+                    AppStrings.translate(context, 'No restaurants available'),
                   );
-                },
+                }
+
+                return SizedBox(
+                  height: 300,
+                  width: double.maxFinite,
+                  child: ListView.builder(
+                    itemCount: restaurantProvider.restaurants.length,
+                    itemBuilder: (context, index) {
+                      final restaurant = restaurantProvider.restaurants[index];
+                      return ListTile(
+                        leading: NetworkAvatar(
+                          url: restaurant.imageUrl,
+                          fallback: const Icon(Icons.restaurant),
+                        ),
+                        title: Text(restaurant.name),
+                        subtitle: Text(restaurant.email),
+                        onTap: () {
+                          Navigator.of(context).pop();
+                          _showRestaurantIssueDialog(context, restaurant);
+                        },
+                      );
+                    },
+                  ),
+                );
+              },
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(context).pop(),
+                child: Text(AppStrings.translate(context, 'Cancel')),
               ),
-            );
-          },
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Cancel'),
+            ],
           ),
-        ],
-      ),
     );
   }
 
   void _showRestaurantIssueDialog(BuildContext context, restaurant) {
     final controller = TextEditingController();
-    
+
     showDialog(
       context: context,
-      builder: (context) => AlertDialog(
-        title: Text('Report Issue - ${restaurant.name}'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'This issue will be sent to: ${restaurant.email}',
-              style: TextStyle(
-                color: Colors.grey[600],
-                fontSize: 12,
+      builder:
+          (context) => AlertDialog(
+            title: Text(
+              AppStrings.format(
+                context,
+                'Report Issue - {name}',
+                values: {'name': restaurant.name},
               ),
             ),
-            const SizedBox(height: 16),
-            TextField(
-              controller: controller,
-              decoration: const InputDecoration(
-                hintText: 'Describe the issue with this restaurant:',
-                border: OutlineInputBorder(),
-              ),
-              maxLines: 5,
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  AppStrings.format(
+                    context,
+                    'This issue will be sent to: {email}',
+                    values: {'email': restaurant.email},
+                  ),
+                  style: TextStyle(color: Colors.grey[600], fontSize: 12),
+                ),
+                const SizedBox(height: 16),
+                TextField(
+                  controller: controller,
+                  decoration: InputDecoration(
+                    hintText: AppStrings.translate(
+                      context,
+                      'Describe the issue with this restaurant:',
+                    ),
+                    border: OutlineInputBorder(),
+                  ),
+                  maxLines: 5,
+                ),
+              ],
             ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Cancel'),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(context).pop(),
+                child: Text(AppStrings.translate(context, 'Cancel')),
+              ),
+              TextButton(
+                onPressed: () {
+                  Navigator.of(context).pop();
+                  _sendRestaurantIssueEmail(
+                    context,
+                    restaurant.email,
+                    controller.text,
+                    restaurant.name,
+                  );
+                },
+                child: Text(
+                  AppStrings.translate(context, 'Send to Restaurant'),
+                ),
+              ),
+            ],
           ),
-          TextButton(
-            onPressed: () {
-              Navigator.of(context).pop();
-              _sendRestaurantIssueEmail(context, restaurant.email, controller.text, restaurant.name);
-            },
-            child: const Text('Send to Restaurant'),
-          ),
-        ],
-      ),
     );
   }
 
-  void _sendRestaurantIssueEmail(BuildContext context, String restaurantEmail, String issue, String restaurantName) async {
+  void _sendRestaurantIssueEmail(
+    BuildContext context,
+    String restaurantEmail,
+    String issue,
+    String restaurantName,
+  ) async {
     final Uri emailUri = Uri(
       scheme: 'mailto',
       path: restaurantEmail,
       query: 'subject=Customer Issue Report - $restaurantName&body=$issue',
     );
-    
+
     if (await canLaunchUrl(emailUri)) {
       await launchUrl(emailUri);
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Issue report sent to $restaurantName'),
-          backgroundColor: Colors.green,
+          content: Text(
+            AppStrings.format(
+              context,
+              'Issue report sent to {name}',
+              values: {'name': restaurantName},
+            ),
+          ),
+          backgroundColor: SnakoColors.mintTea,
         ),
       );
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Could not open email client'),
-          backgroundColor: Colors.red,
+        SnackBar(
+          content: Text(
+            AppStrings.translate(context, 'Could not open email client'),
+          ),
+          backgroundColor: SnakoColors.harissa,
         ),
       );
     }
@@ -361,184 +392,110 @@ class HelpSupportScreen extends StatelessWidget {
 
   void _showReportDialog(BuildContext context, String title, String hint) {
     final controller = TextEditingController();
-    
+
     showDialog(
       context: context,
-      builder: (context) => AlertDialog(
-        title: Text(title),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'This will be sent to: xioleb@tr.pte.hu',
-              style: TextStyle(
-                color: Colors.grey[600],
-                fontSize: 12,
-              ),
+      builder:
+          (context) => AlertDialog(
+            title: Text(AppStrings.translate(context, title)),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  AppStrings.translate(
+                    context,
+                    'This will be sent to: hello@enginex.ink',
+                  ),
+                  style: TextStyle(color: Colors.grey[600], fontSize: 12),
+                ),
+                const SizedBox(height: 16),
+                TextField(
+                  controller: controller,
+                  decoration: InputDecoration(
+                    hintText: AppStrings.translate(context, hint),
+                    border: const OutlineInputBorder(),
+                  ),
+                  maxLines: 5,
+                ),
+              ],
             ),
-            const SizedBox(height: 16),
-            TextField(
-              controller: controller,
-              decoration: InputDecoration(
-                hintText: hint,
-                border: const OutlineInputBorder(),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(context).pop(),
+                child: Text(AppStrings.translate(context, 'Cancel')),
               ),
-              maxLines: 5,
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Cancel'),
+              TextButton(
+                onPressed: () {
+                  Navigator.of(context).pop();
+                  _sendBugReportOrFeedback(context, title, controller.text);
+                },
+                child: Text(AppStrings.translate(context, 'Send Email')),
+              ),
+            ],
           ),
-          TextButton(
-            onPressed: () {
-              Navigator.of(context).pop();
-              _sendBugReportOrFeedback(context, title, controller.text);
-            },
-            child: const Text('Send Email'),
-          ),
-        ],
-      ),
     );
   }
 
-  void _sendBugReportOrFeedback(BuildContext context, String type, String content) async {
+  void _sendBugReportOrFeedback(
+    BuildContext context,
+    String type,
+    String content,
+  ) async {
     final Uri emailUri = Uri(
       scheme: 'mailto',
-      path: 'xioleb@tr.pte.hu',
-      query: 'subject=$type - Food Delivery App&body=$content',
+      path: 'hello@enginex.ink',
+      query: 'subject=$type - snako&body=$content',
     );
-    
+
     if (await canLaunchUrl(emailUri)) {
       await launchUrl(emailUri);
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('$type sent successfully!'),
-          backgroundColor: Colors.green,
+          content: Text(
+            AppStrings.format(
+              context,
+              '{type} sent successfully!',
+              values: {'type': AppStrings.translate(context, type)},
+            ),
+          ),
+          backgroundColor: SnakoColors.mintTea,
         ),
       );
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Could not open email client'),
-          backgroundColor: Colors.red,
+        SnackBar(
+          content: Text(
+            AppStrings.translate(context, 'Could not open email client'),
+          ),
+          backgroundColor: SnakoColors.harissa,
         ),
       );
     }
   }
 
   void _showTerms(BuildContext context) {
-    const termsContent = '''
-TERMS OF SERVICE
-
-Last Updated: January 2025
-
-1. ACCEPTANCE OF TERMS
-By using our food delivery service, you agree to be bound by these Terms of Service.
-
-2. SERVICE DESCRIPTION
-We provide a platform connecting customers with local restaurants for food delivery services.
-
-3. USER ACCOUNTS
-- You must provide accurate information when creating an account
-- You are responsible for maintaining the security of your account
-- You must be at least 18 years old to use our service
-
-4. ORDERS AND PAYMENTS
-- All orders are subject to restaurant availability
-- Payment is required at the time of order placement
-- Prices may vary and are subject to change
-- Delivery fees and taxes apply as shown
-
-5. CANCELLATION POLICY
-- Orders can be cancelled before restaurant confirmation
-- Refunds are processed according to our refund policy
-- Restaurant-prepared orders cannot be cancelled
-
-6. DELIVERY
-- Delivery times are estimates only
-- We are not responsible for delays due to weather or traffic
-- Contact information must be accurate for delivery
-
-7. LIMITATION OF LIABILITY
-Our service is provided "as is" without warranties of any kind.
-
-8. CONTACT INFORMATION
-For questions about these terms, contact us at:
-Email: xioleb@tr.pte.hu
-Phone: +36204267723
-''';
-    _showInfoDialog(context, 'Terms of Service', termsContent);
+    LegalScreen.open(context, LegalDocument.terms);
   }
 
   void _showPrivacyPolicy(BuildContext context) {
-    const privacyContent = '''
-PRIVACY POLICY
-
-Last Updated: January 2025
-
-1. INFORMATION WE COLLECT
-- Personal information (name, email, phone, address)
-- Payment information (processed securely)
-- Location data for delivery services
-- Usage data and preferences
-
-2. HOW WE USE YOUR INFORMATION
-- Process and fulfill your orders
-- Provide customer support
-- Improve our services
-- Send important updates about your orders
-
-3. INFORMATION SHARING
-- We share necessary information with restaurants for order fulfillment
-- We share delivery information with drivers
-- We do not sell your personal information to third parties
-
-4. DATA SECURITY
-- We use industry-standard security measures
-- Payment information is encrypted and secure
-- Regular security audits and updates
-
-5. YOUR RIGHTS
-- Access your personal information
-- Update or correct your information
-- Delete your account and data
-- Opt-out of marketing communications
-
-6. COOKIES AND TRACKING
-- We use cookies to improve your experience
-- You can disable cookies in your browser settings
-
-7. DATA RETENTION
-- We retain your information as long as your account is active
-- Some information may be retained for legal compliance
-
-8. CONTACT US
-For privacy concerns, contact us at:
-Email: xioleb@tr.pte.hu
-Phone: +36204267723
-''';
-    _showInfoDialog(context, 'Privacy Policy', privacyContent);
+    LegalScreen.open(context, LegalDocument.privacy);
   }
 
   void _showInfoDialog(BuildContext context, String title, String content) {
     showDialog(
       context: context,
-      builder: (context) => AlertDialog(
-        title: Text(title),
-        content: SingleChildScrollView(
-          child: Text(content),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Close'),
+      builder:
+          (context) => AlertDialog(
+            title: Text(title),
+            content: SingleChildScrollView(child: Text(content)),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(context).pop(),
+                child: Text(AppStrings.translate(context, 'Close')),
+              ),
+            ],
           ),
-        ],
-      ),
     );
   }
 }

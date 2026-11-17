@@ -1,0 +1,1668 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>snako Admin</title>
+  <meta name="robots" content="noindex, nofollow">
+  <style>
+    :root {
+      --harissa: #D9341C;
+      --semoule: #FFC83D;
+      --mint: #2EC4A0;
+      --bg: #1E1A1D;
+      --surface: #29242A;
+      --surface-2: #332D34;
+      --text: #FFF4E3;
+      --muted: #B8ADA3;
+      --border: #463E47;
+      --radius: 14px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    }
+    button { font: inherit; cursor: pointer; }
+    header {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 14px 20px; border-bottom: 1px solid var(--border);
+      position: sticky; top: 0; background: var(--bg); z-index: 2;
+    }
+    .brand { font-weight: 700; font-size: 18px; }
+    .brand span { color: var(--semoule); }
+    .who { display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: 13px; min-width: 0; }
+    .who .email { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    main { max-width: 1200px; margin: 0 auto; padding: 20px; }
+    .center-card {
+      max-width: 420px; margin: 12vh auto 0; padding: 32px 28px; text-align: center;
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+    }
+    .center-card h1 { margin: 0 0 8px; font-size: 24px; }
+    .center-card p { margin: 0 0 24px; color: var(--muted); }
+    .btn {
+      border: 0; border-radius: 10px; padding: 10px 16px; font-weight: 600;
+      background: var(--semoule); color: var(--bg);
+    }
+    .btn:disabled { opacity: .45; cursor: not-allowed; }
+    .btn.google { width: 100%; padding: 12px 16px; display: inline-flex; gap: 10px; align-items: center; justify-content: center; background: #fff; color: #1f1f1f; }
+    .btn.ghost { background: transparent; color: var(--text); border: 1px solid var(--border); }
+    .btn.danger { background: transparent; color: #ff8a7a; border: 1px solid #6b3a35; }
+    .btn.approve { background: var(--mint); color: #062b22; }
+    .error { color: #ff8a7a; margin-top: 14px; font-size: 14px; }
+    .toolbar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; margin-bottom: 18px; }
+    .tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+    .tab {
+      border: 1px solid var(--border); background: var(--surface); color: var(--muted);
+      padding: 8px 14px; border-radius: 999px; font-weight: 600; font-size: 14px;
+    }
+    .tab[aria-pressed="true"] { background: var(--semoule); color: var(--bg); border-color: var(--semoule); }
+    .tab .count { opacity: .75; margin-left: 4px; }
+    .filters { display: flex; gap: 8px; flex-wrap: wrap; flex: 1; justify-content: flex-end; }
+    select, input[type="search"] {
+      background: var(--surface); color: var(--text); border: 1px solid var(--border);
+      border-radius: 10px; padding: 9px 12px; font: inherit; min-width: 0;
+    }
+    input[type="search"] { flex: 1; max-width: 320px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; }
+    .card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 16px; display: flex; flex-direction: column; gap: 10px;
+    }
+    .card-head { display: flex; justify-content: space-between; gap: 8px; align-items: flex-start; }
+    .name { font-weight: 700; font-size: 16px; word-break: break-word; }
+    .badges { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+    .badge { font-size: 12px; font-weight: 700; padding: 3px 9px; border-radius: 999px; background: var(--surface-2); color: var(--muted); white-space: nowrap; }
+    .badge.driver { color: #8fd3ff; }
+    .badge.restaurant { color: var(--semoule); }
+    .badge.customer { color: #c9b8ff; }
+    .badge.pending { background: #4a3a14; color: var(--semoule); }
+    .badge.approved { background: #12382f; color: var(--mint); }
+    .badge.incomplete { background: #4a2420; color: #ff8a7a; }
+    .badge.declined { background: #3a2a2a; color: #ff8a7a; }
+    .badge.tocheck { background: #4a3a14; color: var(--semoule); }
+    .badge.strikes { background: #3a2a2a; color: #ff8a7a; }
+    .badge.resubmitted { background: #12382f; color: var(--mint); }
+    .photos { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 0; }
+    .photos img { width: 84px; height: 84px; object-fit: cover; border-radius: 10px; border: 1px solid var(--surface-2); }
+    dd.missing { color: #ff8a7a; font-weight: 600; }
+    dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; font-size: 14px; }
+    dt { color: var(--muted); }
+    dd { margin: 0; word-break: break-word; }
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto; padding-top: 6px; }
+    .actions .btn { flex: 1; }
+    .empty { text-align: center; color: var(--muted); padding: 48px 16px; border: 1px dashed var(--border); border-radius: var(--radius); }
+    .hint { color: var(--muted); font-size: 13px; }
+    .guests { margin: 0 0 18px; padding: 16px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
+    .guests h2 { margin: 0 0 4px; font-size: 18px; }
+    .guest-counts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 12px 0; }
+    .guest-count { padding: 12px; border-radius: 10px; background: var(--surface-2); }
+    .guest-count strong { display: block; font-size: 26px; }
+    .guest-count.pick { border: 1px solid transparent; color: var(--text); font: inherit; text-align: start; cursor: pointer; display: flex; flex-direction: column; gap: 2px; }
+    .guest-count.pick:hover { border-color: var(--border); }
+    .guest-count.pick[aria-pressed="true"] { border-color: var(--semoule); box-shadow: inset 0 3px 0 var(--semoule); }
+    .guest-count .open-hint { color: var(--semoule); font-size: 12px; font-weight: 600; margin-top: 4px; }
+    .contact { display: flex; flex-wrap: wrap; gap: 8px; }
+    .contact a { text-decoration: none; flex: 1; text-align: center; white-space: nowrap; }
+    .todo { margin: 0; padding: 10px 12px; border-radius: 10px; background: #4a2420; color: #ffb3a8; font-size: 13px; }
+    .todo b { color: #ff8a7a; }
+    .guest-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 10px 0; }
+    .guests input, .guests textarea, .guests select { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); border-radius: 9px; padding: 10px 12px; font: inherit; }
+    .guest-send { display: grid; grid-template-columns: 1fr 190px; gap: 10px; margin-top: 12px; }
+    .guest-send textarea { grid-column: 1 / 3; min-height: 70px; resize: vertical; }
+    .guest-table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 10px; }
+    .guest-table th, .guest-table td { text-align: start; padding: 6px 8px; border-bottom: 1px solid var(--surface-2); }
+    @media (max-width: 700px) { .guest-counts, .guest-send { grid-template-columns: 1fr; } .guest-send textarea { grid-column: auto; } }
+    .affiliate-alert { margin-bottom: 18px; border: 1px solid var(--semoule); background: #3c321b; border-radius: var(--radius); padding: 16px; display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+    .broadcast { margin: 0 0 18px; padding: 16px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); display: grid; grid-template-columns: 1fr 190px auto; gap: 10px; }
+    .broadcast input, .broadcast textarea { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); border-radius: 9px; padding: 10px 12px; font: inherit; }
+    .broadcast textarea { grid-column: 1 / 3; min-height: 76px; resize: vertical; }
+    .broadcast #broadcast-link { grid-column: 1 / 2; }
+    .broadcast button { align-self: end; }
+    .affiliate-alert p { margin: 4px 0 0; color: var(--muted); }
+    [hidden] { display: none !important; }
+    /* Pages and sidebar */
+    main.wide { max-width: 1480px; }
+    .shell { display: grid; grid-template-columns: 220px 1fr; gap: 22px; align-items: start; }
+    .side { position: sticky; top: 76px; display: flex; flex-direction: column; gap: 4px; }
+    .side a { color: var(--muted); text-decoration: none; padding: 10px 12px; border-radius: 10px; font-weight: 600; display: flex; justify-content: space-between; gap: 8px; }
+    .side a:hover { background: var(--surface); color: var(--text); }
+    .side a[aria-current="page"] { background: var(--surface-2); color: var(--text); box-shadow: inset 3px 0 0 var(--semoule); }
+    .side .pill { background: var(--harissa); color: #fff; border-radius: 999px; font-size: 11px; padding: 1px 7px; align-self: center; }
+    .pages { min-width: 0; }
+    .page-head { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; margin: 0 0 14px; }
+    .page-head h1 { margin: 0; font-size: 24px; }
+    .ranges { display: flex; gap: 4px; background: var(--surface); border: 1px solid var(--border); border-radius: 999px; padding: 4px; }
+    .ranges button { border: 0; background: transparent; color: var(--muted); padding: 7px 14px; border-radius: 999px; font-weight: 600; }
+    .ranges button[aria-pressed="true"] { background: var(--semoule); color: var(--bg); }
+    .box { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px; margin: 0 0 18px; }
+    .box > h2 { margin: 0 0 12px; font-size: 18px; }
+    /* YouTube-Studio-like metric tabs above a chart */
+    .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+    .kpi { background: var(--surface); border: 0; border-right: 1px solid var(--border); color: var(--text); text-align: start; padding: 14px 16px 12px; border-top: 3px solid transparent; }
+    .kpi:last-child { border-right: 0; }
+    .kpi[aria-pressed="true"] { background: var(--surface-2); border-top-color: var(--semoule); }
+    .kpi:disabled { cursor: default; opacity: 1; }
+    .kpi .label { color: var(--muted); font-size: 13px; font-weight: 600; }
+    .kpi .value { display: block; font-size: 28px; font-weight: 700; margin: 2px 0; }
+    .kpi .delta { font-size: 12px; font-weight: 600; color: var(--muted); }
+    .delta.up { color: var(--mint); } .delta.down { color: #ff8a7a; }
+    .delta.up.bad { color: #ff8a7a; } .delta.down.bad { color: var(--mint); }
+    .chart { position: relative; height: 260px; margin-top: 12px; }
+    .chart svg { width: 100%; height: 100%; display: block; overflow: visible; }
+    .chart .axis { fill: var(--muted); font-size: 11px; }
+    .chart .grid-line { stroke: var(--border); stroke-width: 1; }
+    .chart .tip { position: absolute; pointer-events: none; background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 6px 10px; font-size: 13px; white-space: nowrap; transform: translate(-50%, -110%); }
+    .bars { height: 140px; }
+    .details { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; margin-top: 16px; }
+    .mini { background: var(--surface-2); border-radius: 12px; padding: 14px; min-width: 0; }
+    .mini h3 { margin: 0 0 10px; font-size: 14px; color: var(--muted); font-weight: 700; text-transform: uppercase; letter-spacing: .03em; }
+    .rows { display: grid; gap: 6px; font-size: 14px; }
+    .rows div { display: flex; justify-content: space-between; gap: 10px; }
+    .rows strong { font-variant-numeric: tabular-nums; }
+    .table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .table th, .table td { text-align: start; padding: 7px 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    .table th { color: var(--muted); font-weight: 600; }
+    .scroll { overflow-x: auto; }
+    .shortcuts { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+    .shortcut { display: block; text-decoration: none; color: var(--text); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; }
+    .shortcut:hover { border-color: var(--semoule); }
+    .shortcut .big { font-size: 26px; font-weight: 700; display: block; margin: 4px 0; }
+    .aff { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); margin-bottom: 10px; }
+    .aff > summary { list-style: none; cursor: pointer; padding: 14px 16px; display: grid; grid-template-columns: 1fr auto; gap: 8px; }
+    .aff > summary::-webkit-details-marker { display: none; }
+    .aff .stats { display: flex; gap: 14px; flex-wrap: wrap; color: var(--muted); font-size: 13px; }
+    .aff .stats b { color: var(--text); }
+    .aff .inner { padding: 0 16px 16px; }
+    .aff .badges { align-self: start; align-items: flex-start; }
+    .report { gap: 8px; }
+    .report .msg { white-space: pre-wrap; background: var(--surface-2); border-radius: 10px; padding: 10px 12px; }
+    .report textarea, .report select, .report input { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); border-radius: 9px; padding: 8px 10px; font: inherit; width: 100%; }
+    .badge.bug { background: #4a2420; color: #ff8a7a; }
+    .badge.feedback, .badge.idea { background: #12382f; color: var(--mint); }
+    .badge.complaint { background: #4a3a14; color: var(--semoule); }
+    @media (max-width: 900px) {
+      .shell { grid-template-columns: 1fr; }
+      .side { position: static; flex-direction: row; overflow-x: auto; padding-bottom: 4px; }
+      .side a { white-space: nowrap; }
+      .kpi { border-right: 0; border-bottom: 1px solid var(--border); }
+    }
+    @media (max-width: 700px) { .broadcast { grid-template-columns: 1fr; } .broadcast textarea { grid-column: auto; } }
+    @media (max-width: 600px) {
+      header { padding: 12px 16px; }
+      main { padding: 16px; }
+      .filters { justify-content: stretch; }
+      input[type="search"] { max-width: none; }
+      .who .email { max-width: 140px; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">snako <span>Admin</span></div>
+    <div class="who" id="who" hidden>
+      <button class="btn ghost" id="notification-permission" title="System notification permission">🔔 <span id="notification-state">Checking…</span></button>
+      <span class="email" id="who-email"></span>
+      <button class="btn ghost" id="sign-out">Sign out</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="center-card" id="view-loading">
+      <p>Loading…</p>
+    </section>
+
+    <section class="center-card" id="view-signin" hidden>
+      <h1>Admin sign in</h1>
+      <p>Approve Snako Driver and Snako Partner accounts.</p>
+      <button class="btn google" id="sign-in">
+        <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>
+        Sign in with Google
+      </button>
+      <div class="error" id="signin-error" hidden></div>
+    </section>
+
+    <section class="center-card" id="view-denied" hidden>
+      <h1>Not an admin</h1>
+      <p id="denied-text">This account does not have admin access.</p>
+      <button class="btn ghost" id="denied-sign-out">Use another account</button>
+    </section>
+
+    <section id="view-panel" hidden>
+     <div class="shell">
+      <nav class="side" aria-label="Admin pages">
+        <a href="#dashboard" data-page="dashboard">📊 Dashboard</a>
+        <a href="#users" data-page="users">👥 Users <span class="pill" id="nav-tocheck" hidden></span></a>
+        <a href="#notifications" data-page="notifications">🔔 Notifications</a>
+        <a href="#guests" data-page="guests">📱 Not signed up</a>
+        <a href="#unfinished" data-page="unfinished">🧩 Unfinished accounts</a>
+        <a href="#cancellations" data-page="cancellations">🚫 Cancellations</a>
+        <a href="#offers" data-page="offers">🔥 Offers</a>
+        <a href="#affiliates" data-page="affiliates">🤝 Affiliates</a>
+        <a href="#reports" data-page="reports">🐞 Reports &amp; feedback <span class="pill" id="nav-reports" hidden></span></a>
+      </nav>
+      <div class="pages">
+      <div class="affiliate-alert" id="affiliate-alert" role="status" hidden>
+        <div>
+          <strong>Affiliate launch condition reached</strong>
+          <p id="affiliate-alert-message"></p>
+        </div>
+        <button class="btn ghost" id="affiliate-alert-ack">Acknowledge</button>
+      </div>
+
+      <section class="page" id="page-dashboard" hidden>
+        <div class="page-head">
+          <h1>Dashboard</h1>
+          <div class="ranges" id="ranges" role="group" aria-label="Period">
+            <button data-range="24h" aria-pressed="false">24 hours</button>
+            <button data-range="7d" aria-pressed="true">7 days</button>
+            <button data-range="30d" aria-pressed="false">30 days</button>
+            <button data-range="90d" aria-pressed="false">90 days</button>
+            <button data-range="365d" aria-pressed="false">Year</button>
+          </div>
+        </div>
+        <p class="hint" id="dash-status">Loading…</p>
+        <section class="box" aria-labelledby="orders-title">
+          <h2 id="orders-title">Orders</h2>
+          <div class="kpis" id="order-kpis"></div>
+          <div class="chart" id="order-chart"></div>
+          <div class="details">
+            <div class="mini"><h3>Why orders did not arrive</h3><div class="rows" id="order-failures"></div></div>
+            <div class="mini"><h3>Performance</h3><div class="rows" id="order-performance"></div></div>
+            <div class="mini"><h3>Peak time</h3><p class="hint" id="order-peak"></p><div class="chart bars" id="order-hours"></div></div>
+            <div class="mini"><h3>Top stores</h3><div class="scroll"><table class="table" id="top-stores"></table></div></div>
+            <div class="mini"><h3>Top drivers</h3><div class="scroll"><table class="table" id="top-drivers"></table></div></div>
+          </div>
+        </section>
+        <section class="box" aria-labelledby="users-title">
+          <h2 id="users-title">Users</h2>
+          <div class="kpis" id="user-kpis"></div>
+          <div class="chart" id="user-chart"></div>
+          <div class="details">
+            <div class="mini"><h3>Accounts now</h3><div class="scroll"><table class="table" id="user-status"></table></div></div>
+            <div class="mini"><h3>Live</h3><div class="rows" id="user-live"></div></div>
+            <div class="mini"><h3>Sign-up peak time</h3><p class="hint" id="user-peak"></p><div class="chart bars" id="user-hours"></div></div>
+          </div>
+        </section>
+        <div class="shortcuts" id="shortcuts">
+          <a class="shortcut" href="#users">👥 Users<span class="big" id="sc-users">–</span><span class="hint" id="sc-users-sub"></span></a>
+          <a class="shortcut" href="#notifications">🔔 Notifications<span class="big" id="sc-broadcasts">–</span><span class="hint">sent by admins (last 50)</span></a>
+          <a class="shortcut" href="#guests">📱 Not signed up<span class="big" id="sc-guests">–</span><span class="hint">devices to remind</span></a>
+          <a class="shortcut" href="#unfinished">🧩 Unfinished accounts<span class="big">→</span><span class="hint">profile and store reminders</span></a>
+          <a class="shortcut" href="#affiliates">🤝 Affiliates<span class="big">→</span><span class="hint">members and who they brought</span></a>
+          <a class="shortcut" href="#reports">🐞 Reports &amp; feedback<span class="big" id="sc-reports">–</span><span class="hint">open reports</span></a>
+        </div>
+      </section>
+
+      <section class="page" id="page-notifications" hidden>
+        <div class="page-head"><h1>Notifications</h1></div>
+      <form class="broadcast" id="broadcast-form">
+        <input id="broadcast-title" maxlength="120" placeholder="Notification title" aria-label="Notification title" value="Snako update">
+        <select id="broadcast-role" aria-label="Notification audience">
+          <option value="all">All active users</option><option value="driver">Drivers</option>
+          <option value="customer">Customers</option><option value="restaurant">Partners</option>
+          <option value="affiliate">Affiliates</option>
+        </select>
+        <select id="broadcast-os" aria-label="System">
+            <option value="any">All systems</option><option value="android">Android</option>
+            <option value="ios">iPhone / iPad</option><option value="windows">Windows</option>
+            <option value="macos">Mac</option><option value="linux">Linux</option><option value="other">Other</option>
+          </select>
+          <select id="broadcast-kind" aria-label="Device type">
+            <option value="any">App and browser</option><option value="app">App</option>
+            <option value="web">Browser (web)</option><option value="homescreen">Browser on Home Screen</option>
+          </select>
+        <textarea id="broadcast-message" maxlength="2000" placeholder="Write your notification…" required aria-label="Notification message"></textarea>
+        <input id="broadcast-link" type="url" maxlength="500" placeholder="Link (optional) https://…" aria-label="Optional link">
+        <input id="broadcast-link-label" maxlength="40" placeholder="Button text (optional)" aria-label="Link button text">
+        <button class="btn" id="broadcast-submit" type="submit">Send notification</button>
+        <p class="hint" id="broadcast-result" role="status" hidden></p>
+      </form>
+        <section class="box">
+          <h2>Sent by admins</h2>
+          <div class="scroll"><table class="table" id="broadcast-history"></table></div>
+        </section>
+      </section>
+
+      <section class="page" id="page-guests" hidden>
+        <div class="page-head"><h1>Not signed up</h1></div>
+      <section class="guests" id="guest-section" aria-labelledby="guest-title">
+        <h2 id="guest-title">Not signed up yet</h2>
+        <p class="hint">Phones and browsers that opened a Snako app and allowed notifications, but never created an account. They leave this list when they sign up.</p>
+        <div class="guest-counts">
+          <div class="guest-count">Customers<strong id="guest-count-customer">–</strong><span class="hint" id="guest-split-customer"></span></div>
+          <div class="guest-count">Drivers<strong id="guest-count-driver">–</strong><span class="hint" id="guest-split-driver"></span></div>
+          <div class="guest-count">Partners<strong id="guest-count-partner">–</strong><span class="hint" id="guest-split-partner"></span></div>
+        </div>
+        <div class="guest-row">
+          <label><input type="checkbox" id="guest-enabled"> Automatic sign-up reminders</label>
+          <label>Times a day
+            <select id="guest-times" aria-label="Reminders a day">
+              <option>1</option><option>2</option><option>3</option><option>4</option><option>5</option>
+            </select>
+          </label>
+          <button class="btn ghost" id="guest-save" type="button">Save</button>
+          <span class="hint" id="guest-settings-result" role="status"></span>
+        </div>
+        <p class="hint" id="guest-schedule"></p>
+        <form class="guest-send" id="guest-form">
+          <input id="guest-title-input" maxlength="120" placeholder="Notification title" aria-label="Notification title" value="سناكو">
+          <select id="guest-app" aria-label="Send to">
+            <option value="all">All not signed up</option><option value="customer">Customers</option>
+            <option value="driver">Drivers</option><option value="partner">Partners</option>
+          </select>
+          <select id="guest-os" aria-label="System">
+            <option value="any">All systems</option><option value="android">Android</option>
+            <option value="ios">iPhone / iPad</option><option value="windows">Windows</option>
+            <option value="macos">Mac</option><option value="linux">Linux</option><option value="other">Other</option>
+          </select>
+          <select id="guest-kind" aria-label="Device type">
+            <option value="any">App and browser</option><option value="app">App</option>
+            <option value="web">Browser (web)</option><option value="homescreen">Browser on Home Screen</option>
+          </select>
+          <textarea id="guest-message" maxlength="2000" placeholder="Write your message…" required aria-label="Message"></textarea>
+          <input id="guest-link" type="url" maxlength="500" placeholder="Link (optional) https://…" aria-label="Optional link">
+          <input id="guest-link-label" maxlength="40" placeholder="Button text (optional)" aria-label="Link button text">
+          <button class="btn" id="guest-submit" type="submit">Send to not signed up</button>
+          <p class="hint" id="guest-result" role="status" hidden></p>
+        </form>
+        <details>
+          <summary>Latest devices</summary>
+          <table class="guest-table">
+            <thead><tr><th>App</th><th>Device</th><th>First opened</th><th>Last opened</th><th>Reminders</th></tr></thead>
+            <caption class="hint" id="guest-devices-count"></caption>
+            <tbody id="guest-devices"></tbody>
+          </table>
+        </details>
+      </section>
+      </section>
+
+      <section class="page" id="page-unfinished" hidden>
+        <div class="page-head"><h1>Unfinished accounts</h1></div>
+      <section class="guests" id="profile-section" aria-labelledby="profile-title">
+        <h2 id="profile-title">Unfinished accounts <button class="btn ghost" id="profile-refresh" type="button" style="float:right">Refresh</button></h2>
+        <p class="hint">Signed-up users who have not finished their profile or store. Each gets a reminder about the next thing to do; tapping it opens the screen to fix it.</p>
+        <div class="guest-counts">
+          <button type="button" class="guest-count pick" data-type="customer" aria-pressed="false">Customers<strong id="profile-count-customer">–</strong><span class="hint" id="profile-split-customer"></span><span class="open-hint">Show the list →</span></button>
+          <button type="button" class="guest-count pick" data-type="driver" aria-pressed="false">Drivers<strong id="profile-count-driver">–</strong><span class="hint" id="profile-split-driver"></span><span class="open-hint">Show the list →</span></button>
+          <button type="button" class="guest-count pick" data-type="restaurant" aria-pressed="false">Partners<strong id="profile-count-restaurant">–</strong><span class="hint" id="profile-split-restaurant"></span><span class="open-hint">Show the list →</span></button>
+        </div>
+        <div id="profile-people" hidden>
+          <div class="guest-row">
+            <h3 id="profile-people-title" style="margin:0;flex:1"></h3>
+            <select id="profile-issue" aria-label="Missing"></select>
+            <input type="search" id="profile-search" placeholder="Search name, email, phone, store" aria-label="Search unfinished accounts">
+            <button class="btn ghost" id="profile-close" type="button">Close list</button>
+          </div>
+          <div class="grid" id="profile-list"></div>
+          <p class="empty" id="profile-empty" hidden>Nobody matches.</p>
+        </div>
+        <div class="guest-row">
+          <label><input type="checkbox" id="profile-enabled"> Automatic reminders</label>
+          <label>Times a day
+            <select id="profile-times" aria-label="Reminders a day">
+              <option>1</option><option>2</option><option>3</option><option>4</option><option>5</option>
+            </select>
+          </label>
+          <button class="btn ghost" id="profile-save" type="button">Save</button>
+          <span class="hint" id="profile-settings-result" role="status"></span>
+        </div>
+        <p class="hint" id="profile-schedule"></p>
+        <div class="guest-row">
+          <select id="profile-type" aria-label="Send to">
+            <option value="all">All unfinished</option><option value="customer">Customers</option>
+            <option value="driver">Drivers</option><option value="restaurant">Partners</option>
+          </select>
+          <button class="btn" id="profile-send" type="button">Send reminders now</button>
+          <span class="hint" id="profile-result" role="status"></span>
+        </div>
+      </section>
+      </section>
+
+      <section class="page" id="page-users" hidden>
+        <div class="page-head"><h1>Users</h1><p class="hint" id="users-summary"></p></div>
+      <div class="toolbar">
+        <div class="tabs" role="group" aria-label="Status">
+          <button class="tab" data-status="tocheck" aria-pressed="true">To check<span class="count" id="count-tocheck"></span></button>
+          <button class="tab" data-status="approved" aria-pressed="false">Checked<span class="count" id="count-approved"></span></button>
+          <button class="tab" data-status="declined" aria-pressed="false">Blocked<span class="count" id="count-declined"></span></button>
+          <button class="tab" data-status="pending" aria-pressed="false">Pending<span class="count" id="count-pending"></span></button>
+          <button class="tab" data-status="banned" aria-pressed="false">Banned<span class="count" id="count-banned"></span></button>
+          <button class="tab" data-status="all" aria-pressed="false">All<span class="count" id="count-all"></span></button>
+        </div>
+        <div class="filters">
+          <select id="role" aria-label="Account type">
+            <option value="everyone">Everyone</option>
+            <option value="partners">Drivers &amp; restaurants</option>
+            <option value="driver">Drivers</option>
+            <option value="restaurant">Restaurants</option>
+            <option value="customer">Customers</option>
+          </select>
+          <select id="user-os" aria-label="System">
+            <option value="any">All systems</option><option value="android">Android</option>
+            <option value="ios">iPhone / iPad</option><option value="windows">Windows</option>
+            <option value="macos">Mac</option><option value="linux">Linux</option><option value="other">Other</option>
+          </select>
+          <select id="user-kind" aria-label="Device type">
+            <option value="any">App and browser</option><option value="app">App</option>
+            <option value="web">Browser (web)</option><option value="homescreen">Browser on Home Screen</option>
+          </select>
+          <input type="search" id="search" placeholder="Search name, email, phone" aria-label="Search">
+        </div>
+      </div>
+      <div class="grid" id="list"></div>
+      <div class="empty" id="empty" hidden>No accounts match.</div>
+      </section>
+
+      <section class="page" id="page-cancellations" hidden>
+        <div class="page-head">
+          <h1>Cancellations</h1>
+          <div class="filters">
+            <select id="can-kind" aria-label="Who">
+              <option value="all">Everyone</option>
+              <option value="customer_cancel">Cancelled by the customer</option>
+              <option value="store_cancel">Cancelled by the store</option>
+              <option value="store_no_answer">Store did not answer</option>
+            </select>
+            <input type="search" id="can-search" placeholder="Search store, customer, reason" aria-label="Search cancellations">
+          </div>
+        </div>
+        <div class="kpis" id="can-kpis"></div>
+        <div class="details">
+          <div class="mini"><h3>Most common reasons</h3><div class="rows" id="can-top"></div></div>
+          <div class="mini"><h3>Stores with most cancellations</h3><div class="rows" id="can-stores"></div></div>
+        </div>
+        <section class="box" style="margin-top:16px">
+          <div class="scroll"><table class="table" id="can-table"></table></div>
+        </section>
+      </section>
+
+      <section class="page" id="page-offers" hidden>
+        <div class="page-head"><h1>Offers</h1><p class="hint">Discounts stores created. Customers are notified when an offer starts (at most one offer notification a day per customer).</p></div>
+        <div class="kpis" id="off-kpis"></div>
+        <section class="box" style="margin-top:16px">
+          <div class="scroll"><table class="table" id="off-table"></table></div>
+        </section>
+      </section>
+
+      <section class="page" id="page-affiliates" hidden>
+        <div class="page-head">
+          <h1>Affiliates</h1>
+          <input type="search" id="aff-search" placeholder="Search affiliate or person brought" aria-label="Search affiliates">
+        </div>
+        <div class="kpis" id="aff-kpis"></div>
+        <p class="hint" id="aff-status" style="margin:12px 0">Loading…</p>
+        <div id="aff-list"></div>
+      </section>
+
+      <section class="page" id="page-reports" hidden>
+        <div class="page-head">
+          <h1>Reports &amp; feedback</h1>
+          <div class="filters">
+            <select id="rep-status" aria-label="Status">
+              <option value="open">Open</option><option value="in_progress">In progress</option>
+              <option value="resolved">Resolved</option><option value="all">All</option>
+            </select>
+            <select id="rep-type" aria-label="Type">
+              <option value="all">All types</option><option value="bug">Bugs</option>
+              <option value="feedback">Feedback</option><option value="complaint">Complaints</option><option value="idea">Ideas</option>
+            </select>
+            <select id="rep-app" aria-label="App">
+              <option value="all">All apps</option><option value="customer">Customer</option>
+              <option value="driver">Driver</option><option value="partner">Partner</option>
+            </select>
+          </div>
+        </div>
+        <div class="kpis" id="rep-kpis"></div>
+        <div class="grid" id="rep-list" style="margin-top:14px"></div>
+        <div class="empty" id="rep-empty" hidden>No reports here.</div>
+      </section>
+
+      <p class="hint" id="panel-error" hidden></p>
+      </div>
+     </div>
+    </section>
+  </main>
+
+  <script type="module">
+    import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.11.1/firebase-app.js';
+    import {
+      getAuth, onAuthStateChanged, signInWithPopup, signOut, GoogleAuthProvider,
+    } from 'https://www.gstatic.com/firebasejs/10.11.1/firebase-auth.js';
+    import {
+      getFirestore, collection, onSnapshot, doc, getDoc, updateDoc, serverTimestamp,
+      query, orderBy, limit, deleteDoc,
+    } from 'https://www.gstatic.com/firebasejs/10.11.1/firebase-firestore.js';
+    import { getFunctions, httpsCallable } from 'https://www.gstatic.com/firebasejs/10.11.1/firebase-functions.js';
+
+    // Same Firebase project as the apps (web config is public by design).
+    const app = initializeApp({
+      apiKey: 'AIzaSyD1t9bVi3GL3ym4HCxN-4awX9V2cP4i42Y',
+      authDomain: 'food-delivery-mvp-2026.firebaseapp.com',
+      projectId: 'food-delivery-mvp-2026',
+      storageBucket: 'food-delivery-mvp-2026.firebasestorage.app',
+      messagingSenderId: '841716196771',
+      appId: '1:841716196771:web:5e428078f38504be47e616',
+    });
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+    const functions = getFunctions(app, 'europe-west1');
+    const $ = (id) => document.getElementById(id);
+    const accountAction = httpsCallable(functions, 'adminAccountAction');
+    const sendNotification = httpsCallable(functions, 'sendSystemNotification');
+    const deleteNow = httpsCallable(functions, 'deleteAccountNow');
+    const analytics = httpsCallable(functions, 'getAdminAnalytics');
+    const affiliateOverview = httpsCallable(functions, 'getAffiliateOverview');
+    const updateFeedback = httpsCallable(functions, 'updateFeedback');
+    const openPartner = httpsCallable(functions, 'adminOpenPartnerAccount');
+
+    // ── Small helpers ──
+    const fmt = (n) => Number(n || 0).toLocaleString();
+    const money = (n) => fmt(Math.round(n || 0)) + ' DZD';
+    const pct = (a, b) => b ? Math.round(((a - b) / b) * 100) : (a ? 100 : 0);
+    const svgEl = (tag, attrs = {}) => {
+      const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
+      for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
+      return node;
+    };
+    const dateText = (millis) => millis ? new Date(millis).toLocaleString() : '—';
+    const dayText = (millis) => millis ? new Date(millis).toLocaleDateString() : '—';
+    const tsText = (ts) => ts && typeof ts.toDate === 'function' ? ts.toDate().toLocaleString() : '—';
+
+    // Line chart with area fill, axis labels and a hover tooltip.
+    function lineChart(box, labels, values, format = fmt) {
+      box.replaceChildren();
+      const W = 1000, H = 260, L = 44, B = 26, T = 10;
+      const max = Math.max(1, ...values);
+      const step = Math.pow(10, Math.floor(Math.log10(max)));
+      const top = Math.ceil(max / step) * step;
+      const svg = svgEl('svg', { viewBox: `0 0 ${W} ${H}`, preserveAspectRatio: 'none', role: 'img' });
+      const x = (i) => L + (labels.length < 2 ? 0 : (i * (W - L - 8)) / (labels.length - 1));
+      const y = (v) => T + (H - T - B) * (1 - v / top);
+      for (let g = 0; g <= 4; g++) {
+        const v = (top * g) / 4;
+        svg.append(svgEl('line', { x1: L, x2: W, y1: y(v), y2: y(v), class: 'grid-line' }));
+        const t = svgEl('text', { x: L - 6, y: y(v) + 4, 'text-anchor': 'end', class: 'axis' });
+        t.textContent = fmt(v);
+        svg.append(t);
+      }
+      const every = Math.ceil(labels.length / 8);
+      labels.forEach((label, i) => {
+        if (i % every && i !== labels.length - 1) return;
+        const t = svgEl('text', { x: x(i), y: H - 6, 'text-anchor': 'middle', class: 'axis' });
+        t.textContent = label;
+        svg.append(t);
+      });
+      const points = values.map((v, i) => `${x(i)},${y(v)}`).join(' ');
+      svg.append(svgEl('polygon', { points: `${x(0)},${y(0)} ${points} ${x(values.length - 1)},${y(0)}`, fill: 'rgba(255,200,61,.14)' }));
+      svg.append(svgEl('polyline', { points, fill: 'none', stroke: '#FFC83D', 'stroke-width': 3, 'vector-effect': 'non-scaling-stroke' }));
+      const tip = el('div', { className: 'tip', hidden: true });
+      values.forEach((v, i) => {
+        const hit = svgEl('rect', { x: x(i) - (W - L) / labels.length / 2, y: 0, width: (W - L) / labels.length, height: H - B, fill: 'transparent' });
+        hit.addEventListener('mouseenter', () => {
+          tip.hidden = false;
+          tip.textContent = `${labels[i]}: ${format(v)}`;
+          tip.style.left = (x(i) / W) * 100 + '%';
+          tip.style.top = (y(v) / H) * 100 + '%';
+        });
+        hit.addEventListener('mouseleave', () => { tip.hidden = true; });
+        svg.append(hit);
+      });
+      box.append(svg, tip);
+    }
+
+    // Small bar chart (hours of the day).
+    function barChart(box, values, labelOf) {
+      box.replaceChildren();
+      const W = 480, H = 140, B = 18;
+      const max = Math.max(1, ...values);
+      const svg = svgEl('svg', { viewBox: `0 0 ${W} ${H}`, preserveAspectRatio: 'none' });
+      const w = W / values.length;
+      values.forEach((v, i) => {
+        const h = ((H - B) * v) / max;
+        const r = svgEl('rect', { x: i * w + 2, y: H - B - h, width: w - 4, height: h, rx: 3, fill: v === max && v > 0 ? '#FFC83D' : '#6b5f6d' });
+        const t = svgEl('title'); t.textContent = `${labelOf(i)}: ${fmt(v)}`; r.append(t);
+        svg.append(r);
+        if (i % 3 === 0) {
+          const lab = svgEl('text', { x: i * w + w / 2, y: H - 4, 'text-anchor': 'middle', class: 'axis' });
+          lab.textContent = labelOf(i); svg.append(lab);
+        }
+      });
+      box.append(svg);
+    }
+
+    // Clickable metric tabs; the selected one drives the chart.
+    function metricTabs(box, metrics, selected, onSelect) {
+      box.replaceChildren(...metrics.map((m) => {
+        const change = pct(m.value, m.previous);
+        const dir = change > 0 ? 'up' : change < 0 ? 'down' : '';
+        const button = el('button', { className: 'kpi', type: 'button' }, [
+          el('span', { className: 'label', textContent: m.label }),
+          el('span', { className: 'value', textContent: m.format ? m.format(m.value) : fmt(m.value) }),
+          el('span', {
+            className: `delta ${dir} ${m.lowerIsBetter ? 'bad' : ''}`,
+            textContent: m.previous === undefined ? (m.note || '')
+              : `${change > 0 ? '▲' : change < 0 ? '▼' : '•'} ${Math.abs(change)}% vs previous period`,
+          }),
+        ]);
+        button.setAttribute('aria-pressed', String(m.key === selected));
+        if (m.series) button.addEventListener('click', () => onSelect(m.key));
+        else button.disabled = true;
+        return button;
+      }));
+    }
+    const rowsOf = (box, pairs) => box.replaceChildren(...pairs.map(([k, v]) =>
+      el('div', {}, [el('span', { textContent: k }), el('strong', { textContent: v })])));
+    function tableOf(table, head, rows) {
+      table.replaceChildren(
+        el('thead', {}, [el('tr', {}, head.map((h) => el('th', { textContent: h })))]),
+        el('tbody', {}, rows.length ? rows.map((r) => el('tr', {}, r.map((c) => el('td', { textContent: String(c) }))))
+          : [el('tr', {}, [el('td', { textContent: 'No data yet', colSpan: head.length })])]),
+      );
+    }
+
+    // ── Dashboard ──
+    let range = '7d';
+    let dash = null;
+    let orderMetric = 'orders';
+    let userMetric = 'all';
+    const cache = {};
+    async function loadDashboard(force = false) {
+      $('dash-status').textContent = 'Loading…';
+      try {
+        if (force || !cache[range]) cache[range] = (await analytics({ range })).data;
+        dash = cache[range];
+        $('dash-status').textContent = 'Updated ' + new Date(dash.generatedAt).toLocaleTimeString() + ' · times in Algeria time';
+        drawDashboard();
+      } catch (error) {
+        $('dash-status').textContent = 'Could not load the dashboard: ' + (error.message || error);
+      }
+    }
+    function drawDashboard() {
+      const o = dash.orders, c = o.current, p = o.previous;
+      const orderMetrics = [
+        { key: 'orders', label: 'Orders', value: c.total, previous: p.total, series: o.series.orders },
+        { key: 'delivered', label: 'Delivered', value: c.delivered, previous: p.delivered, series: o.series.delivered },
+        { key: 'cancelled', label: 'Cancelled', value: c.cancelled, previous: p.cancelled, series: o.series.cancelled, lowerIsBetter: true },
+        { key: 'revenue', label: 'Sales (delivered)', value: c.revenue, previous: p.revenue, series: o.series.revenue, format: money },
+      ];
+      metricTabs($('order-kpis'), orderMetrics, orderMetric, (key) => { orderMetric = key; drawDashboard(); });
+      const om = orderMetrics.find((m) => m.key === orderMetric);
+      lineChart($('order-chart'), dash.labels, om.series, om.format || fmt);
+      rowsOf($('order-failures'), [
+        ['Not accepted by the store (no answer)', fmt(c.notAcceptedByStore)],
+        ['Cancelled by the store', fmt(c.cancelledByStore)],
+        ['Cancelled by the customer', fmt(c.cancelledByCustomer)],
+        ['No driver found', fmt(c.noDriver)],
+        ['Offers turned down by drivers', fmt(c.driverDeclines)],
+        ['Cancel rate', c.cancelRate + '%'],
+      ]);
+      rowsOf($('order-performance'), [
+        ['Average order', money(c.averageOrder)],
+        ['Average delivery time', c.averageDeliveryMinutes == null ? '—' : c.averageDeliveryMinutes + ' min'],
+        ['Still in progress', fmt(c.inProgress)],
+        ['Orders, previous period', fmt(p.total)],
+        ['Sales, previous period', money(p.revenue)],
+      ]);
+      $('order-peak').textContent = o.peakHour == null ? 'No orders in this period.'
+        : `Busiest hour: ${String(o.peakHour).padStart(2, '0')}:00 · busiest day: ${o.peakWeekday}`;
+      barChart($('order-hours'), o.hours, (h) => String(h).padStart(2, '0') + 'h');
+      tableOf($('top-stores'), ['Store', 'Orders', 'Delivered', 'Cancelled'],
+        o.topStores.map((s) => [s.name, s.orders, s.delivered, s.cancelled]));
+      tableOf($('top-drivers'), ['Driver', 'Delivered', 'Offers turned down'],
+        o.topDrivers.map((d) => [d.name, d.delivered, d.declined]));
+
+      const u = dash.users, n = u.newUsers;
+      const sum = (key) => n.customer[key] + n.driver[key] + n.restaurant[key];
+      const allSeries = dash.labels.map((_, i) => n.customer.series[i] + n.driver.series[i] + n.restaurant.series[i]);
+      const userMetrics = [
+        { key: 'all', label: 'New sign-ups', value: sum('current'), previous: sum('previous'), series: allSeries },
+        { key: 'customer', label: 'New customers', value: n.customer.current, previous: n.customer.previous, series: n.customer.series },
+        { key: 'driver', label: 'New drivers', value: n.driver.current, previous: n.driver.previous, series: n.driver.series },
+        { key: 'restaurant', label: 'New partners', value: n.restaurant.current, previous: n.restaurant.previous, series: n.restaurant.series },
+      ];
+      metricTabs($('user-kpis'), userMetrics, userMetric, (key) => { userMetric = key; drawDashboard(); });
+      lineChart($('user-chart'), dash.labels, userMetrics.find((m) => m.key === userMetric).series);
+      const t = u.totals;
+      tableOf($('user-status'), ['', 'Customers', 'Drivers', 'Partners'], [
+        ['Total', t.customer.total, t.driver.total, t.restaurant.total],
+        ['Active', t.customer.active, t.driver.active, t.restaurant.active],
+        ['To check', '—', t.driver.toCheck, t.restaurant.toCheck],
+        ['Blocked', t.customer.blocked, t.driver.blocked, t.restaurant.blocked],
+        ['Deactivated / banned', t.customer.deactivated, t.driver.deactivated, t.restaurant.deactivated],
+        ['Deletion scheduled', t.customer.pendingDeletion, t.driver.pendingDeletion, t.restaurant.pendingDeletion],
+      ]);
+      rowsOf($('user-live'), [
+        ['Drivers online now', fmt(u.driversOnline)],
+        ['Devices not signed up', fmt(u.guestDevices)],
+        ['Open reports', fmt(dash.openFeedback)],
+      ]);
+      $('user-peak').textContent = u.peakSignupHour == null ? 'No sign-ups in this period.'
+        : `Most sign-ups around ${String(u.peakSignupHour).padStart(2, '0')}:00`;
+      barChart($('user-hours'), u.signupHours, (h) => String(h).padStart(2, '0') + 'h');
+      const toCheck = t.driver.toCheck + t.restaurant.toCheck;
+      $('sc-users').textContent = fmt(t.customer.total + t.driver.total + t.restaurant.total);
+      $('sc-users-sub').textContent = toCheck ? `${toCheck} to check` : 'all checked';
+      $('sc-guests').textContent = fmt(u.guestDevices);
+      $('sc-reports').textContent = fmt(dash.openFeedback);
+    }
+    document.querySelectorAll('#ranges button').forEach((button) => {
+      button.addEventListener('click', () => {
+        range = button.dataset.range;
+        document.querySelectorAll('#ranges button').forEach((b) => b.setAttribute('aria-pressed', String(b === button)));
+        loadDashboard();
+      });
+    });
+
+    // ── Affiliates ──
+    let affiliates = null;
+    async function loadAffiliates() {
+      $('aff-status').textContent = 'Loading…';
+      try {
+        affiliates = (await affiliateOverview()).data;
+        drawAffiliates();
+      } catch (error) {
+        $('aff-status').textContent = 'Could not load affiliates: ' + (error.message || error);
+      }
+    }
+    function drawAffiliates() {
+      const a = affiliates;
+      metricTabs($('aff-kpis'), [
+        { key: 'm', label: 'Members', value: a.enrolled, note: `of ${fmt(a.limit)} places` },
+        { key: 'r', label: 'People brought', value: a.totals.referrals, note: 'stores and drivers' },
+        { key: 'ok', label: 'Approved', value: a.totals.approved, note: '' },
+        { key: 'p', label: 'Pending', value: a.totals.pending, note: '' },
+      ], null, () => {});
+      const q = $('aff-search').value.trim().toLowerCase();
+      const match = (x) => [x.name, x.phone, x.email].some((v) => String(v || '').toLowerCase().includes(q));
+      const shown = a.affiliates.filter((m) => !q || match(m) || m.referrals.some(match));
+      $('aff-status').textContent = shown.length ? `${shown.length} affiliates · click one to see who they brought` : 'No affiliates match.';
+      $('aff-list').replaceChildren(...shown.map((m) => {
+        const table = el('table', { className: 'table' });
+        tableOf(table, ['Person brought', 'Type', 'Status', 'Registered', 'Approved', 'Orders (90 days)', 'Delivered', 'Cancelled', 'Sales', 'Last order', 'Account'],
+          m.referrals.map((r) => [
+            `${r.name}${r.phone ? ' · ' + r.phone : ''}`,
+            r.type === 'restaurant' ? 'store' : r.type,
+            r.status,
+            dayText(r.registeredAt),
+            dayText(r.approvedAt),
+            r.activity90d.orders, r.activity90d.delivered, r.activity90d.cancelled,
+            money(r.activity90d.revenue),
+            dateText(r.activity90d.lastOrderAt),
+            r.accountActive ? 'active' : 'inactive',
+          ]));
+        const notify = el('button', {
+          className: 'btn ghost', type: 'button', textContent: 'Send notification',
+          onclick: async () => {
+            const message = prompt(`Message to ${m.name}:`);
+            if (!message || !message.trim()) return;
+            try { await sendNotification({ userId: m.id, title: 'Snako', message: message.trim() }); alert('Sent.'); }
+            catch (error) { alert('Could not send: ' + error.message); }
+          },
+        });
+        return el('details', { className: 'aff' }, [
+          el('summary', {}, [
+            el('div', {}, [
+              el('div', { className: 'name', textContent: `#${m.memberNumber ?? '—'} · ${m.name}` }),
+              el('div', { className: 'stats' }, [
+                el('span', { textContent: (m.userType || '') + (m.phone ? ' · ' + m.phone : '') + (m.email ? ' · ' + m.email : '') }),
+              ]),
+              el('div', { className: 'stats' }, [
+                el('span', {}, ['Brought ', el('b', { textContent: m.counts.total })]),
+                el('span', {}, ['Stores ', el('b', { textContent: m.counts.stores })]),
+                el('span', {}, ['Drivers ', el('b', { textContent: m.counts.drivers })]),
+                el('span', {}, ['Approved ', el('b', { textContent: m.counts.approved })]),
+                el('span', {}, ['Pending ', el('b', { textContent: m.counts.pending })]),
+                el('span', {}, ['Rejected ', el('b', { textContent: m.counts.rejected })]),
+                el('span', {}, ['Their deliveries (90 d) ', el('b', { textContent: fmt(m.broughtDelivered90d) })]),
+                el('span', {}, ['Their sales (90 d) ', el('b', { textContent: money(m.broughtRevenue90d) })]),
+              ]),
+            ]),
+            el('div', { className: 'badges' }, [
+              el('span', { className: 'badge ' + (m.status === 'active' ? 'approved' : 'declined'), textContent: m.status }),
+              el('span', { className: 'badge', textContent: 'joined ' + (m.enrolledAt ? new Date(m.enrolledAt).toLocaleDateString() : '—') }),
+            ]),
+          ]),
+          el('div', { className: 'inner' }, [el('div', { className: 'scroll' }, [table]), el('div', { className: 'actions' }, [notify])]),
+        ]);
+      }));
+    }
+    $('aff-search').addEventListener('input', () => affiliates && drawAffiliates());
+
+    // ── Reports & feedback ──
+    let reports = [];
+    let unsubscribeReports = null;
+    let unsubscribeBroadcasts = null;
+    function watchReports() {
+      if (unsubscribeReports) return;
+      unsubscribeReports = onSnapshot(query(collection(db, 'feedback'), orderBy('createdAt', 'desc'), limit(300)), (snap) => {
+        reports = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+        const open = reports.filter((r) => r.status === 'open').length;
+        $('nav-reports').hidden = !open; $('nav-reports').textContent = open;
+        drawReports();
+      }, (err) => { $('rep-empty').hidden = false; $('rep-empty').textContent = 'Could not load reports: ' + err.message; });
+    }
+    function drawReports() {
+      const st = $('rep-status').value, ty = $('rep-type').value, ap = $('rep-app').value;
+      const count = (fn) => reports.filter(fn).length;
+      metricTabs($('rep-kpis'), [
+        { key: 'o', label: 'Open', value: count((r) => r.status === 'open') },
+        { key: 'i', label: 'In progress', value: count((r) => r.status === 'in_progress') },
+        { key: 'b', label: 'Bugs', value: count((r) => r.type === 'bug') },
+        { key: 'f', label: 'Feedback & ideas', value: count((r) => r.type === 'feedback' || r.type === 'idea') },
+        { key: 'c', label: 'Complaints', value: count((r) => r.type === 'complaint') },
+      ], null, () => {});
+      const shown = reports.filter((r) => (st === 'all' || r.status === st) && (ty === 'all' || r.type === ty) && (ap === 'all' || r.app === ap));
+      $('rep-list').replaceChildren(...shown.map((r) => {
+        const status = el('select', {}, ['open', 'in_progress', 'resolved'].map((v) =>
+          el('option', { value: v, textContent: v.replace('_', ' '), selected: r.status === v })));
+        status.addEventListener('change', async () => {
+          try { await updateFeedback({ id: r.id, status: status.value }); }
+          catch (error) { alert('Could not update: ' + error.message); }
+        });
+        const note = el('textarea', { rows: 2, placeholder: 'Private note for the team', value: r.adminNote || '' });
+        note.addEventListener('change', () => updateFeedback({ id: r.id, adminNote: note.value }).catch((e) => alert(e.message)));
+        const reply = el('textarea', { rows: 2, placeholder: r.userId ? 'Reply to the sender (sent as a notification)' : 'Sent without an account: no reply possible', disabled: !r.userId });
+        const send = el('button', {
+          className: 'btn', type: 'button', textContent: 'Send reply', disabled: !r.userId,
+          onclick: async () => {
+            if (!reply.value.trim()) return;
+            try { await updateFeedback({ id: r.id, reply: reply.value.trim(), status: 'in_progress' }); reply.value = ''; alert('Reply sent.'); }
+            catch (error) { alert('Could not send: ' + error.message); }
+          },
+        });
+        const meta = [
+          ['From', `${r.userName || 'Guest (no account)'}${r.userType ? ' · ' + r.userType : ''}`],
+          ['Contact', r.contact || '—'],
+          ['App', `${r.app}${r.platform ? ' · ' + r.platform : ''}${r.appVersion ? ' · v' + r.appVersion : ''}`],
+          ['Sent', tsText(r.createdAt)],
+        ];
+        if (r.reply) meta.push(['Last reply', r.reply]);
+        return el('article', { className: 'card report' }, [
+          el('div', { className: 'card-head' }, [
+            el('div', { className: 'name', textContent: r.type === 'bug' ? 'Bug report' : r.type === 'complaint' ? 'Complaint' : r.type === 'idea' ? 'Idea' : 'Feedback' }),
+            el('div', { className: 'badges' }, [el('span', { className: 'badge ' + r.type, textContent: r.type }), el('span', { className: 'badge', textContent: String(r.status).replace('_', ' ') })]),
+          ]),
+          el('div', { className: 'msg', textContent: r.message }),
+          el('dl', {}, meta.flatMap(([k, v]) => [el('dt', { textContent: k }), el('dd', { textContent: v })])),
+          status, note, reply, send,
+        ]);
+      }));
+      $('rep-empty').hidden = shown.length > 0;
+    }
+    for (const id of ['rep-status', 'rep-type', 'rep-app']) $(id).addEventListener('change', drawReports);
+
+    // ── Notification history ──
+    function watchBroadcasts() {
+      if (unsubscribeBroadcasts) return;
+      unsubscribeBroadcasts = onSnapshot(query(collection(db, 'adminBroadcasts'), orderBy('at', 'desc'), limit(50)), (snap) => {
+        const rows = snap.docs.map((d) => d.data());
+        $('sc-broadcasts').textContent = fmt(rows.length);
+        tableOf($('broadcast-history'), ['When', 'To', 'Title', 'Message', 'Reached', 'By'],
+          rows.map((b) => [tsText(b.at), b.audience, b.title, String(b.message || '').length > 90 ? b.message.slice(0, 90) + '…' : b.message, b.sent, b.by || '—']));
+      }, () => {});
+    }
+
+    // ── Cancellations ──
+    const KIND_LABELS = { customer_cancel: 'Customer cancelled', store_cancel: 'Store cancelled', store_no_answer: 'Store did not answer' };
+    let cancellations = [];
+    let unsubscribeCancellations = null;
+    function watchCancellations() {
+      if (unsubscribeCancellations) return;
+      unsubscribeCancellations = onSnapshot(query(collection(db, 'cancellationReasons'), orderBy('createdAt', 'desc'), limit(500)), (snap) => {
+        cancellations = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+        drawCancellations();
+      }, (err) => { $('can-table').textContent = 'Could not load: ' + err.message; });
+    }
+    function drawCancellations() {
+      const kind = $('can-kind').value;
+      const q = $('can-search').value.trim().toLowerCase();
+      const shown = cancellations.filter((c) => (kind === 'all' || c.kind === kind) &&
+        (!q || [c.restaurantName, c.customerName, c.reason, c.orderId].some((v) => String(v || '').toLowerCase().includes(q))));
+      const count = (k) => cancellations.filter((c) => c.kind === k).length;
+      metricTabs($('can-kpis'), [
+        { key: 'a', label: 'All reasons', value: cancellations.length },
+        { key: 'c', label: 'Customer cancelled', value: count('customer_cancel') },
+        { key: 's', label: 'Store cancelled', value: count('store_cancel') },
+        { key: 'n', label: 'Store did not answer', value: count('store_no_answer') },
+      ], null, () => {});
+      const tally = (fn) => {
+        const m = new Map();
+        for (const c of shown) { const k = fn(c); if (k) m.set(k, (m.get(k) || 0) + 1); }
+        return [...m.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8);
+      };
+      rowsOf($('can-top'), tally((c) => String(c.reason || '').split(' — ')[0]).map(([k, n]) => [k, fmt(n)]));
+      rowsOf($('can-stores'), tally((c) => c.restaurantName).map(([k, n]) => [k, fmt(n)]));
+      tableOf($('can-table'), ['When', 'Who', 'Store', 'Customer', 'Order', 'Total', 'Reason'],
+        shown.map((c) => [tsText(c.createdAt), KIND_LABELS[c.kind] || c.kind, c.restaurantName || '—', c.customerName || '—',
+          '#' + String(c.orderId || '').slice(0, 8), money(c.total), c.reason]));
+    }
+    $('can-kind').addEventListener('change', drawCancellations);
+    $('can-search').addEventListener('input', drawCancellations);
+
+    // ── Offers ──
+    let offersList = [];
+    let unsubscribeOffers = null;
+    const offerState = (o) => {
+      const now = Date.now();
+      const st = o.startsAt?.toMillis?.() ?? 0;
+      const en = o.endsAt?.toMillis?.() ?? Infinity;
+      if (o.active === false) return 'paused';
+      if (st > now) return 'scheduled';
+      if (en <= now) return 'ended';
+      return 'running';
+    };
+    function watchOffers() {
+      if (unsubscribeOffers) return;
+      unsubscribeOffers = onSnapshot(collection(db, 'offers'), (snap) => {
+        offersList = snap.docs.map((d) => ({ id: d.id, ...d.data() }))
+          .sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
+        drawOffers();
+      }, (err) => { $('off-table').textContent = 'Could not load: ' + err.message; });
+    }
+    function drawOffers() {
+      const count = (st) => offersList.filter((o) => offerState(o) === st).length;
+      metricTabs($('off-kpis'), [
+        { key: 'r', label: 'Running', value: count('running') },
+        { key: 's', label: 'Scheduled', value: count('scheduled') },
+        { key: 'p', label: 'Paused', value: count('paused') },
+        { key: 'e', label: 'Ended', value: count('ended') },
+      ], null, () => {});
+      const table = $('off-table');
+      tableOf(table, ['Store', 'Offer', 'Discount', 'Status', 'From', 'Until', 'Min. order', 'Announced', ''],
+        offersList.map((o) => [o.restaurantName || '—', o.title,
+          o.discountType === 'percent' ? `-${o.value}%` : `-${fmt(o.value)} DZD`,
+          offerState(o), o.startsAt ? tsText(o.startsAt) : 'now', o.endsAt ? tsText(o.endsAt) : 'no end',
+          o.minOrder ? money(o.minOrder) : '—', o.announcedAt ? tsText(o.announcedAt) : '—', '']));
+      [...table.querySelectorAll('tbody tr')].forEach((row, i) => {
+        const o = offersList[i];
+        if (!o) return;
+        row.lastElementChild.replaceChildren(el('button', {
+          className: 'btn danger', type: 'button', textContent: 'Delete',
+          onclick: async () => {
+            if (!confirm(`Delete the offer "${o.title}" of ${o.restaurantName}?`)) return;
+            try { await deleteDoc(doc(db, 'offers', o.id)); } catch (e) { alert('Could not delete: ' + e.message); }
+          },
+        }));
+      });
+    }
+
+    // ── Pages ──
+    const PAGES = ['dashboard', 'users', 'notifications', 'guests', 'unfinished', 'cancellations', 'offers', 'affiliates', 'reports'];
+    const loaded = new Set();
+    function showPage() {
+      const page = PAGES.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'dashboard';
+      for (const p of PAGES) $('page-' + p).hidden = p !== page;
+      document.querySelectorAll('.side a').forEach((a) => {
+        if (a.dataset.page === page) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+      });
+      if (loaded.has(page)) return;
+      loaded.add(page);
+      if (page === 'dashboard') loadDashboard();
+      if (page === 'guests') loadGuests();
+      if (page === 'unfinished') loadProfiles();
+      if (page === 'affiliates') loadAffiliates();
+      if (page === 'cancellations') watchCancellations();
+      if (page === 'offers') watchOffers();
+    }
+    window.addEventListener('hashchange', showPage);
+    const guestSummary = httpsCallable(functions, 'getGuestDevicesSummary');
+    const guestSettings = httpsCallable(functions, 'updateGuestReminderSettings');
+    const guestSend = httpsCallable(functions, 'sendGuestNotification');
+    const profileSummary = httpsCallable(functions, 'getProfileRemindersSummary');
+    const profileSettings = httpsCallable(functions, 'updateProfileReminderSettings');
+    const profileSendNow = httpsCallable(functions, 'sendProfileRemindersNow');
+    const ISSUE_LABELS = {
+      profile: 'profile info', address: 'no address', first_order: 'no order yet',
+      photo: 'no photo', first_delivery: 'no delivery yet', store_setup: 'store not set up',
+      menu: 'no dishes', store_photo: 'no store photo', hours: 'no opening hours',
+      dish_photos: 'dishes without photo', more_dishes: 'fewer than 3 dishes',
+    };
+    // ── Unfinished accounts: who they are, what is missing, how to reach them ──
+    let profileAccounts = [];
+    let profileType = null;
+    const TYPE_TITLES = { customer: 'Unfinished customers', driver: 'Unfinished drivers', restaurant: 'Unfinished partners' };
+    // Algerian numbers for WhatsApp: 0555 12 34 56 → 213555123456.
+    function waNumber(phone) {
+      let d = String(phone || '').replace(/\D/g, '');
+      if (d.startsWith('00')) d = d.slice(2);
+      if (d.startsWith('0')) d = '213' + d.slice(1);
+      else if (d.length === 9) d = '213' + d;
+      return d.length >= 9 ? d : '';
+    }
+    function contactLinks(name, phones, email) {
+      const links = [];
+      for (const phone of [...new Set(phones.map((p) => String(p || '').trim()).filter(Boolean))]) {
+        links.push(el('a', { className: 'btn ghost', href: 'tel:' + phone.replace(/[^\d+]/g, ''), textContent: '📞 ' + phone }));
+        const wa = waNumber(phone);
+        if (wa) {
+          links.push(el('a', {
+            className: 'btn ghost', target: '_blank', rel: 'noopener', textContent: '💬 WhatsApp',
+            href: `https://wa.me/${wa}?text=${encodeURIComponent(`السلام عليكم ${name || ''}، معك فريق سناكو. هل تحتاج مساعدة لإكمال حسابك؟`)}`,
+          }));
+        }
+      }
+      if (email) links.push(el('a', { className: 'btn ghost', href: 'mailto:' + email, textContent: '✉️ Email' }));
+      return links.length ? el('div', { className: 'contact' }, links)
+        : el('p', { className: 'hint', textContent: 'No phone or email to contact them.' });
+    }
+    function unfinishedCard(a) {
+      const u = users.find((x) => x.id === a.uid) || { id: a.uid, userType: a.userType, name: '', email: '' };
+      const box = card(u);
+      const store = a.store;
+      const rows = [];
+      if (a.userType === 'restaurant') {
+        if (!store) rows.push(['Store', 'Not created yet']);
+        else {
+          rows.push(['Store name', store.name || 'Not provided'], ['Store address', store.address || 'Not provided'],
+            ['Store phone', store.phone || '—'], ['Description', store.description || 'Not provided'],
+            ['Store photo', store.hasPhoto ? 'yes' : 'no'], ['Opening hours', store.hasHours ? 'set' : 'not set'],
+            ['Dishes', store.dishes ? `${store.dishes}${store.dishesWithoutPhoto ? ` (${store.dishesWithoutPhoto} without photo)` : ''}` : 'none']);
+        }
+      }
+      rows.push(['Reminders sent', a.remindersSent ? `${a.remindersSent} · last ${dateText(a.lastReminderAt)}` : 'none yet']);
+      const extra = el('dl', {}, rows.flatMap(([k, v]) => [
+        el('dt', { textContent: k }),
+        el('dd', { className: /^(not provided|not created yet|no|none|not set)$/i.test(v) ? 'missing' : '', textContent: v }),
+      ]));
+      const todo = el('p', { className: 'todo' }, [el('b', { textContent: 'Missing: ' }),
+        a.issues.map((i) => ISSUE_LABELS[i] || i).join(' · ')]);
+      const actions = box.querySelector('.actions');
+      box.insertBefore(todo, box.querySelector('dl'));
+      box.insertBefore(extra, actions);
+      box.insertBefore(contactLinks(u.name, [u.phone, store?.phone], u.email), actions);
+      return box;
+    }
+    function drawProfileList() {
+      document.querySelectorAll('.guest-count.pick').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.type === profileType)));
+      $('profile-people').hidden = !profileType;
+      if (!profileType) return;
+      const ofType = profileAccounts.filter((a) => a.userType === profileType);
+      const issueSelect = $('profile-issue');
+      const chosen = issueSelect.value;
+      const counts = {};
+      for (const a of ofType) for (const i of a.issues) counts[i] = (counts[i] || 0) + 1;
+      issueSelect.replaceChildren(el('option', { value: '', textContent: `Anything missing (${ofType.length})` }),
+        ...Object.entries(counts).map(([i, n]) => el('option', { value: i, textContent: `${ISSUE_LABELS[i] || i} (${n})` })));
+      issueSelect.value = counts[chosen] ? chosen : '';
+      const q = $('profile-search').value.trim().toLowerCase();
+      const shown = ofType.filter((a) => {
+        if (issueSelect.value && !a.issues.includes(issueSelect.value)) return false;
+        if (!q) return true;
+        const u = users.find((x) => x.id === a.uid) || {};
+        return [u.name, u.email, u.phone, a.store?.name, a.store?.phone, a.store?.address]
+          .some((v) => String(v || '').toLowerCase().includes(q));
+      });
+      $('profile-people-title').textContent = `${TYPE_TITLES[profileType]} · ${shown.length}`;
+      $('profile-list').replaceChildren(...shown.map(unfinishedCard));
+      $('profile-empty').hidden = shown.length > 0;
+    }
+    document.querySelectorAll('.guest-count.pick').forEach((button) => button.addEventListener('click', () => {
+      profileType = profileType === button.dataset.type ? null : button.dataset.type;
+      $('profile-issue').value = '';
+      drawProfileList();
+      if (profileType) $('profile-people').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }));
+    $('profile-close').addEventListener('click', () => { profileType = null; drawProfileList(); });
+    $('profile-issue').addEventListener('change', drawProfileList);
+    $('profile-search').addEventListener('input', drawProfileList);
+
+    async function loadProfiles() {
+      $('profile-schedule').textContent = 'Checking accounts…';
+      for (const type of ['customer', 'driver', 'restaurant']) $('profile-count-' + type).textContent = '…';
+      try {
+        const {data} = await profileSummary();
+        profileAccounts = data.accounts || [];
+        drawProfileList();
+        for (const type of ['customer', 'driver', 'restaurant']) {
+          $('profile-count-' + type).textContent = data.totals[type] ?? 0;
+          $('profile-split-' + type).textContent = Object.entries(data.byIssue[type] || {})
+            .map(([issue, n]) => `${ISSUE_LABELS[issue] || issue}: ${n}`).join(' · ');
+        }
+        $('profile-enabled').checked = data.settings.enabled;
+        $('profile-times').value = String(data.settings.timesPerDay);
+        $('profile-schedule').textContent = data.settings.enabled
+          ? `Sent at ${data.slots[data.settings.timesPerDay].map((h) => h + ':00').join(', ')} (Algeria time). Each topic is reminded at most ${data.maxPerIssue} times, then the next one follows.`
+          : 'Automatic reminders are off.';
+      } catch (error) {
+        // Show why, with a way to try again.
+        $('profile-schedule').replaceChildren(
+          'Could not load the unfinished accounts: ' + (error.message || error) + ' ',
+          el('button', { className: 'btn ghost', type: 'button', textContent: 'Retry', onclick: loadProfiles }),
+        );
+      }
+    }
+    $('profile-refresh').addEventListener('click', () => loadProfiles());
+    $('profile-save').addEventListener('click', async () => {
+      $('profile-settings-result').textContent = 'Saving…';
+      try {
+        await profileSettings({enabled: $('profile-enabled').checked, timesPerDay: Number($('profile-times').value)});
+        $('profile-settings-result').textContent = 'Saved.';
+        loadProfiles();
+      } catch (error) { $('profile-settings-result').textContent = error.message || String(error); }
+    });
+    $('profile-send').addEventListener('click', async () => {
+      const button = $('profile-send'); button.disabled = true;
+      $('profile-result').textContent = 'Sending…';
+      try {
+        const {data} = await profileSendNow({userType: $('profile-type').value});
+        $('profile-result').textContent = `Sent ${data.sent} reminders (${data.accounts} unfinished accounts).`;
+      } catch (error) { $('profile-result').textContent = error.message || String(error); }
+      finally { button.disabled = false; }
+    });
+    const guestDate = (millis) => millis ? new Date(millis).toLocaleString() : '—';
+    async function loadGuests() {
+      try {
+        const {data} = await guestSummary();
+        for (const app of ['customer', 'driver', 'partner']) {
+          const c = data.counts[app] || {total: 0};
+          $('guest-count-' + app).textContent = c.total;
+          $('guest-split-' + app).textContent = Object.entries(c)
+            .filter(([k]) => k !== 'total').map(([k, v]) => `${k}: ${v}`).join(' · ');
+        }
+        $('guest-enabled').checked = data.settings.enabled;
+        $('guest-times').value = String(data.settings.timesPerDay);
+        $('guest-schedule').textContent = data.settings.enabled
+          ? `Sent at ${data.slots[data.settings.timesPerDay].map((h) => h + ':00').join(', ')} (Algeria time), for ${data.remindForDays} days after a device first opens the app.`
+          : 'Automatic reminders are off.';
+        guestRows = data.devices;
+        renderGuestDevices();
+      } catch (error) {
+        $('guest-schedule').textContent = 'Could not load: ' + (error.message || error);
+      }
+    }
+    let guestRows = [];
+    const guestTags = (d) => new Set([d.os, d.kind, ...(d.homeScreen ? ['homescreen'] : [])].filter(Boolean));
+    function renderGuestDevices() {
+        const shown = guestRows.filter((d) => matchesDevice(guestTags(d), 'guest'));
+        $('guest-devices-count').textContent = `${shown.length} of ${guestRows.length} devices (filtered by "Send to" above)`;
+        $('guest-devices').replaceChildren(...shown.map((d) => {
+          const row = document.createElement('tr');
+          for (const text of [d.app, deviceText(d), guestDate(d.firstSeenAt), guestDate(d.lastSeenAt), String(d.remindersSent)]) {
+            const cell = document.createElement('td'); cell.textContent = text; row.append(cell);
+          }
+          return row;
+        }));
+    }
+    $('guest-os').addEventListener('change', renderGuestDevices);
+    $('guest-kind').addEventListener('change', renderGuestDevices);
+    $('guest-save').addEventListener('click', async () => {
+      $('guest-settings-result').textContent = 'Saving…';
+      try {
+        await guestSettings({enabled: $('guest-enabled').checked, timesPerDay: Number($('guest-times').value)});
+        $('guest-settings-result').textContent = 'Saved.';
+        loadGuests();
+      } catch (error) { $('guest-settings-result').textContent = error.message || String(error); }
+    });
+    $('guest-form').addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const button = $('guest-submit'); button.disabled = true;
+      const result = $('guest-result'); result.hidden = false; result.textContent = 'Sending…';
+      try {
+        const {data} = await guestSend({app: $('guest-app').value, os: $('guest-os').value, kind: $('guest-kind').value, title: $('guest-title-input').value,
+          message: $('guest-message').value, linkUrl: $('guest-link').value, linkLabel: $('guest-link-label').value});
+        result.textContent = `Sent to ${data.sent} of ${data.devices} devices.`;
+        $('guest-message').value = ''; $('guest-link').value = ''; $('guest-link-label').value = '';
+        loadGuests();
+      } catch (error) { result.textContent = error.message || String(error); }
+      finally { button.disabled = false; }
+    });
+    const refreshNotificationPermission = () => {
+      const permission = ('Notification' in window) ? Notification.permission : 'unsupported';
+      $('notification-state').textContent = permission === 'granted' ? 'Notifications on' :
+        permission === 'denied' ? 'Blocked in browser' : permission === 'unsupported' ? 'Unavailable' : 'Enable notifications';
+      $('notification-permission').disabled = permission === 'denied' || permission === 'unsupported';
+    };
+    $('notification-permission').addEventListener('click', async () => {
+      if (!('Notification' in window)) return;
+      await Notification.requestPermission();
+      refreshNotificationPermission();
+    });
+    refreshNotificationPermission();
+
+    // Must match isAdmin() in firestore.rules.
+    const ADMIN_EMAILS = ['taskili0023@gmail.com', 'reddeen37@gmail.com', 'enginix.cad@gmail.com', 'red1one001@gmail.com', 'berrbilal39@gmail.com', 'bessaoudmm@gmail.com'];
+
+    const views = ['loading', 'signin', 'denied', 'panel'];
+    const show = (name) => views.forEach((v) => { $('view-' + v).hidden = v !== name; });
+
+    // Google sign-in only works from an authorized http(s) domain. A local
+    // copy (file://, previews) fails with auth/unauthorized-domain, so send
+    // it to the hosted panel instead.
+    const LIVE_URL = 'https://food-delivery-mvp-2026-admin.web.app/';
+    const AUTHORIZED_HOSTS = [
+      'food-delivery-mvp-2026-admin.web.app',
+      'food-delivery-mvp-2026-admin.firebaseapp.com',
+      'localhost',
+    ];
+    if (!/^https?:$/.test(location.protocol) || !AUTHORIZED_HOSTS.includes(location.hostname)) {
+      location.replace(LIVE_URL);
+    }
+
+    let users = [];
+    let status = 'tocheck';
+    let unsubscribe = null;
+    let unsubscribeAffiliateAlerts = null;
+    let unsubscribeBanned = null;
+    let bannedList = [];
+    let activeAffiliateAlertId = null;
+
+    $('sign-in').addEventListener('click', async () => {
+      $('signin-error').hidden = true;
+      try {
+        const provider = new GoogleAuthProvider();
+        provider.setCustomParameters({ prompt: 'select_account' });
+        await signInWithPopup(auth, provider);
+      } catch (e) {
+        if (e.code === 'auth/popup-closed-by-user' || e.code === 'auth/cancelled-popup-request') return;
+        $('signin-error').textContent = e.code === 'auth/popup-blocked'
+          ? 'The sign-in popup was blocked. Allow popups for this site and try again.'
+          : e.code === 'auth/unauthorized-domain'
+            ? `Sign-in only works on ${LIVE_URL}. Open the panel there.`
+            : 'Sign-in failed: ' + (e.code || e.message);
+        $('signin-error').hidden = false;
+      }
+    });
+    for (const id of ['sign-out', 'denied-sign-out']) {
+      $(id).addEventListener('click', () => signOut(auth));
+    }
+    $('affiliate-alert-ack').addEventListener('click', async () => {
+      if (!activeAffiliateAlertId) return;
+      try {
+        await updateDoc(doc(db, 'adminNotifications', activeAffiliateAlertId), {
+          read: true,
+          readAt: serverTimestamp(),
+        });
+      } catch (e) {
+        $('panel-error').textContent = 'Could not acknowledge affiliate alert: ' + e.message;
+        $('panel-error').hidden = false;
+      }
+    });
+
+    async function isAdmin(user) {
+      if (ADMIN_EMAILS.includes(user.email) && user.emailVerified) return true;
+      try {
+        return (await getDoc(doc(db, 'admins', user.uid))).exists();
+      } catch {
+        return false;
+      }
+    }
+
+    onAuthStateChanged(auth, async (user) => {
+      if (unsubscribe) { unsubscribe(); unsubscribe = null; }
+      if (unsubscribeReports) { unsubscribeReports(); unsubscribeReports = null; }
+      if (unsubscribeCancellations) { unsubscribeCancellations(); unsubscribeCancellations = null; }
+      if (unsubscribeOffers) { unsubscribeOffers(); unsubscribeOffers = null; }
+      if (unsubscribeBroadcasts) { unsubscribeBroadcasts(); unsubscribeBroadcasts = null; }
+      document.querySelector('main').classList.remove('wide');
+      if (unsubscribeBanned) { unsubscribeBanned(); unsubscribeBanned = null; }
+      if (unsubscribeAffiliateAlerts) {
+        unsubscribeAffiliateAlerts();
+        unsubscribeAffiliateAlerts = null;
+      }
+      activeAffiliateAlertId = null;
+      $('affiliate-alert').hidden = true;
+      $('who').hidden = !user;
+      if (!user) { show('signin'); return; }
+      $('who-email').textContent = user.email || '';
+      refreshNotificationPermission();
+
+      show('loading');
+      if (!(await isAdmin(user))) {
+        $('denied-text').textContent = `${user.email} does not have admin access.`;
+        show('denied');
+        return;
+      }
+
+      show('panel');
+      document.querySelector('main').classList.add('wide');
+      loaded.clear();
+      Object.keys(cache).forEach((k) => delete cache[k]);
+      showPage();
+      watchReports();
+      watchBroadcasts();
+      unsubscribe = onSnapshot(collection(db, 'users'), (snap) => {
+        users = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+        $('panel-error').hidden = true;
+        render();
+        drawProfileList();
+      }, (err) => {
+        $('panel-error').textContent = 'Could not load accounts: ' + err.message;
+        $('panel-error').hidden = false;
+      });
+      // Accounts banned for good after their third block.
+      unsubscribeBanned = onSnapshot(collection(db, 'bannedAccounts'), (snap) => {
+        bannedList = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+        render();
+      }, () => {});
+      unsubscribeAffiliateAlerts = onSnapshot(collection(db, 'adminNotifications'), (snap) => {
+        const alert = snap.docs
+          .map((item) => ({ id: item.id, ...item.data() }))
+          .find((item) =>
+            item.type === 'affiliate_launch_condition_reached' && item.read !== true);
+        activeAffiliateAlertId = alert?.id || null;
+        $('affiliate-alert').hidden = !alert;
+        $('affiliate-alert-message').textContent = alert?.message || '';
+      }, (err) => {
+        $('panel-error').textContent = 'Could not load affiliate alerts: ' + err.message;
+        $('panel-error').hidden = false;
+      });
+    });
+
+    document.querySelectorAll('.tab').forEach((tab) => {
+      tab.addEventListener('click', () => {
+        status = tab.dataset.status;
+        document.querySelectorAll('.tab').forEach((t) => t.setAttribute('aria-pressed', String(t === tab)));
+        render();
+      });
+    });
+    $('role').addEventListener('change', render);
+    $('user-os').addEventListener('change', render);
+    $('user-kind').addEventListener('change', render);
+    $('search').addEventListener('input', render);
+    $('broadcast-form').addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const button = $('broadcast-submit'); button.disabled = true;
+      const result = $('broadcast-result'); result.hidden = false; result.textContent = 'Sending…';
+      try {
+        const response = await sendNotification({title: $('broadcast-title').value, message: $('broadcast-message').value, role: $('broadcast-role').value, os: $('broadcast-os').value, kind: $('broadcast-kind').value, linkUrl: $('broadcast-link').value, linkLabel: $('broadcast-link-label').value});
+        result.textContent = `Sent to ${response.data.sent} accounts.`; $('broadcast-message').value = ''; $('broadcast-link').value = ''; $('broadcast-link-label').value = '';
+      } catch (error) { result.textContent = 'Could not send: ' + error.message; }
+      finally { button.disabled = false; }
+    });
+
+    const isIncomplete = (u) => !String(u.phone || '').trim()
+      || (u.userType === 'driver' && (!u.vehicleType || !u.licenseNumber));
+
+    // Devices: the system (Android, iPhone…), app or browser, and Home Screen.
+    const OS_LABEL = { android: 'Android', ios: 'iPhone/iPad', windows: 'Windows', macos: 'Mac', linux: 'Linux', other: 'Other' };
+    const BROWSER_LABEL = { chrome: 'Chrome', safari: 'Safari', firefox: 'Firefox', edge: 'Edge', samsung: 'Samsung Internet', opera: 'Opera', other: 'other browser' };
+    // An account's filter words; older accounts only have their push platforms.
+    function deviceTagsOf(u) {
+      const tags = new Set(Array.isArray(u.deviceTags) ? u.deviceTags : []);
+      for (const p of Object.values(u.fcmTokenPlatforms || {})) {
+        const v = String(p).toLowerCase();
+        if (v === 'android' || v === 'ios') { tags.add(v); tags.add('app'); }
+        else if (v === 'web') tags.add('web');
+      }
+      return tags;
+    }
+    const matchesDevice = (tags, prefix) => {
+      const os = $(prefix + '-os').value, kind = $(prefix + '-kind').value;
+      return (os === 'any' || tags.has(os)) && (kind === 'any' || tags.has(kind));
+    };
+    const deviceText = (d) => [
+      d.os ? OS_LABEL[d.os] || d.os : 'Unknown system',
+      d.kind === 'app' ? 'App' : (BROWSER_LABEL[d.browser] || 'Browser'),
+      ...(d.homeScreen ? ['Home Screen'] : []),
+    ].join(' · ');
+    // Every device an account used, newest first; empty before any was seen.
+    function devicesOf(u) {
+      const seen = Object.values(u.devices || {})
+        .sort((a, b) => (b.lastSeenAt?.seconds || 0) - (a.lastSeenAt?.seconds || 0))
+        .map(deviceText);
+      if (seen.length) return [...new Set(seen)].join(', ');
+      const tags = deviceTagsOf(u);
+      if (!tags.size) return '';
+      const os = Object.keys(OS_LABEL).filter((o) => tags.has(o)).map((o) => OS_LABEL[o]);
+      return [os.join('/') || 'Unknown system', tags.has('app') ? 'App' : 'Browser'].join(' · ');
+    }
+
+    function matchesRole(u) {
+      const role = $('role').value;
+      if (role === 'everyone') return true;
+      if (role === 'partners') return u.userType === 'driver' || u.userType === 'restaurant';
+      return u.userType === role;
+    }
+
+    function matchesSearch(u) {
+      const q = $('search').value.trim().toLowerCase();
+      if (!q) return true;
+      return [u.name, u.email, u.phone].some((v) => String(v || '').toLowerCase().includes(q));
+    }
+
+    function formatDate(ts) {
+      const d = ts && typeof ts.toDate === 'function' ? ts.toDate() : null;
+      return d ? d.toLocaleString() : '—';
+    }
+
+    function el(tag, props = {}, children = []) {
+      const node = document.createElement(tag);
+      Object.assign(node, props);
+      for (const c of [].concat(children)) node.append(c);
+      return node;
+    }
+
+    // Partners and drivers are approved automatically and wait in "To check"
+    // until an admin marks them checked or blocks them.
+    const statusOf = (u) => (u.isApproved
+      ? (u.needsReview ? 'tocheck' : 'approved')
+      : u.rejected ? 'declined' : 'pending');
+    const statusLabel = { tocheck: 'to check', approved: 'checked', declined: 'blocked', pending: 'pending' };
+
+    function render() {
+      const scoped = users.filter((u) => matchesRole(u) && matchesSearch(u) && matchesDevice(deviceTagsOf(u), 'user'));
+      for (const s of ['tocheck', 'pending', 'approved', 'declined']) {
+        $('count-' + s).textContent = scoped.filter((u) => statusOf(u) === s).length;
+      }
+      $('count-all').textContent = scoped.length;
+      const byType = (t) => users.filter((u) => u.userType === t).length;
+      const byOs = Object.entries(OS_LABEL).map(([o, label]) => [label, users.filter((u) => deviceTagsOf(u).has(o)).length]).filter(([, n]) => n > 0);
+      const unknown = users.filter((u) => !Object.keys(OS_LABEL).some((o) => deviceTagsOf(u).has(o))).length;
+      $('users-summary').textContent = `${byType('customer')} customers · ${byType('driver')} drivers · ${byType('restaurant')} partners`
+        + (byOs.length ? ` — ${byOs.map(([l, n]) => `${l} ${n}`).join(' · ')}${unknown ? ` · system not known yet ${unknown}` : ''}` : '');
+      const toCheck = users.filter((u) => statusOf(u) === 'tocheck' && u.userType !== 'customer').length;
+      $('nav-tocheck').hidden = !toCheck; $('nav-tocheck').textContent = toCheck;
+      $('count-banned').textContent = bannedList.length;
+
+      if (status === 'banned') {
+        const rows = [...bannedList]
+          .sort((a, b) => (b.bannedAt?.seconds || 0) - (a.bannedAt?.seconds || 0))
+          .map((b) => el('article', { className: 'card' }, [
+            el('div', { className: 'card-head' }, [
+              el('div', { className: 'name', textContent: b.name || '(no name)' }),
+              el('div', { className: 'badges' }, [
+                el('span', { className: 'badge ' + (b.userType || ''), textContent: b.userType || '' }),
+                el('span', { className: 'badge strikes', textContent: 'banned for good' }),
+              ]),
+            ]),
+            el('dl', {}, [
+              el('dt', { textContent: 'Last reason' }), el('dd', { textContent: b.reason || '—' }),
+              el('dt', { textContent: 'Banned' }), el('dd', { textContent: formatDate(b.bannedAt) }),
+            ]),
+          ]));
+        $('list').replaceChildren(...rows);
+        $('empty').hidden = rows.length > 0;
+        return;
+      }
+
+      const shown = scoped
+        .filter((u) => status === 'all' || statusOf(u) === status)
+        .sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
+
+      const list = $('list');
+      list.replaceChildren(...shown.map(card));
+      $('empty').hidden = shown.length > 0;
+    }
+
+    function card(u) {
+      const incomplete = isIncomplete(u);
+      const state = statusOf(u);
+      const who = u.name || u.email;
+      const badges = [
+        el('span', { className: 'badge ' + u.userType, textContent: u.userType }),
+        el('span', { className: 'badge ' + state, textContent: statusLabel[state] }),
+      ];
+      if ((u.blockCount || 0) > 0) {
+        badges.push(el('span', { className: 'badge strikes', textContent: `blocked ${u.blockCount}/3` }));
+      }
+      if (u.reactivatedBy === 'user' && u.needsReview) {
+        badges.push(el('span', { className: 'badge resubmitted', textContent: 'resubmitted' }));
+      }
+      // Store set up by the Snako team (the partner reviews and confirms).
+      const setup = u.adminSetup?.status;
+      if (setup) {
+        const label = { in_progress: 'setup in progress', waiting: 'waiting for partner', confirmed: 'confirmed by partner' }[setup] || setup;
+        badges.push(el('span', { className: 'badge ' + (setup === 'confirmed' ? 'approved' : setup === 'waiting' ? 'tocheck' : 'pending'), textContent: '🛠 ' + label }));
+      }
+      if (incomplete && state === 'pending') {
+        badges.push(el('span', { className: 'badge incomplete', textContent: 'details missing' }));
+      }
+
+      // [label, value, required for review]
+      const rows = [['Email', u.email, false], ['Phone', u.phone, true]];
+      if (u.deletionDate) rows.push(['Scheduled deletion', formatDate(u.deletionDate), false]);
+      if (u.rejected && u.blockReason) rows.push(['Block reason', u.blockReason, false]);
+      if (u.userType === 'driver') {
+        rows.push(['Vehicle', u.vehicleType, true], ['License', u.licenseNumber, true]);
+      }
+      if (u.adminSetup?.by) rows.push(['Set up by', `${u.adminSetup.by} · ${formatDate(u.adminSetup.finishedAt || u.adminSetup.startedAt)}`, false]);
+      rows.push(['Device', devicesOf(u), false]);
+      rows.push(['Joined', formatDate(u.createdAt), false]);
+      const dl = el('dl', {}, rows.flatMap(([k, v, required]) => {
+        const has = String(v || '').trim() !== '';
+        return [
+          el('dt', { textContent: k }),
+          el('dd', {
+            className: !has && required ? 'missing' : '',
+            textContent: has ? String(v) : required ? 'Not provided' : '—',
+          }),
+        ];
+      }));
+
+      const blockBtn = () => el('button', {
+        className: 'btn danger', textContent: 'Block',
+        onclick: () => {
+          const strikes = u.blockCount || 0;
+          if (strikes >= 2 && !confirm(
+            `This is ${who}'s THIRD block. Their account will be banned for good: all their data is deleted now, and their email and phone can never register on Snako again. Continue?`)) return;
+          const reason = prompt(`Why are you blocking ${who}? They will see this reason. (Block ${strikes + 1} of 3)`, 'Wrong or fake information');
+          if (reason === null) return;
+          setStatus(u, {
+            isApproved: false, rejected: true, needsReview: false,
+            blockReason: reason.trim() || 'Wrong or fake information',
+            reviewedAt: serverTimestamp(),
+          });
+        },
+      });
+      const checkedBtn = () => el('button', {
+        className: 'btn approve', textContent: 'Mark as checked',
+        onclick: () => setStatus(u, { needsReview: false, reviewedAt: serverTimestamp() }),
+      });
+      const unblockBtn = (label) => el('button', {
+        className: 'btn approve', textContent: label,
+        onclick: () => {
+          if (confirm(`${label} ${who}? They can use the app again.`)) {
+            setStatus(u, {
+              isApproved: true, rejected: false, needsReview: false,
+              blockReason: '', reviewedAt: serverTimestamp(), reactivatedBy: 'admin',
+            });
+          }
+        },
+      });
+
+      const actions = el('div', { className: 'actions' });
+      if (u.userType !== 'customer') {
+        if (state === 'tocheck') actions.append(checkedBtn(), blockBtn());
+        else if (state === 'approved') actions.append(blockBtn());
+        else if (state === 'declined') actions.append(unblockBtn('Unblock'));
+        else actions.append(unblockBtn('Approve'), blockBtn());
+      }
+      const actionButton = (label, action, danger = false) => el('button', {
+        className: 'btn ' + (danger ? 'danger' : 'ghost'), textContent: label,
+        onclick: async () => {
+          if (!confirm(`${label} ${who}?`)) return;
+          try { await accountAction({uid: u.id, action}); }
+          catch (error) { alert('Could not update account: ' + error.message); }
+        },
+      });
+      // Send this one user a notification (push + in-app list).
+      actions.append(el('button', {
+        className: 'btn ghost', textContent: 'Send notification',
+        onclick: async () => {
+          const title = prompt(`Notification title for ${who}:`, 'Snako');
+          if (title === null) return;
+          const message = prompt(`Message to ${who}:`);
+          if (!message || !message.trim()) return;
+          const linkUrl = prompt('Optional link shown as a button (https://…). Leave empty for none:', '') || '';
+          const linkLabel = linkUrl.trim() ? (prompt('Button text:', 'فتح الرابط') || '') : '';
+          try {
+            await sendNotification({ userId: u.id, title: title.trim() || 'Snako', message: message.trim(), linkUrl, linkLabel });
+            alert(`Notification sent to ${who}.`);
+          } catch (error) {
+            alert('Could not send: ' + error.message);
+          }
+        },
+      }));
+      // Work in the partner's own app, as the partner, to add their store
+      // details, photos, hours and menu (from what they sent on WhatsApp).
+      if (u.userType === 'restaurant' && !u.banned) {
+        actions.append(el('button', {
+          className: 'btn approve', textContent: '🛠 Set up store',
+          onclick: async () => {
+            if (!confirm(`Open ${who}'s store as the partner, to add their details, photos, hours and menu?\n\nYou work in a new tab as this partner: everything you change is saved to their store. This is logged.`)) return;
+            // Opened now, while the click still counts (pop-up blockers).
+            const tab = window.open('about:blank', '_blank');
+            try {
+              const { data } = await openPartner({ userId: u.id });
+              if (tab) { tab.opener = null; tab.location.href = data.url; } else { location.href = data.url; }
+            } catch (error) {
+              if (tab) tab.close();
+              alert('Could not open the store: ' + error.message);
+            }
+          },
+        }));
+      }
+      if (u.banned) actions.append(actionButton('Unban', 'unban'));
+      else actions.append(actionButton('Ban', 'ban', true));
+      if (u.deletionDate) actions.append(actionButton('Restore', 'restore'));
+      else actions.append(actionButton('Delete (60 days)', 'delete', true));
+      // Deletes the account and all its data immediately. Cannot be undone.
+      actions.append(el('button', {
+        className: 'btn danger', textContent: 'Delete now',
+        onclick: async () => {
+          const typed = prompt(`Delete ${who} NOW? Their account and all their data (store, menu, notifications…) are removed at once and cannot be restored.\n\nType DELETE to confirm.`);
+          if (typed !== 'DELETE') return;
+          try { await deleteNow({ uid: u.id }); alert(`${who} was deleted.`); }
+          catch (error) { alert('Could not delete: ' + error.message); }
+        },
+      }));
+
+      return el('article', { className: 'card' }, [
+        el('div', { className: 'card-head' }, [
+          el('div', { className: 'name', textContent: u.name || '(no name)' }),
+          el('div', { className: 'badges' }, badges),
+        ]),
+        dl,
+        ...(Array.isArray(u.reviewPhotos) && u.reviewPhotos.length
+          ? [el('div', { className: 'photos' }, u.reviewPhotos.map((url) =>
+              el('a', { href: url, target: '_blank', rel: 'noopener' }, [
+                el('img', { src: url, alt: 'Photo sent by ' + who, loading: 'lazy' }),
+              ])))]
+          : []),
+        actions,
+      ]);
+    }
+
+    function missingList(u) {
+      const missing = [];
+      if (!String(u.phone || '').trim()) missing.push('phone');
+      if (u.userType === 'driver') {
+        if (!String(u.vehicleType || '').trim()) missing.push('vehicle');
+        if (!String(u.licenseNumber || '').trim()) missing.push('license');
+      }
+      return missing.join(', ');
+    }
+
+    async function setStatus(u, change) {
+      try {
+        await updateDoc(doc(db, 'users', u.id), { ...change, updatedAt: serverTimestamp() });
+      } catch (e) {
+        alert('Could not update: ' + e.message);
+      }
+    }
+  </script>
+</body>
+</html>

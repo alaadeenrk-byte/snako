@@ -1,5 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:shared_widgets/shared_widgets.dart';
+import 'package:shared_utils/shared_utils.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_models/shared_models.dart';
 import '../providers/order_provider.dart';
@@ -33,17 +35,13 @@ class _ActiveOrderTrackerState extends State<ActiveOrderTracker> {
       if (order.status != OrderStatus.delivered &&
           order.status != OrderStatus.cancelled &&
           !_orderSubscriptions.containsKey(order.id)) {
-        
         // Start monitoring this order (only for NEW driver assignments)
         // Don't open tracking automatically - let user click the button
-        OrderTrackingService.startMonitoringOrder(
-          order.id,
-          (orderId) {
-            // Driver was just assigned - show notification but don't auto-open
-            // User can click the "Track Order" button if they want to see tracking
-            print('Driver assigned to order $orderId - notification sent');
-          },
-        );
+        OrderTrackingService.startMonitoringOrder(order.id, (orderId) {
+          // Driver was just assigned - show notification but don't auto-open
+          // User can click the "Track Order" button if they want to see tracking
+          print('Driver assigned to order $orderId - notification sent');
+        });
       }
     }
   }
@@ -55,18 +53,20 @@ class _ActiveOrderTrackerState extends State<ActiveOrderTracker> {
         if (authProvider.user == null) return const SizedBox.shrink();
 
         // Find active orders (not delivered, not cancelled)
-        final activeOrders = orderProvider.customerOrders.where((order) {
-          return order.status != OrderStatus.delivered &&
-              order.status != OrderStatus.cancelled;
-        }).toList();
+        final activeOrders =
+            orderProvider.customerOrders.where((order) {
+              return order.status != OrderStatus.delivered &&
+                  order.status != OrderStatus.cancelled;
+            }).toList();
 
         // Monitor orders for driver assignment
         _monitorOrders(context, activeOrders);
 
         // Only show button if driver is assigned
-        final ordersWithDriver = activeOrders.where((order) {
-          return order.driverId != null;
-        }).toList();
+        final ordersWithDriver =
+            activeOrders.where((order) {
+              return order.driverId != null;
+            }).toList();
 
         if (ordersWithDriver.isEmpty) return const SizedBox.shrink();
 
@@ -78,15 +78,14 @@ class _ActiveOrderTrackerState extends State<ActiveOrderTracker> {
           right: 16,
           child: FloatingActionButton.extended(
             onPressed: () {
-              Navigator.of(context).pushNamed(
-                '/live-tracking',
-                arguments: activeOrder.id,
-              );
+              Navigator.of(
+                context,
+              ).pushNamed('/live-tracking', arguments: activeOrder.id);
             },
-            backgroundColor: Colors.green,
+            backgroundColor: SnakoColors.mintTea,
             foregroundColor: Colors.white,
             icon: const Icon(Icons.navigation),
-            label: const Text('Track Order'),
+            label: Text(AppStrings.translate(context, 'Track Order')),
           ),
         );
       },
@@ -105,11 +104,12 @@ class ActiveOrderBanner extends StatelessWidget {
         if (authProvider.user == null) return const SizedBox.shrink();
 
         // Find active orders with driver assigned
-        final activeOrders = orderProvider.customerOrders.where((order) {
-          return order.driverId != null &&
-              order.status != OrderStatus.delivered &&
-              order.status != OrderStatus.cancelled;
-        }).toList();
+        final activeOrders =
+            orderProvider.customerOrders.where((order) {
+              return order.driverId != null &&
+                  order.status != OrderStatus.delivered &&
+                  order.status != OrderStatus.cancelled;
+            }).toList();
 
         if (activeOrders.isEmpty) return const SizedBox.shrink();
 
@@ -120,14 +120,14 @@ class ActiveOrderBanner extends StatelessWidget {
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
             gradient: LinearGradient(
-              colors: [Colors.green[400]!, Colors.green[600]!],
+              colors: [SnakoColors.mintTea, SnakoColors.mintTea],
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
             ),
             borderRadius: BorderRadius.circular(16),
             boxShadow: [
               BoxShadow(
-                color: Colors.green.withOpacity(0.3),
+                color: SnakoColors.mintTea.withOpacity(0.3),
                 blurRadius: 8,
                 offset: const Offset(0, 4),
               ),
@@ -135,10 +135,9 @@ class ActiveOrderBanner extends StatelessWidget {
           ),
           child: InkWell(
             onTap: () {
-              Navigator.of(context).pushNamed(
-                '/live-tracking',
-                arguments: activeOrder.id,
-              );
+              Navigator.of(
+                context,
+              ).pushNamed('/live-tracking', arguments: activeOrder.id);
             },
             borderRadius: BorderRadius.circular(16),
             child: Row(
@@ -146,7 +145,9 @@ class ActiveOrderBanner extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: Colors.white.withOpacity(0.2),
+                    color: Theme.of(
+                      context,
+                    ).colorScheme.surface.withOpacity(0.2),
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: const Icon(
@@ -160,8 +161,11 @@ class ActiveOrderBanner extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
-                        'Your Order is Being Delivered',
+                      Text(
+                        AppStrings.translate(
+                          context,
+                          'Your Order is Being Delivered',
+                        ),
                         style: TextStyle(
                           color: Colors.white,
                           fontSize: 16,
@@ -187,7 +191,7 @@ class ActiveOrderBanner extends StatelessWidget {
                             ),
                             const SizedBox(width: 4),
                             Text(
-                              'Driver assigned',
+                              AppStrings.translate(context, 'Driver assigned'),
                               style: TextStyle(
                                 color: Colors.white.withOpacity(0.9),
                                 fontSize: 12,
@@ -230,4 +234,3 @@ class ActiveOrderBanner extends StatelessWidget {
     }
   }
 }
-

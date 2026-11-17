@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_widgets/shared_widgets.dart';
+import 'package:shared_utils/shared_utils.dart';
+import 'package:shared_services/shared_services.dart';
 import '../../providers/notification_provider.dart';
-import '../../providers/auth_provider.dart';
 import '../../services/notification_service.dart';
+import '../../providers/auth_provider.dart';
 
 class NotificationsScreen extends StatefulWidget {
   const NotificationsScreen({super.key});
@@ -16,10 +19,19 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   @override
   void initState() {
     super.initState();
+    final fragment = Uri.tryParse(Uri.base.fragment);
+    final notificationId =
+        Uri.base.queryParameters['notificationId'] ??
+        fragment?.queryParameters['notificationId'];
+    if (notificationId != null) {
+      DeviceNotificationService.markOpened(notificationId);
+    }
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final authProvider = context.read<AuthProvider>();
       if (authProvider.user != null) {
-        context.read<NotificationProvider>().loadNotificationPreferences(authProvider.user!.id);
+        context.read<NotificationProvider>().loadNotificationPreferences(
+          authProvider.user!.id,
+        );
       }
     });
   }
@@ -28,13 +40,18 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Notifications'),
+        title: Text(AppStrings.translate(context, 'Notifications')),
         centerTitle: true,
       ),
       body: Consumer<NotificationProvider>(
         builder: (context, notificationProvider, child) {
           if (notificationProvider.isLoading) {
-            return const LoadingWidget(message: 'Loading notification preferences...');
+            return LoadingWidget(
+              message: AppStrings.translate(
+                context,
+                'Loading notification preferences...',
+              ),
+            );
           }
 
           if (notificationProvider.error != null) {
@@ -43,7 +60,9 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
               onRetry: () {
                 final authProvider = context.read<AuthProvider>();
                 if (authProvider.user != null) {
-                  notificationProvider.loadNotificationPreferences(authProvider.user!.id);
+                  notificationProvider.loadNotificationPreferences(
+                    authProvider.user!.id,
+                  );
                 }
               },
             );
@@ -54,6 +73,9 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                _systemMessages(),
+                const NotificationPermissionTile(),
+                const SizedBox(height: 24),
                 // Essential Notifications
                 _buildSectionTitle('Order Notifications'),
                 _buildSwitchTile(
@@ -68,33 +90,37 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                   notificationProvider.deliveryUpdates,
                   (value) => _updatePreference('deliveryUpdates', value),
                 ),
-                
+
                 const SizedBox(height: 32),
-                
+
                 // Save Button
                 CustomButton(
-                  text: 'Save Preferences',
-                  onPressed: notificationProvider.isLoading ? null : _savePreferences,
+                  text: AppStrings.translate(context, 'Save Preferences'),
+                  onPressed:
+                      notificationProvider.isLoading ? null : _savePreferences,
                   isLoading: notificationProvider.isLoading,
                   isFullWidth: true,
                 ),
-                
+
                 const SizedBox(height: 16),
-                
+
                 // Notification Info
                 Card(
-                  color: Colors.blue[50],
+                  color: SnakoColors.harissa.withValues(alpha: 0.08),
                   child: Padding(
                     padding: const EdgeInsets.all(16),
                     child: Row(
                       children: [
-                        Icon(Icons.info_outline, color: Colors.blue[700]),
+                        Icon(Icons.info_outline, color: SnakoColors.harissa),
                         const SizedBox(width: 12),
                         Expanded(
                           child: Text(
-                            'Notifications help you stay updated about your orders and special offers. You can change these settings anytime.',
+                            AppStrings.translate(
+                              context,
+                              'Notifications help you stay updated about your orders and special offers. You can change these settings anytime.',
+                            ),
                             style: TextStyle(
-                              color: Colors.blue[700],
+                              color: Theme.of(context).colorScheme.primary,
                               fontSize: 14,
                             ),
                           ),
@@ -111,14 +137,84 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     );
   }
 
+  Widget _systemMessages() {
+    final userId = context.read<AuthProvider>().user?.id;
+    if (userId == null) return const SizedBox.shrink();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _buildSectionTitle('All notifications'),
+        StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+          stream:
+              FirebaseFirestore.instance
+                  .collection('notifications')
+                  .where('userId', isEqualTo: userId)
+                  .orderBy('createdAt', descending: true)
+                  .limit(30)
+                  .snapshots(),
+          builder: (context, snapshot) {
+            if (snapshot.hasError)
+              return const Text('Could not load messages.');
+            if (!snapshot.hasData) return const LinearProgressIndicator();
+            final messages = NotificationTapRouter.highlightedFirst(
+              snapshot.data!.docs,
+              NotificationTapRouter.highlightedNotificationId.value,
+              (doc) => doc.id,
+            );
+            if (messages.isEmpty)
+              return const Card(
+                child: ListTile(title: Text('No messages yet')),
+              );
+            return Column(
+              children:
+                  messages.map((doc) {
+                    final data = doc.data();
+                    return TapHighlight(
+                      id: doc.id,
+                      highlighted:
+                          NotificationTapRouter.highlightedNotificationId,
+                      child: Card(
+                      child: ListTile(
+                        leading: const Icon(Icons.campaign_outlined),
+                        title: Text(data['title'] as String? ?? 'Snako'),
+                        subtitle: notificationBody(data),
+                        trailing:
+                            data['read'] == true || data['isRead'] == true
+                                ? const Icon(
+                                  Icons.mark_email_read_outlined,
+                                  color: Colors.green,
+                                )
+                                : const Icon(
+                                  Icons.mark_email_unread_outlined,
+                                  color: Colors.orange,
+                                ),
+                        onTap:
+                            data['read'] == true || data['isRead'] == true
+                                ? null
+                                : () => doc.reference.update({
+                                  'read': true,
+                                  'isRead': true,
+                                  'readAt': FieldValue.serverTimestamp(),
+                                }),
+                      ),
+                      ),
+                    );
+                  }).toList(),
+            );
+          },
+        ),
+      ],
+    );
+  }
+
   Widget _buildSectionTitle(String title) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 16),
       child: Text(
         title,
-        style: Theme.of(context).textTheme.titleLarge?.copyWith(
-          fontWeight: FontWeight.bold,
-        ),
+        style: Theme.of(
+          context,
+        ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
       ),
     );
   }
@@ -132,13 +228,13 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     return Card(
       margin: const EdgeInsets.only(bottom: 8),
       child: SwitchListTile(
-        title: Text(title),
-        subtitle: Text(subtitle),
+        title: Text(AppStrings.translate(context, title)),
+        subtitle: Text(AppStrings.translate(context, subtitle)),
         value: value,
         onChanged: onChanged,
         secondary: Icon(
           _getNotificationIcon(title),
-          color: value ? Colors.blue : Colors.grey,
+          color: value ? SnakoColors.harissa : Colors.grey,
         ),
       ),
     );
@@ -158,14 +254,18 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   void _updatePreference(String preference, bool value) {
     final notificationProvider = context.read<NotificationProvider>();
     final authProvider = context.read<AuthProvider>();
-    
+
     if (authProvider.user != null) {
       switch (preference) {
         case 'orderUpdates':
-          notificationProvider.updateNotificationPreferences(orderUpdates: value);
+          notificationProvider.updateNotificationPreferences(
+            orderUpdates: value,
+          );
           break;
         case 'deliveryUpdates':
-          notificationProvider.updateNotificationPreferences(deliveryUpdates: value);
+          notificationProvider.updateNotificationPreferences(
+            deliveryUpdates: value,
+          );
           break;
       }
     }
@@ -173,11 +273,12 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
 
   void _savePreferences() {
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Notification preferences saved!'),
-        backgroundColor: Colors.green,
+      SnackBar(
+        content: Text(
+          AppStrings.translate(context, 'Notification preferences saved!'),
+        ),
+        backgroundColor: SnakoColors.mintTea,
       ),
     );
   }
-
 }

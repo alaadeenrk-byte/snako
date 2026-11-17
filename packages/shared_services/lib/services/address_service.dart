@@ -212,9 +212,6 @@ class AddressService {
     try {
       final hardcodedTitles = ['Home', 'Work', 'University'];
       final hardcodedAddresses = [
-        'Váci utca 1, 1052 Budapest, Hungary',
-        'Andrássy út 12, 1061 Budapest, Hungary',
-        'Egyetem tér 1-3, 1053 Budapest, Hungary'
       ];
 
       final snapshot = await _firestore

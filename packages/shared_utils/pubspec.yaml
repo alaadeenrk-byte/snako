@@ -1,5 +1,5 @@
 name: shared_utils
-description: "Shared utilities for the Food Delivery Application System"
+description: "Shared utilities for the snako food delivery platform"
 version: 0.0.1
 homepage:
 
@@ -10,7 +10,10 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
-  intl: ^0.19.0
+  flutter_localizations:
+    sdk: flutter
+  intl: ^0.20.2
+  shared_preferences: ^2.2.2
 
 dev_dependencies:
   flutter_test:

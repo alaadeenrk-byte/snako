@@ -1,8 +1,8 @@
 name: customer_app
-description: "Customer mobile application for the Food Delivery System"
+description: "Customer mobile application for the snako food delivery platform"
 publish_to: 'none'
 
-version: 1.0.0+1
+version: 1.0.19+20
 
 environment:
   sdk: ^3.7.2
@@ -29,7 +29,7 @@ dependencies:
   geocoding: ^2.1.1
   
   # Utilities
-  intl: ^0.19.0
+  intl: ^0.20.2
   image_picker: ^1.0.4
   cached_network_image: ^3.3.0
   url_launcher: ^6.2.2
@@ -103,3 +103,8 @@ flutter:
   #
   # For details regarding fonts from package dependencies,
   # see https://flutter.dev/to/font-from-package
+
+# geolocator_android 5.2.1 fixes an ANR (main thread stuck removing the
+# NMEA listener) that froze the app on "use my current location".
+dependency_overrides:
+  geolocator_android: 5.2.1

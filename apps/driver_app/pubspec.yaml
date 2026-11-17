@@ -1,14 +1,16 @@
 name: driver_app
-description: "Driver delivery application for the Food Delivery System"
+description: "Driver delivery application for the snako food delivery platform"
 publish_to: 'none'
 
-version: 1.0.0+1
+version: 1.0.20+21
 
 environment:
   sdk: ^3.7.2
 
 dependencies:
   flutter:
+    sdk: flutter
+  flutter_web_plugins:
     sdk: flutter
   cupertino_icons: ^1.0.8
   
@@ -29,7 +31,7 @@ dependencies:
   geocoding: ^2.1.1
   
   # Utilities
-  intl: ^0.19.0
+  intl: ^0.20.2
   image_picker: ^1.0.4
   cached_network_image: ^3.3.0
   http: ^1.1.0
@@ -41,10 +43,13 @@ dependencies:
     path: ../../packages/shared_services
   shared_utils:
     path: ../../packages/shared_utils
+  shared_preferences: ^2.2.2
+  shared_preferences_web: ^2.4.3
   shared_widgets:
     path: ../../packages/shared_widgets
   flutter_background_service: ^5.0.6
   flutter_local_notifications: ^17.1.2
+  mobile_scanner: 5.2.3
 
 dev_dependencies:
   flutter_test:
@@ -98,3 +103,8 @@ flutter:
   #
   # For details regarding fonts from package dependencies,
   # see https://flutter.dev/to/font-from-package
+
+# geolocator_android 5.2.1 fixes an ANR (main thread stuck removing the
+# NMEA listener) that froze the app on "use my current location".
+dependency_overrides:
+  geolocator_android: 5.2.1

@@ -72,10 +72,10 @@ class LocationProvider extends ChangeNotifier {
 
       _currentPosition = position;
       await _getAddressFromPosition(position);
-      
+
       // Update driver location in database
       await _updateDriverLocation(position);
-      
+
       _isLoading = false;
       notifyListeners();
     } catch (e) {
@@ -84,7 +84,7 @@ class LocationProvider extends ChangeNotifier {
       notifyListeners();
     }
   }
-  
+
   Future<void> _updateDriverLocation(Position position) async {
     try {
       // This will be called from the home screen with the driver provider
@@ -103,7 +103,8 @@ class LocationProvider extends ChangeNotifier {
 
       if (placemarks.isNotEmpty) {
         final placemark = placemarks.first;
-        _currentAddress = '${placemark.street}, ${placemark.locality}, ${placemark.country}';
+        _currentAddress =
+            '${placemark.street}, ${placemark.locality}, ${placemark.country}';
       }
     } catch (e) {
       _currentAddress = 'Address not available';
@@ -144,6 +145,3 @@ class LocationProvider extends ChangeNotifier {
     notifyListeners();
   }
 }
-
-
-

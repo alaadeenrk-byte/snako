@@ -91,6 +91,12 @@ lib/generated_plugin_registrant.dart
 **/firebase_options.dart
 **/google-services.json
 **/GoogleService-Info.plist
+!apps/customer_app/lib/firebase_options.dart
+!apps/customer_app/android/app/google-services.json
+!apps/driver_app/lib/firebase_options.dart
+!apps/driver_app/android/app/google-services.json
+!apps/restaurant_app/lib/firebase_options.dart
+!apps/restaurant_app/android/app/google-services.json
 
 # Environment variables
 .env
@@ -146,6 +152,7 @@ build/Release
 
 # Dependency directories
 node_modules/
+functions/lib/
 jspm_packages/
 
 # TypeScript v1 declaration files
@@ -227,3 +234,11 @@ temp/
 *.njsproj
 *.sln
 *.sw?
+
+# Built Android apps published on the hosting sites
+apps/*/web/download/
+
+# Local caches and dumps
+*.hprof
+.firebase/
+.claude/

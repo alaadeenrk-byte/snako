@@ -1,10 +1,10 @@
-# customer_app
+# snako
 
-A new Flutter project.
+This is the customer-facing Flutter app for snako.
 
 ## Getting Started
 
-This project is a starting point for a Flutter application.
+This project contains the customer ordering and delivery-tracking experience.
 
 A few resources to get you started if this is your first Flutter project:
 

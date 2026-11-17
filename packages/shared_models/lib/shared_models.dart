@@ -1,5 +1,6 @@
 export 'models/user.dart';
 export 'models/restaurant.dart';
+export 'models/opening_hours.dart';
 export 'models/menu_item.dart';
 export 'models/order.dart';
 export 'models/order_item.dart';

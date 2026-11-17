@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shared_widgets/shared_widgets.dart';
 import 'package:shared_models/shared_models.dart';
 import 'package:shared_services/shared_services.dart';
 import 'package:shared_utils/shared_utils.dart';
@@ -6,7 +7,7 @@ import 'package:shared_utils/shared_utils.dart';
 class DeliveryFeeDisplayWidget extends StatelessWidget {
   final List<OrderItem> orderItems;
   final VoidCallback? onTap;
-  
+
   const DeliveryFeeDisplayWidget({
     super.key,
     required this.orderItems,
@@ -18,14 +19,15 @@ class DeliveryFeeDisplayWidget extends StatelessWidget {
     if (orderItems.isEmpty) {
       return const SizedBox.shrink();
     }
-    
-    final deliveryFeeSummary = DynamicDeliveryCalculationService.getDeliveryFeeSummary(orderItems);
+
+    final deliveryFeeSummary =
+        DynamicDeliveryCalculationService.getDeliveryFeeSummary(orderItems);
     final totalDeliveryFee = deliveryFeeSummary['totalDeliveryFee'] as double;
     final isFreeDelivery = deliveryFeeSummary['isFreeDelivery'] as bool;
     final breakdown = deliveryFeeSummary['breakdown'] as Map<String, double>;
     final explanation = deliveryFeeSummary['explanation'] as String;
     final restaurantCount = deliveryFeeSummary['restaurantCount'] as int;
-    
+
     return Card(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       child: InkWell(
@@ -41,7 +43,10 @@ class DeliveryFeeDisplayWidget extends StatelessWidget {
                 children: [
                   Icon(
                     Icons.local_shipping,
-                    color: isFreeDelivery ? Colors.green : Colors.orange,
+                    color:
+                        isFreeDelivery
+                            ? SnakoColors.mintTea
+                            : SnakoColors.harissa,
                     size: 20,
                   ),
                   const SizedBox(width: 8),
@@ -50,7 +55,10 @@ class DeliveryFeeDisplayWidget extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.bold,
-                      color: isFreeDelivery ? Colors.green : Colors.orange,
+                      color:
+                          isFreeDelivery
+                              ? Theme.of(context).colorScheme.onSurface
+                              : Theme.of(context).colorScheme.primary,
                     ),
                   ),
                   const Spacer(),
@@ -63,51 +71,56 @@ class DeliveryFeeDisplayWidget extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 8),
-              
+
               // Delivery fee amount
               Row(
                 children: [
                   Text(
-                    isFreeDelivery ? 'FREE' : Formatters.formatHungarianForint(totalDeliveryFee),
+                    isFreeDelivery
+                        ? 'FREE'
+                        : Formatters.formatPrice(totalDeliveryFee),
                     style: TextStyle(
                       fontSize: 18,
                       fontWeight: FontWeight.bold,
-                      color: isFreeDelivery ? Colors.green : Colors.orange,
+                      color:
+                          isFreeDelivery
+                              ? Theme.of(context).colorScheme.onSurface
+                              : Theme.of(context).colorScheme.primary,
                     ),
                   ),
                   const Spacer(),
                   if (restaurantCount > 1)
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 4,
+                      ),
                       decoration: BoxDecoration(
-                        color: Colors.blue.shade100,
+                        color: SnakoColors.harissa.withValues(alpha: 0.12),
                         borderRadius: BorderRadius.circular(12),
                       ),
                       child: Text(
                         '$restaurantCount restaurants',
                         style: TextStyle(
                           fontSize: 12,
-                          color: Colors.blue.shade700,
+                          color: Theme.of(context).colorScheme.primary,
                           fontWeight: FontWeight.w500,
                         ),
                       ),
                     ),
                 ],
               ),
-              
+
               // Explanation
               if (explanation.isNotEmpty)
                 Padding(
                   padding: const EdgeInsets.only(top: 4),
                   child: Text(
                     explanation,
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: Colors.grey.shade600,
-                    ),
+                    style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
                   ),
                 ),
-              
+
               // Breakdown for multiple restaurants
               if (breakdown.length > 1) ...[
                 const SizedBox(height: 8),
@@ -121,7 +134,7 @@ class DeliveryFeeDisplayWidget extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Breakdown:',
+                        AppStrings.translate(context, 'Breakdown:'),
                         style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w500,
@@ -142,7 +155,7 @@ class DeliveryFeeDisplayWidget extends StatelessWidget {
                                 ),
                               ),
                               Text(
-                                Formatters.formatHungarianForint(entry.value),
+                                Formatters.formatPrice(entry.value),
                                 style: TextStyle(
                                   fontSize: 11,
                                   fontWeight: FontWeight.w500,
@@ -157,15 +170,18 @@ class DeliveryFeeDisplayWidget extends StatelessWidget {
                   ),
                 ),
               ],
-              
+
               // Free delivery indicator
               if (isFreeDelivery)
                 Padding(
                   padding: const EdgeInsets.only(top: 8),
                   child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 4,
+                    ),
                     decoration: BoxDecoration(
-                      color: Colors.green.shade100,
+                      color: SnakoColors.mintTea.withValues(alpha: 0.12),
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: Row(
@@ -174,14 +190,17 @@ class DeliveryFeeDisplayWidget extends StatelessWidget {
                         Icon(
                           Icons.check_circle,
                           size: 14,
-                          color: Colors.green.shade700,
+                          color: SnakoColors.mintTea,
                         ),
                         const SizedBox(width: 4),
                         Text(
-                          'Free delivery applied',
+                          AppStrings.translate(
+                            context,
+                            'Free delivery applied',
+                          ),
                           style: TextStyle(
                             fontSize: 12,
-                            color: Colors.green.shade700,
+                            color: Theme.of(context).colorScheme.onSurface,
                             fontWeight: FontWeight.w500,
                           ),
                         ),
@@ -199,21 +218,19 @@ class DeliveryFeeDisplayWidget extends StatelessWidget {
 
 class DeliveryFeeBreakdownDialog extends StatelessWidget {
   final List<OrderItem> orderItems;
-  
-  const DeliveryFeeBreakdownDialog({
-    super.key,
-    required this.orderItems,
-  });
+
+  const DeliveryFeeBreakdownDialog({super.key, required this.orderItems});
 
   @override
   Widget build(BuildContext context) {
-    final deliveryFeeSummary = DynamicDeliveryCalculationService.getDeliveryFeeSummary(orderItems);
+    final deliveryFeeSummary =
+        DynamicDeliveryCalculationService.getDeliveryFeeSummary(orderItems);
     final breakdown = deliveryFeeSummary['breakdown'] as Map<String, double>;
     final totalDeliveryFee = deliveryFeeSummary['totalDeliveryFee'] as double;
     final isFreeDelivery = deliveryFeeSummary['isFreeDelivery'] as bool;
-    
+
     return AlertDialog(
-      title: const Text('Delivery Fee Breakdown'),
+      title: Text(AppStrings.translate(context, 'Delivery Fee Breakdown')),
       content: SingleChildScrollView(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -223,19 +240,24 @@ class DeliveryFeeBreakdownDialog extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: Colors.green.shade50,
+                  color: SnakoColors.mintTea.withValues(alpha: 0.08),
                   borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: Colors.green.shade200),
+                  border: Border.all(
+                    color: SnakoColors.mintTea.withValues(alpha: 0.2),
+                  ),
                 ),
                 child: Row(
                   children: [
-                    Icon(Icons.check_circle, color: Colors.green.shade700),
+                    Icon(Icons.check_circle, color: SnakoColors.mintTea),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
-                        'All items have free delivery!',
+                        AppStrings.translate(
+                          context,
+                          'All items have free delivery!',
+                        ),
                         style: TextStyle(
-                          color: Colors.green.shade700,
+                          color: Theme.of(context).colorScheme.onSurface,
                           fontWeight: FontWeight.w500,
                         ),
                       ),
@@ -246,14 +268,14 @@ class DeliveryFeeBreakdownDialog extends StatelessWidget {
             ] else ...[
               // Item-by-item breakdown
               Text(
-                'Delivery fees by item:',
+                AppStrings.translate(context, 'Delivery fees by item:'),
                 style: const TextStyle(
                   fontWeight: FontWeight.bold,
                   fontSize: 16,
                 ),
               ),
               const SizedBox(height: 12),
-              
+
               ...orderItems.map((item) {
                 return Container(
                   margin: const EdgeInsets.only(bottom: 8),
@@ -277,7 +299,11 @@ class DeliveryFeeBreakdownDialog extends StatelessWidget {
                             ),
                             if (item.quantity > 1)
                               Text(
-                                'Qty: ${item.quantity}',
+                                AppStrings.format(
+                                  context,
+                                  'Qty: {quantity}',
+                                  values: {'quantity': '${item.quantity}'},
+                                ),
                                 style: TextStyle(
                                   fontSize: 12,
                                   color: Colors.grey.shade600,
@@ -290,17 +316,28 @@ class DeliveryFeeBreakdownDialog extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.end,
                         children: [
                           Text(
-                            item.deliveryFee == 0 
-                                ? 'FREE' 
-                                : Formatters.formatHungarianForint(item.deliveryFee),
+                            item.deliveryFee == 0
+                                ? 'FREE'
+                                : Formatters.formatPrice(item.deliveryFee),
                             style: TextStyle(
                               fontWeight: FontWeight.bold,
-                              color: item.deliveryFee == 0 ? Colors.green : Colors.orange,
+                              color:
+                                  item.deliveryFee == 0
+                                      ? Theme.of(context).colorScheme.onSurface
+                                      : Theme.of(context).colorScheme.primary,
                             ),
                           ),
                           if (item.quantity > 1 && item.deliveryFee > 0)
                             Text(
-                              'Total: ${Formatters.formatHungarianForint(item.totalDeliveryFee)}',
+                              AppStrings.format(
+                                context,
+                                'Total: {amount}',
+                                values: {
+                                  'amount': Formatters.formatPrice(
+                                    item.totalDeliveryFee,
+                                  ),
+                                },
+                              ),
                               style: TextStyle(
                                 fontSize: 12,
                                 color: Colors.grey.shade600,
@@ -312,21 +349,23 @@ class DeliveryFeeBreakdownDialog extends StatelessWidget {
                   ),
                 );
               }).toList(),
-              
+
               const SizedBox(height: 16),
-              
+
               // Total
               Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: Colors.orange.shade50,
+                  color: SnakoColors.harissa.withValues(alpha: 0.08),
                   borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: Colors.orange.shade200),
+                  border: Border.all(
+                    color: SnakoColors.harissa.withValues(alpha: 0.2),
+                  ),
                 ),
                 child: Row(
                   children: [
-                    const Text(
-                      'Total Delivery Fee:',
+                    Text(
+                      AppStrings.translate(context, 'Total Delivery Fee:'),
                       style: TextStyle(
                         fontWeight: FontWeight.bold,
                         fontSize: 16,
@@ -334,11 +373,11 @@ class DeliveryFeeBreakdownDialog extends StatelessWidget {
                     ),
                     const Spacer(),
                     Text(
-                      Formatters.formatHungarianForint(totalDeliveryFee),
-                      style: const TextStyle(
+                      Formatters.formatPrice(totalDeliveryFee),
+                      style: TextStyle(
                         fontWeight: FontWeight.bold,
                         fontSize: 18,
-                        color: Colors.orange,
+                        color: Theme.of(context).colorScheme.primary,
                       ),
                     ),
                   ],
@@ -351,17 +390,9 @@ class DeliveryFeeBreakdownDialog extends StatelessWidget {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Close'),
+          child: Text(AppStrings.translate(context, 'Close')),
         ),
       ],
     );
   }
 }
-
-
-
-
-
-
-
-

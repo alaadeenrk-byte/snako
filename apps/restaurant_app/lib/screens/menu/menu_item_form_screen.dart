@@ -8,11 +8,8 @@ import '../../providers/auth_provider.dart';
 
 class MenuItemFormScreen extends StatefulWidget {
   final MenuItem? menuItem;
-  
-  const MenuItemFormScreen({
-    super.key,
-    this.menuItem,
-  });
+
+  const MenuItemFormScreen({super.key, this.menuItem});
 
   @override
   State<MenuItemFormScreen> createState() => _MenuItemFormScreenState();
@@ -26,12 +23,12 @@ class _MenuItemFormScreenState extends State<MenuItemFormScreen> {
   final _deliveryFeeController = TextEditingController();
   final _preparationTimeController = TextEditingController();
   final _allergensController = TextEditingController();
-  
+
   List<String> _selectedCategories = [];
   bool _isAvailable = true;
   bool _isLoading = false;
   String? _error;
-  
+
   final List<String> _availableCategories = [
     'Appetizers',
     'Main Course',
@@ -44,7 +41,7 @@ class _MenuItemFormScreenState extends State<MenuItemFormScreen> {
     'Burgers',
     'Sandwiches',
   ];
-  
+
   @override
   void initState() {
     super.initState();
@@ -52,7 +49,7 @@ class _MenuItemFormScreenState extends State<MenuItemFormScreen> {
       _populateForm();
     }
   }
-  
+
   @override
   void dispose() {
     _nameController.dispose();
@@ -63,7 +60,7 @@ class _MenuItemFormScreenState extends State<MenuItemFormScreen> {
     _allergensController.dispose();
     super.dispose();
   }
-  
+
   void _populateForm() {
     final menuItem = widget.menuItem!;
     _nameController.text = menuItem.name;
@@ -75,13 +72,18 @@ class _MenuItemFormScreenState extends State<MenuItemFormScreen> {
     _selectedCategories = List.from(menuItem.categories);
     _isAvailable = menuItem.isAvailable;
   }
-  
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text(widget.menuItem == null ? 'Add Menu Item' : 'Edit Menu Item'),
-        backgroundColor: Colors.orange,
+        title: Text(
+          AppStrings.translate(
+            context,
+            widget.menuItem == null ? 'Add Menu Item' : 'Edit Menu Item',
+          ),
+        ),
+        backgroundColor: SnakoColors.harissa,
         foregroundColor: Colors.white,
         actions: [
           if (widget.menuItem != null)
@@ -101,71 +103,83 @@ class _MenuItemFormScreenState extends State<MenuItemFormScreen> {
               // Basic Information Card
               _buildBasicInfoCard(),
               const SizedBox(height: 16),
-              
+
               // Pricing and Delivery Fee Card
               _buildPricingCard(),
               const SizedBox(height: 16),
-              
+
               // Categories Card
               _buildCategoriesCard(),
               const SizedBox(height: 16),
-              
+
               // Additional Information Card
               _buildAdditionalInfoCard(),
               const SizedBox(height: 24),
-              
+
               // Error message
               if (_error != null)
                 Container(
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: Colors.red.shade50,
+                    color: SnakoColors.harissa.withValues(alpha: 0.08),
                     borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: Colors.red.shade200),
+                    border: Border.all(
+                      color: SnakoColors.harissa.withValues(alpha: 0.2),
+                    ),
                   ),
                   child: Row(
                     children: [
-                      Icon(Icons.error, color: Colors.red.shade700),
+                      Icon(Icons.error, color: SnakoColors.harissa),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
-                          _error!,
-                          style: TextStyle(color: Colors.red.shade700),
+                          AppStrings.translate(context, _error!),
+                          style: TextStyle(
+                            color: Theme.of(context).colorScheme.primary,
+                          ),
                         ),
                       ),
                     ],
                   ),
                 ),
-              
+
               const SizedBox(height: 16),
-              
+
               // Save button
               ElevatedButton(
                 onPressed: _isLoading ? null : _saveMenuItem,
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.orange,
+                  backgroundColor: SnakoColors.harissa,
                   foregroundColor: Colors.white,
                   padding: const EdgeInsets.symmetric(vertical: 16),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(8),
                   ),
                 ),
-                child: _isLoading
-                    ? const SizedBox(
-                        height: 20,
-                        width: 20,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                child:
+                    _isLoading
+                        ? const SizedBox(
+                          height: 20,
+                          width: 20,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            valueColor: AlwaysStoppedAnimation<Color>(
+                              Colors.white,
+                            ),
+                          ),
+                        )
+                        : Text(
+                          widget.menuItem == null
+                              ? AppStrings.translate(context, 'Add Menu Item')
+                              : AppStrings.translate(
+                                context,
+                                'Update Menu Item',
+                              ),
+                          style: const TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                          ),
                         ),
-                      )
-                    : Text(
-                        widget.menuItem == null ? 'Add Menu Item' : 'Update Menu Item',
-                        style: const TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
               ),
             ],
           ),
@@ -173,7 +187,7 @@ class _MenuItemFormScreenState extends State<MenuItemFormScreen> {
       ),
     );
   }
-  
+
   Widget _buildBasicInfoCard() {
     return Card(
       child: Padding(
@@ -181,54 +195,57 @@ class _MenuItemFormScreenState extends State<MenuItemFormScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
-              'Basic Information',
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
-              ),
+            Text(
+              AppStrings.translate(context, 'Basic Information'),
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 16),
-            
+
             // Name
             TextFormField(
               controller: _nameController,
-              decoration: const InputDecoration(
-                labelText: 'Item Name *',
+              decoration: InputDecoration(
+                labelText: AppStrings.translate(context, 'Item Name *'),
                 border: OutlineInputBorder(),
                 prefixIcon: Icon(Icons.restaurant),
               ),
               validator: (value) {
                 if (value == null || value.isEmpty) {
-                  return 'Please enter item name';
+                  return AppStrings.translateValidation(
+                    context,
+                    'Please enter item name',
+                  );
                 }
                 return null;
               },
             ),
             const SizedBox(height: 16),
-            
+
             // Description
             TextFormField(
               controller: _descriptionController,
-              decoration: const InputDecoration(
-                labelText: 'Description *',
+              decoration: InputDecoration(
+                labelText: AppStrings.translate(context, 'Description *'),
                 border: OutlineInputBorder(),
                 prefixIcon: Icon(Icons.description),
               ),
               maxLines: 3,
               validator: (value) {
                 if (value == null || value.isEmpty) {
-                  return 'Please enter description';
+                  return AppStrings.translateValidation(
+                    context,
+                    'Please enter description',
+                  );
                 }
                 return null;
               },
             ),
             const SizedBox(height: 16),
-            
+
             // Availability
             Row(
               children: [
-                const Text('Available: '),
+                Text(AppStrings.translate(context, 'Available: ')),
                 Switch(
                   value: _isAvailable,
                   onChanged: (value) {
@@ -236,13 +253,16 @@ class _MenuItemFormScreenState extends State<MenuItemFormScreen> {
                       _isAvailable = value;
                     });
                   },
-                  activeColor: Colors.green,
+                  activeColor: SnakoColors.mintTea,
                 ),
                 const SizedBox(width: 8),
                 Text(
-                  _isAvailable ? 'Yes' : 'No',
+                  AppStrings.translate(context, _isAvailable ? 'Yes' : 'No'),
                   style: TextStyle(
-                    color: _isAvailable ? Colors.green : Colors.red,
+                    color:
+                        _isAvailable
+                            ? Theme.of(context).colorScheme.onSurface
+                            : Theme.of(context).colorScheme.primary,
                     fontWeight: FontWeight.w500,
                   ),
                 ),
@@ -253,7 +273,7 @@ class _MenuItemFormScreenState extends State<MenuItemFormScreen> {
       ),
     );
   }
-  
+
   Widget _buildPricingCard() {
     return Card(
       child: Padding(
@@ -261,57 +281,69 @@ class _MenuItemFormScreenState extends State<MenuItemFormScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
-              'Pricing & Delivery',
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
-              ),
+            Text(
+              AppStrings.translate(context, 'Pricing & Delivery'),
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 16),
-            
+
             Row(
               children: [
                 // Price
                 Expanded(
                   child: TextFormField(
                     controller: _priceController,
-                    decoration: const InputDecoration(
-                      labelText: 'Price (HUF) *',
+                    decoration: InputDecoration(
+                      labelText: AppStrings.translate(context, 'Price (DZD) *'),
                       border: OutlineInputBorder(),
-                      prefixIcon: Icon(Icons.attach_money),
+                      prefixIcon: Icon(SnakoIcons.dinar),
                     ),
                     keyboardType: TextInputType.number,
                     validator: (value) {
                       if (value == null || value.isEmpty) {
-                        return 'Please enter price';
+                        return AppStrings.translateValidation(
+                          context,
+                          'Please enter price',
+                        );
                       }
                       final price = double.tryParse(value);
                       if (price == null || price <= 0) {
-                        return 'Please enter valid price';
+                        return AppStrings.translateValidation(
+                          context,
+                          'Please enter valid price',
+                        );
                       }
                       return null;
                     },
                   ),
                 ),
                 const SizedBox(width: 16),
-                
+
                 // Delivery Fee
                 Expanded(
                   child: TextFormField(
                     controller: _deliveryFeeController,
-                    decoration: const InputDecoration(
-                      labelText: 'Delivery Fee (HUF)',
+                    decoration: InputDecoration(
+                      labelText: AppStrings.translate(
+                        context,
+                        'Delivery Fee (DZD)',
+                      ),
                       border: OutlineInputBorder(),
                       prefixIcon: Icon(Icons.local_shipping),
-                      helperText: '0 for free delivery',
+                      helperText: AppStrings.translate(
+                        context,
+                        '0 for free delivery',
+                      ),
                     ),
                     keyboardType: TextInputType.number,
                     validator: (value) {
                       if (value != null && value.isNotEmpty) {
                         final fee = double.tryParse(value);
                         if (fee == null || fee < 0) {
-                          return 'Please enter valid delivery fee';
+                          return AppStrings.translateValidation(
+                            context,
+                            'Please enter valid delivery fee',
+                          );
                         }
                       }
                       return null;
@@ -321,22 +353,31 @@ class _MenuItemFormScreenState extends State<MenuItemFormScreen> {
               ],
             ),
             const SizedBox(height: 16),
-            
+
             // Preparation Time
             TextFormField(
               controller: _preparationTimeController,
-              decoration: const InputDecoration(
-                labelText: 'Preparation Time (minutes)',
+              decoration: InputDecoration(
+                labelText: AppStrings.translate(
+                  context,
+                  'Preparation Time (minutes)',
+                ),
                 border: OutlineInputBorder(),
                 prefixIcon: Icon(Icons.timer),
-                helperText: 'Estimated time to prepare',
+                helperText: AppStrings.translate(
+                  context,
+                  'Estimated time to prepare',
+                ),
               ),
               keyboardType: TextInputType.number,
               validator: (value) {
                 if (value != null && value.isNotEmpty) {
                   final time = int.tryParse(value);
                   if (time == null || time <= 0) {
-                    return 'Please enter valid preparation time';
+                    return AppStrings.translateValidation(
+                      context,
+                      'Please enter valid preparation time',
+                    );
                   }
                 }
                 return null;
@@ -347,7 +388,7 @@ class _MenuItemFormScreenState extends State<MenuItemFormScreen> {
       ),
     );
   }
-  
+
   Widget _buildCategoriesCard() {
     return Card(
       child: Padding(
@@ -355,45 +396,48 @@ class _MenuItemFormScreenState extends State<MenuItemFormScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
-              'Categories',
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
-              ),
+            Text(
+              AppStrings.translate(context, 'Categories'),
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 16),
-            
+
             Wrap(
               spacing: 8,
               runSpacing: 8,
-              children: _availableCategories.map((category) {
-                final isSelected = _selectedCategories.contains(category);
-                return FilterChip(
-                  label: Text(category),
-                  selected: isSelected,
-                  onSelected: (selected) {
-                    setState(() {
-                      if (selected) {
-                        _selectedCategories.add(category);
-                      } else {
-                        _selectedCategories.remove(category);
-                      }
-                    });
-                  },
-                  selectedColor: Colors.orange.shade100,
-                  checkmarkColor: Colors.orange.shade700,
-                );
-              }).toList(),
+              children:
+                  _availableCategories.map((category) {
+                    final isSelected = _selectedCategories.contains(category);
+                    return FilterChip(
+                      label: Text(AppStrings.translate(context, category)),
+                      selected: isSelected,
+                      onSelected: (selected) {
+                        setState(() {
+                          if (selected) {
+                            _selectedCategories.add(category);
+                          } else {
+                            _selectedCategories.remove(category);
+                          }
+                        });
+                      },
+                      selectedColor: SnakoColors.harissa.withValues(
+                        alpha: 0.12,
+                      ),
+                      checkmarkColor: SnakoColors.harissa,
+                    );
+                  }).toList(),
             ),
-            
+
             if (_selectedCategories.isEmpty)
               Padding(
                 padding: const EdgeInsets.only(top: 8),
                 child: Text(
-                  'Please select at least one category',
+                  AppStrings.translate(
+                    context,
+                    'Please select at least one category',
+                  ),
                   style: TextStyle(
-                    color: Colors.red.shade600,
+                    color: Theme.of(context).colorScheme.primary,
                     fontSize: 12,
                   ),
                 ),
@@ -403,7 +447,7 @@ class _MenuItemFormScreenState extends State<MenuItemFormScreen> {
       ),
     );
   }
-  
+
   Widget _buildAdditionalInfoCard() {
     return Card(
       child: Padding(
@@ -411,23 +455,26 @@ class _MenuItemFormScreenState extends State<MenuItemFormScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
-              'Additional Information',
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
-              ),
+            Text(
+              AppStrings.translate(context, 'Additional Information'),
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 16),
-            
+
             // Allergens
             TextFormField(
               controller: _allergensController,
-              decoration: const InputDecoration(
-                labelText: 'Allergens (comma separated)',
+              decoration: InputDecoration(
+                labelText: AppStrings.translate(
+                  context,
+                  'Allergens (comma separated)',
+                ),
                 border: OutlineInputBorder(),
                 prefixIcon: Icon(Icons.warning),
-                helperText: 'e.g., nuts, dairy, gluten',
+                helperText: AppStrings.translate(
+                  context,
+                  'e.g., nuts, dairy, gluten',
+                ),
               ),
             ),
           ],
@@ -435,59 +482,70 @@ class _MenuItemFormScreenState extends State<MenuItemFormScreen> {
       ),
     );
   }
-  
+
   void _showDeleteDialog() {
     showDialog(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Delete Menu Item'),
-        content: Text('Are you sure you want to delete "${_nameController.text}"?'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Cancel'),
+      builder:
+          (context) => AlertDialog(
+            title: Text(AppStrings.translate(context, 'Delete Menu Item')),
+            content: Text(
+              AppStrings.format(
+                context,
+                'Are you sure you want to delete "{name}"?',
+                values: {'name': _nameController.text},
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(context).pop(),
+                child: Text(AppStrings.translate(context, 'Cancel')),
+              ),
+              ElevatedButton(
+                onPressed: () {
+                  Navigator.of(context).pop();
+                  _deleteMenuItem();
+                },
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: SnakoColors.harissa,
+                ),
+                child: Text(AppStrings.translate(context, 'Delete')),
+              ),
+            ],
           ),
-          ElevatedButton(
-            onPressed: () {
-              Navigator.of(context).pop();
-              _deleteMenuItem();
-            },
-            style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
-            child: const Text('Delete'),
-          ),
-        ],
-      ),
     );
   }
-  
+
   Future<void> _saveMenuItem() async {
     if (!_formKey.currentState!.validate()) {
       return;
     }
-    
+
     if (_selectedCategories.isEmpty) {
       setState(() {
         _error = 'Please select at least one category';
       });
       return;
     }
-    
+
     setState(() {
       _isLoading = true;
       _error = null;
     });
-    
+
     try {
       final menuProvider = context.read<MenuProvider>();
       final price = double.parse(_priceController.text);
       final deliveryFee = double.tryParse(_deliveryFeeController.text) ?? 0.0;
-      final preparationTime = int.tryParse(_preparationTimeController.text) ?? 15;
-      final allergens = _allergensController.text
-          .split(',')
-          .map((e) => e.trim())
-          .where((e) => e.isNotEmpty)
-          .toList();
-      
+      final preparationTime =
+          int.tryParse(_preparationTimeController.text) ?? 15;
+      final allergens =
+          _allergensController.text
+              .split(',')
+              .map((e) => e.trim())
+              .where((e) => e.isNotEmpty)
+              .toList();
+
       final authProvider = context.read<AuthProvider>();
       if (authProvider.user == null) {
         setState(() {
@@ -510,7 +568,7 @@ class _MenuItemFormScreenState extends State<MenuItemFormScreen> {
         createdAt: widget.menuItem?.createdAt ?? DateTime.now(),
         updatedAt: DateTime.now(),
       );
-      
+
       bool success;
       if (widget.menuItem == null) {
         success = await menuProvider.addMenuItem(menuItem);
@@ -518,17 +576,23 @@ class _MenuItemFormScreenState extends State<MenuItemFormScreen> {
         await menuProvider.updateMenuItem(menuItem);
         success = menuProvider.error == null;
       }
-      
+
       if (success) {
         Navigator.of(context).pop();
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              widget.menuItem == null 
-                  ? 'Menu item added successfully' 
-                  : 'Menu item updated successfully',
+              widget.menuItem == null
+                  ? AppStrings.translate(
+                    context,
+                    'Menu item added successfully',
+                  )
+                  : AppStrings.translate(
+                    context,
+                    'Menu item updated successfully',
+                  ),
             ),
-            backgroundColor: Colors.green,
+            backgroundColor: SnakoColors.mintTea,
           ),
         );
       } else {
@@ -546,23 +610,25 @@ class _MenuItemFormScreenState extends State<MenuItemFormScreen> {
       });
     }
   }
-  
+
   Future<void> _deleteMenuItem() async {
     setState(() {
       _isLoading = true;
       _error = null;
     });
-    
+
     try {
       final menuProvider = context.read<MenuProvider>();
       await menuProvider.deleteMenuItem(widget.menuItem!.id);
-      
+
       if (menuProvider.error == null) {
         Navigator.of(context).pop();
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Menu item deleted successfully'),
-            backgroundColor: Colors.green,
+          SnackBar(
+            content: Text(
+              AppStrings.translate(context, 'Menu item deleted successfully'),
+            ),
+            backgroundColor: SnakoColors.mintTea,
           ),
         );
       } else {
@@ -581,7 +647,3 @@ class _MenuItemFormScreenState extends State<MenuItemFormScreen> {
     }
   }
 }
-
-
-
-

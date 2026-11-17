@@ -1,10 +1,13 @@
+import 'package:firebase_auth/firebase_auth.dart' show FirebaseAuth;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:shared_services/shared_services.dart';
 import 'package:shared_widgets/shared_widgets.dart';
 import 'package:shared_utils/shared_utils.dart';
 import 'package:shared_models/shared_models.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/driver_provider.dart';
+import 'work_hours_screen.dart' show WorkModeText;
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -29,7 +32,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Profile'),
+        title: Text(AppStrings.translate(context, 'Profile')),
         actions: [
           IconButton(
             icon: const Icon(Icons.logout),
@@ -40,7 +43,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
       body: Consumer2<AuthProvider, DriverProvider>(
         builder: (context, authProvider, driverProvider, child) {
           if (driverProvider.isLoading) {
-            return const LoadingWidget(message: 'Loading profile...');
+            return LoadingWidget(
+              message: AppStrings.translate(context, 'Loading profile...'),
+            );
           }
 
           if (driverProvider.error != null) {
@@ -58,8 +63,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
           final driver = driverProvider.driver;
 
           if (user == null) {
-            return const Center(
-              child: Text('User not found'),
+            return Center(
+              child: Text(AppStrings.translate(context, 'User not found')),
             );
           }
 
@@ -73,29 +78,26 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     padding: const EdgeInsets.all(16),
                     child: Column(
                       children: [
-                        CircleAvatar(
+                        NetworkAvatar(
+                          url: driver?.profileImageUrl,
                           radius: 50,
-                          backgroundColor: Colors.blue,
-                          backgroundImage: driver?.profileImageUrl != null
-                              ? NetworkImage(driver!.profileImageUrl!)
-                              : null,
-                          child: driver?.profileImageUrl == null
-                              ? Text(
-                                  user.name.isNotEmpty ? user.name[0].toUpperCase() : 'D',
-                                  style: const TextStyle(
-                                    fontSize: 32,
-                                    fontWeight: FontWeight.bold,
-                                    color: Colors.white,
-                                  ),
-                                )
-                              : null,
+                          backgroundColor: SnakoColors.harissa,
+                          fallback: Text(
+                            user.name.isNotEmpty
+                                ? user.name[0].toUpperCase()
+                                : 'D',
+                            style: const TextStyle(
+                              fontSize: 32,
+                              fontWeight: FontWeight.bold,
+                              color: Colors.white,
+                            ),
+                          ),
                         ),
                         const SizedBox(height: 16),
                         Text(
                           user.name,
-                          style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                            fontWeight: FontWeight.bold,
-                          ),
+                          style: Theme.of(context).textTheme.headlineSmall
+                              ?.copyWith(fontWeight: FontWeight.bold),
                         ),
                         Text(
                           user.email,
@@ -108,11 +110,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             vertical: 6,
                           ),
                           decoration: BoxDecoration(
-                            color: Colors.blue,
+                            color: SnakoColors.harissa,
                             borderRadius: BorderRadius.circular(16),
                           ),
-                          child: const Text(
-                            'Delivery Driver',
+                          child: Text(
+                            AppStrings.translate(context, 'Delivery Driver'),
                             style: TextStyle(
                               color: Colors.white,
                               fontWeight: FontWeight.w500,
@@ -125,10 +127,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 ),
                 const SizedBox(height: 16),
 
+                AffiliateProgramCard(userId: user.id, onShare: _showShareApps),
+                const SizedBox(height: 16),
+
                 // Driver Information
                 if (driver != null) ...[
                   Text(
-                    'Driver Information',
+                    AppStrings.translate(context, 'Driver Information'),
                     style: Theme.of(context).textTheme.titleLarge?.copyWith(
                       fontWeight: FontWeight.bold,
                     ),
@@ -139,13 +144,31 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       padding: const EdgeInsets.all(16),
                       child: Column(
                         children: [
-                        _buildInfoRow('Name', driver.name),
-                        _buildInfoRow('Email', driver.email ?? 'Not provided'),
-                        _buildInfoRow('Phone', driver.phone ?? 'Not provided'),
-                        _buildInfoRow('Vehicle Type', driver.vehicleType ?? 'Not provided'),
-                        _buildInfoRow('License Number', driver.licenseNumber ?? 'Not provided'),
-                        _buildInfoRow('Status', _getStatusText(driver.status)),
-                        _buildInfoRow('Member Since', Formatters.formatDate(driver.createdAt)),
+                          _buildInfoRow('Name', driver.name),
+                          _buildInfoRow(
+                            'Email',
+                            driver.email ?? 'Not provided',
+                          ),
+                          _buildInfoRow(
+                            'Phone',
+                            driver.phone ?? 'Not provided',
+                          ),
+                          _buildInfoRow(
+                            'Vehicle Type',
+                            driver.vehicleType ?? 'Not provided',
+                          ),
+                          _buildInfoRow(
+                            'License Number',
+                            driver.licenseNumber ?? 'Not provided',
+                          ),
+                          _buildInfoRow(
+                            'Status',
+                            _getStatusText(driver.status),
+                          ),
+                          _buildInfoRow(
+                            'Member Since',
+                            Formatters.formatDate(driver.createdAt),
+                          ),
                         ],
                       ),
                     ),
@@ -155,10 +178,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
                 // Account Information
                 Text(
-                  'Account Information',
-                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.bold,
-                  ),
+                  AppStrings.translate(context, 'Account Information'),
+                  style: Theme.of(
+                    context,
+                  ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
                 ),
                 const SizedBox(height: 8),
                 Card(
@@ -169,7 +192,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         _buildInfoRow('Name', user.name),
                         _buildInfoRow('Email', user.email),
                         _buildInfoRow('Phone', user.phone),
-                        _buildInfoRow('Member Since', Formatters.formatDate(user.createdAt)),
+                        _buildInfoRow(
+                          'Member Since',
+                          Formatters.formatDate(user.createdAt),
+                        ),
                       ],
                     ),
                   ),
@@ -178,18 +204,47 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
                 // Actions
                 Text(
-                  'Actions',
-                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.bold,
-                  ),
+                  AppStrings.translate(context, 'Actions'),
+                  style: Theme.of(
+                    context,
+                  ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
                 ),
                 const SizedBox(height: 8),
                 Card(
                   child: Column(
                     children: [
+                      const LanguageSettingsTile(),
+                      const Divider(),
+                      ListTile(
+                        leading: const Icon(Icons.share_outlined),
+                        title: Text(
+                          AppStrings.translate(context, 'Share Snako'),
+                        ),
+                        trailing: const Icon(Icons.arrow_forward_ios),
+                        onTap: _showShareApps,
+                      ),
+                      if (driver != null) ...[
+                        const Divider(),
+                        ListTile(
+                          leading: const Icon(Icons.badge_outlined),
+                          title: Text(
+                            AppStrings.translate(context, 'Share profile'),
+                          ),
+                          subtitle: Text(driver.name),
+                          trailing: IconButton(
+                            tooltip: AppStrings.translate(context, 'Copy link'),
+                            icon: const Icon(Icons.copy_outlined),
+                            onPressed: () => _copyDriverLink(driver.id),
+                          ),
+                          onTap: () => _shareDriver(driver.id, driver.name),
+                        ),
+                      ],
+                      const Divider(),
                       ListTile(
                         leading: const Icon(Icons.edit),
-                        title: const Text('Edit Profile'),
+                        title: Text(
+                          AppStrings.translate(context, 'Edit Profile'),
+                        ),
                         trailing: const Icon(Icons.arrow_forward_ios),
                         onTap: () {
                           Navigator.of(context).pushNamed('/edit-profile');
@@ -198,7 +253,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       const Divider(),
                       ListTile(
                         leading: const Icon(Icons.directions_car),
-                        title: const Text('Vehicle Settings'),
+                        title: Text(
+                          AppStrings.translate(context, 'Vehicle Settings'),
+                        ),
                         trailing: const Icon(Icons.arrow_forward_ios),
                         onTap: () {
                           Navigator.of(context).pushNamed('/vehicle-settings');
@@ -206,8 +263,24 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       ),
                       const Divider(),
                       ListTile(
+                        leading: const Icon(Icons.schedule),
+                        title: Text(
+                          AppStrings.translate(context, 'Work mode & hours'),
+                        ),
+                        subtitle:
+                            driver == null
+                                ? null
+                                : Text(WorkModeText.describe(context, driver)),
+                        trailing: const Icon(Icons.arrow_forward_ios),
+                        onTap: () {
+                          Navigator.of(context).pushNamed('/work-hours');
+                        },
+                      ),
+                      // Outside deliveries moved to the dashboard.
+                      const Divider(),
+                      ListTile(
                         leading: const Icon(Icons.analytics),
-                        title: const Text('Earnings'),
+                        title: Text(AppStrings.translate(context, 'Earnings')),
                         trailing: const Icon(Icons.arrow_forward_ios),
                         onTap: () {
                           Navigator.of(context).pushNamed('/earnings');
@@ -216,7 +289,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       const Divider(),
                       ListTile(
                         leading: const Icon(Icons.help),
-                        title: const Text('Help & Support'),
+                        title: Text(
+                          AppStrings.translate(context, 'Help & Support'),
+                        ),
                         trailing: const Icon(Icons.arrow_forward_ios),
                         onTap: () {
                           Navigator.of(context).pushNamed('/help-support');
@@ -227,12 +302,20 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 ),
                 const SizedBox(height: 24),
 
+                const NotificationPermissionTile(),
+                SystemNotificationsCard(userId: user.id),
+                const SizedBox(height: 12),
+                // Change or set the password.
+                const AccountSecurityCard(),
+                const SizedBox(height: 12),
+                const AccountDeletionTile(),
+
                 // Logout Button
                 CustomButton(
-                  text: 'Sign Out',
+                  text: AppStrings.translate(context, 'Sign Out'),
                   onPressed: _showLogoutDialog,
                   isFullWidth: true,
-                  backgroundColor: Colors.red,
+                  backgroundColor: SnakoColors.harissa,
                 ),
               ],
             ),
@@ -251,16 +334,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
           SizedBox(
             width: 120,
             child: Text(
-              '$label:',
+              '${AppStrings.translate(context, label)}:',
               style: const TextStyle(fontWeight: FontWeight.w500),
             ),
           ),
           Expanded(
             child: Text(
-              value.isNotEmpty ? value : 'Not provided',
-              style: TextStyle(
-                color: value.isEmpty ? Colors.grey[600] : null,
-              ),
+              value.isNotEmpty
+                  ? value
+                  : AppStrings.translate(context, 'Not provided'),
+              style: TextStyle(color: value.isEmpty ? Colors.grey[600] : null),
             ),
           ),
         ],
@@ -269,43 +352,138 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   String _getStatusText(DriverStatus status) {
-    switch (status) {
-      case DriverStatus.offline:
-        return 'Offline';
-      case DriverStatus.available:
-        return 'Available';
-      case DriverStatus.busy:
-        return 'Busy';
-      case DriverStatus.onDelivery:
-        return 'On Delivery';
+    final text = switch (status) {
+      DriverStatus.offline => 'Offline',
+      DriverStatus.available => 'Available',
+      DriverStatus.busy => 'Busy',
+      DriverStatus.onDelivery => 'On Delivery',
+    };
+    return AppStrings.translate(context, text);
+  }
+
+  Future<void> _showShareApps() async {
+    final target = await ShareAppsSheet.show(
+      context,
+      userId: FirebaseAuth.instance.currentUser?.uid,
+    );
+    if (target == null || !mounted) return;
+
+    try {
+      final userId = context.read<AuthProvider>().user?.id;
+      final member =
+          userId == null || target == ShareAppTarget.customer
+              ? null
+              : await AffiliateProgramService().getMember(userId);
+      if (!mounted) return;
+      final link = ShareLinks.app(target, referralCode: member?.referralCode);
+      await ShareLinkService.share(
+        context: context,
+        link: link,
+        message: AppStrings.translate(context, 'Join Snako'),
+        subject: AppStrings.translate(context, 'Share Snako'),
+      );
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            AppStrings.format(
+              context,
+              'Could not share link: {error}',
+              values: {'error': error.toString()},
+            ),
+          ),
+        ),
+      );
     }
+  }
+
+  Future<void> _shareDriver(String driverId, String name) async {
+    final link = ShareLinks.driver(driverId);
+    final message = AppStrings.format(
+      context,
+      'View {name} on Snako',
+      values: {'name': name},
+    );
+    final subject = AppStrings.translate(context, 'Share profile');
+    try {
+      await PublicShareProfileService().refreshMyProfile();
+      if (!mounted) return;
+      await ShareLinkService.share(
+        context: context,
+        link: link,
+        message: message,
+        subject: subject,
+      );
+    } catch (error) {
+      _showShareError(error);
+    }
+  }
+
+  Future<void> _copyDriverLink(String driverId) async {
+    try {
+      await PublicShareProfileService().refreshMyProfile();
+      final copied = await ShareLinkService.copy(
+        ShareLinks.driver(driverId),
+        context: context,
+      );
+      if (!mounted || !copied) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(AppStrings.translate(context, 'Link copied'))),
+      );
+    } catch (error) {
+      _showShareError(error);
+    }
+  }
+
+  void _showShareError(Object error) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          AppStrings.format(
+            context,
+            'Could not share link: {error}',
+            values: {'error': error.toString()},
+          ),
+        ),
+      ),
+    );
   }
 
   void _showLogoutDialog() {
     showDialog(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Sign Out'),
-        content: const Text('Are you sure you want to sign out?'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Cancel'),
+      builder:
+          (context) => AlertDialog(
+            title: Text(AppStrings.translate(context, 'Sign Out')),
+            content: Text(
+              AppStrings.translate(
+                context,
+                'Are you sure you want to sign out?',
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(context).pop(),
+                child: Text(AppStrings.translate(context, 'Cancel')),
+              ),
+              TextButton(
+                onPressed: () {
+                  Navigator.of(context).pop();
+                  final authProvider = context.read<AuthProvider>();
+                  authProvider.signOut();
+                  Navigator.of(context).pushReplacementNamed('/login');
+                },
+                child: Text(
+                  AppStrings.translate(context, 'Sign Out'),
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.primary,
+                  ),
+                ),
+              ),
+            ],
           ),
-          TextButton(
-            onPressed: () {
-              Navigator.of(context).pop();
-              final authProvider = context.read<AuthProvider>();
-              authProvider.signOut();
-              Navigator.of(context).pushReplacementNamed('/login');
-            },
-            child: const Text('Sign Out', style: TextStyle(color: Colors.red)),
-          ),
-        ],
-      ),
     );
   }
 }
-
-
-

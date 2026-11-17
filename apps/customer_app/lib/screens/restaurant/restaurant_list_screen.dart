@@ -34,9 +34,9 @@ class _RestaurantListScreenState extends State<RestaurantListScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('All Restaurants'),
+        title: Text(AppStrings.translate(context, 'All Restaurants')),
         centerTitle: true,
-        backgroundColor: Colors.white,
+        backgroundColor: Theme.of(context).colorScheme.surface,
         elevation: 0,
         actions: [
           PopupMenuButton<String>(
@@ -46,38 +46,46 @@ class _RestaurantListScreenState extends State<RestaurantListScreen> {
                 _sortBy = value;
               });
             },
-            itemBuilder: (context) => [
-              const PopupMenuItem(
-                value: 'delivery_time',
-                child: Row(
-                  children: [
-                    Icon(Icons.access_time, color: Colors.blue),
-                    SizedBox(width: 8),
-                    Text('Sort by Delivery Time'),
-                  ],
-                ),
-              ),
-              const PopupMenuItem(
-                value: 'delivery_fee',
-                child: Row(
-                  children: [
-                    Icon(Icons.local_shipping, color: Colors.green),
-                    SizedBox(width: 8),
-                    Text('Sort by Delivery Fee'),
-                  ],
-                ),
-              ),
-              const PopupMenuItem(
-                value: 'name',
-                child: Row(
-                  children: [
-                    Icon(Icons.sort_by_alpha, color: Colors.purple),
-                    SizedBox(width: 8),
-                    Text('Sort by Name'),
-                  ],
-                ),
-              ),
-            ],
+            itemBuilder:
+                (context) => [
+                  PopupMenuItem(
+                    value: 'delivery_time',
+                    child: Row(
+                      children: [
+                        Icon(Icons.access_time, color: SnakoColors.harissa),
+                        SizedBox(width: 8),
+                        Text(
+                          AppStrings.translate(
+                            context,
+                            'Sort by Delivery Time',
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  PopupMenuItem(
+                    value: 'delivery_fee',
+                    child: Row(
+                      children: [
+                        Icon(Icons.local_shipping, color: SnakoColors.mintTea),
+                        SizedBox(width: 8),
+                        Text(
+                          AppStrings.translate(context, 'Sort by Delivery Fee'),
+                        ),
+                      ],
+                    ),
+                  ),
+                  PopupMenuItem(
+                    value: 'name',
+                    child: Row(
+                      children: [
+                        Icon(Icons.sort_by_alpha, color: SnakoColors.harissa),
+                        SizedBox(width: 8),
+                        Text(AppStrings.translate(context, 'Sort by Name')),
+                      ],
+                    ),
+                  ),
+                ],
           ),
         ],
       ),
@@ -89,22 +97,26 @@ class _RestaurantListScreenState extends State<RestaurantListScreen> {
             child: TextField(
               controller: _searchController,
               decoration: InputDecoration(
-                hintText: 'Search restaurants...',
+                hintText: AppStrings.translate(
+                  context,
+                  'Search restaurants...',
+                ),
                 prefixIcon: const Icon(Icons.search),
-                suffixIcon: _searchController.text.isNotEmpty
-                    ? IconButton(
-                        icon: const Icon(Icons.clear),
-                        onPressed: () {
-                          _searchController.clear();
-                          setState(() {});
-                        },
-                      )
-                    : null,
+                suffixIcon:
+                    _searchController.text.isNotEmpty
+                        ? IconButton(
+                          icon: const Icon(Icons.clear),
+                          onPressed: () {
+                            _searchController.clear();
+                            setState(() {});
+                          },
+                        )
+                        : null,
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
                 ),
                 filled: true,
-                fillColor: Colors.grey[100],
+                fillColor: Theme.of(context).colorScheme.surfaceContainerLow,
               ),
               onChanged: (value) {
                 setState(() {});
@@ -114,32 +126,36 @@ class _RestaurantListScreenState extends State<RestaurantListScreen> {
 
           // Sort indicator
           Container(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-              child: Row(
-                children: [
-                  Icon(
-                    _getSortIcon(),
-                    size: 16,
-                    color: Colors.grey[600],
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            child: Row(
+              children: [
+                Icon(_getSortIcon(), size: 16, color: Colors.grey[600]),
+                const SizedBox(width: 4),
+                Text(
+                  AppStrings.format(
+                    context,
+                    'Sorted by {option}',
+                    values: {
+                      'option': AppStrings.translate(context, _getSortLabel()),
+                    },
                   ),
-                  const SizedBox(width: 4),
-                  Text(
-                    'Sorted by ${_getSortLabel()}',
-                    style: TextStyle(
-                      color: Colors.grey[600],
-                      fontSize: 12,
-                    ),
-                  ),
-                ],
-              ),
+                  style: TextStyle(color: Colors.grey[600], fontSize: 12),
+                ),
+              ],
             ),
+          ),
 
           // Restaurant List
           Expanded(
             child: Consumer<RestaurantProvider>(
               builder: (context, restaurantProvider, child) {
                 if (restaurantProvider.isLoading) {
-                  return const LoadingWidget(message: 'Loading restaurants...');
+                  return LoadingWidget(
+                    message: AppStrings.translate(
+                      context,
+                      'Loading restaurants...',
+                    ),
+                  );
                 }
 
                 if (restaurantProvider.error != null) {
@@ -151,16 +167,32 @@ class _RestaurantListScreenState extends State<RestaurantListScreen> {
                   );
                 }
 
-                final restaurants = _getFilteredAndSortedRestaurants(restaurantProvider);
+                final restaurants = _getFilteredAndSortedRestaurants(
+                  restaurantProvider,
+                );
 
                 if (restaurants.isEmpty) {
                   return EmptyStateWidget(
-                    title: _searchController.text.isEmpty
-                        ? 'No restaurants available'
-                        : 'No restaurants found',
-                    message: _searchController.text.isEmpty
-                        ? 'Check back later for new restaurants'
-                        : 'Try searching with different keywords',
+                    title:
+                        _searchController.text.isEmpty
+                            ? AppStrings.translate(
+                              context,
+                              'No restaurants available',
+                            )
+                            : AppStrings.translate(
+                              context,
+                              'No restaurants found',
+                            ),
+                    message:
+                        _searchController.text.isEmpty
+                            ? AppStrings.translate(
+                              context,
+                              'Check back later for new restaurants',
+                            )
+                            : AppStrings.translate(
+                              context,
+                              'Try searching with different keywords',
+                            ),
                     icon: Icons.restaurant,
                   );
                 }
@@ -184,23 +216,27 @@ class _RestaurantListScreenState extends State<RestaurantListScreen> {
   Widget _buildRestaurantCard(restaurant) {
     return RestaurantCardWithStatus(
       restaurant: restaurant,
-      onTap: restaurant.isOpen ? () {
-        Navigator.of(context).pushNamed(
-          '/restaurant-detail',
-          arguments: restaurant.id,
-        );
-      } : null,
+      onTap:
+          restaurant.isOpen
+              ? () {
+                Navigator.of(
+                  context,
+                ).pushNamed('/restaurant-detail', arguments: restaurant.id);
+              }
+              : null,
     );
   }
 
   List _getFilteredAndSortedRestaurants(RestaurantProvider restaurantProvider) {
     List restaurants = restaurantProvider.restaurants;
-    
+
     // Filter by search
     if (_searchController.text.isNotEmpty) {
-      restaurants = restaurantProvider.searchRestaurants(_searchController.text);
+      restaurants = restaurantProvider.searchRestaurants(
+        _searchController.text,
+      );
     }
-    
+
     // Sort restaurants
     restaurants.sort((a, b) {
       switch (_sortBy) {
@@ -214,7 +250,7 @@ class _RestaurantListScreenState extends State<RestaurantListScreen> {
           return 0;
       }
     });
-    
+
     return restaurants;
   }
 
@@ -244,4 +280,3 @@ class _RestaurantListScreenState extends State<RestaurantListScreen> {
     }
   }
 }
-

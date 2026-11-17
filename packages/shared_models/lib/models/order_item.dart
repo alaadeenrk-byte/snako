@@ -21,7 +21,12 @@ class OrderItem {
     this.customizations = const [],
   });
 
-  factory OrderItem.fromMenuItem(MenuItem menuItem, {int quantity = 1}) {
+  /// [note] is what the customer asks for on this dish ("no onions"…).
+  factory OrderItem.fromMenuItem(
+    MenuItem menuItem, {
+    int quantity = 1,
+    String? note,
+  }) {
     return OrderItem(
       menuItemId: menuItem.id,
       restaurantId: menuItem.restaurantId,
@@ -29,6 +34,8 @@ class OrderItem {
       price: menuItem.price,
       deliveryFee: menuItem.deliveryFee,
       quantity: quantity,
+      specialInstructions:
+          note == null || note.trim().isEmpty ? null : note.trim(),
     );
   }
 

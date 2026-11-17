@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:shared_widgets/shared_widgets.dart';
+import 'package:shared_utils/shared_utils.dart';
 
 class HelpSupportScreen extends StatelessWidget {
   const HelpSupportScreen({super.key});
@@ -9,7 +10,7 @@ class HelpSupportScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Help & Support'),
+        title: Text(AppStrings.translate(context, 'Help & Support')),
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
@@ -18,13 +19,13 @@ class HelpSupportScreen extends StatelessWidget {
           children: [
             // Contact Information
             Text(
-              'Contact Information',
-              style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                fontWeight: FontWeight.bold,
-              ),
+              AppStrings.translate(context, 'Contact Information'),
+              style: Theme.of(
+                context,
+              ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 16),
-            
+
             Card(
               child: Padding(
                 padding: const EdgeInsets.all(16),
@@ -32,18 +33,10 @@ class HelpSupportScreen extends StatelessWidget {
                   children: [
                     _buildContactCard(
                       context,
-                      icon: Icons.phone,
-                      title: 'Call Support',
-                      subtitle: '+36204267723',
-                      onTap: () => _makePhoneCall(context, '+36204267723'),
-                    ),
-                    const Divider(),
-                    _buildContactCard(
-                      context,
                       icon: Icons.email,
-                      title: 'Email Support',
-                      subtitle: 'xioleb@tr.pte.hu',
-                      onTap: () => _sendEmail(context, 'xioleb@tr.pte.hu'),
+                      title: AppStrings.translate(context, 'Email Support'),
+                      subtitle: 'hello@enginex.ink',
+                      onTap: () => _sendEmail(context, 'hello@enginex.ink'),
                     ),
                   ],
                 ),
@@ -53,13 +46,13 @@ class HelpSupportScreen extends StatelessWidget {
 
             // FAQ Section
             Text(
-              'Frequently Asked Questions',
-              style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                fontWeight: FontWeight.bold,
-              ),
+              AppStrings.translate(context, 'Frequently Asked Questions'),
+              style: Theme.of(
+                context,
+              ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 16),
-            
+
             Card(
               child: Column(
                 children: [
@@ -78,7 +71,7 @@ class HelpSupportScreen extends StatelessWidget {
                   _buildFAQItem(
                     context,
                     'How do I get paid?',
-                    'You earn 500 Ft per completed delivery. Earnings are calculated daily and shown in the Earnings section.',
+                    'You earn 500 DZD per completed delivery. Earnings are calculated daily and shown in the Earnings section.',
                   ),
                   const Divider(),
                   _buildFAQItem(
@@ -99,43 +92,104 @@ class HelpSupportScreen extends StatelessWidget {
 
             // Report Issue
             Text(
-              'Report an Issue',
-              style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                fontWeight: FontWeight.bold,
-              ),
+              AppStrings.translate(context, 'Report an Issue'),
+              style: Theme.of(
+                context,
+              ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 16),
-            
+
             Card(
               child: Padding(
                 padding: const EdgeInsets.all(16),
                 child: Column(
                   children: [
                     ListTile(
-                      leading: const Icon(Icons.bug_report, color: Colors.red),
-                      title: const Text('Report a Bug'),
-                      subtitle: const Text('Report technical issues or app problems'),
+                      leading: const Icon(
+                        Icons.bug_report,
+                        color: SnakoColors.harissa,
+                      ),
+                      title: Text(
+                        AppStrings.translate(context, 'Report a Bug'),
+                      ),
+                      subtitle: Text(
+                        AppStrings.translate(
+                          context,
+                          'Report technical issues or app problems',
+                        ),
+                      ),
                       trailing: const Icon(Icons.arrow_forward_ios),
-                      onTap: () => _showReportDialog(context, 'Bug Report'),
+                      onTap: () => ReportProblemSheet.open(context, app: 'driver'),
                     ),
                     const Divider(),
                     ListTile(
-                      leading: const Icon(Icons.feedback, color: Colors.blue),
-                      title: const Text('Send Feedback'),
-                      subtitle: const Text('Share your suggestions and feedback'),
+                      leading: const Icon(
+                        Icons.feedback,
+                        color: SnakoColors.harissa,
+                      ),
+                      title: Text(
+                        AppStrings.translate(context, 'Send Feedback'),
+                      ),
+                      subtitle: Text(
+                        AppStrings.translate(
+                          context,
+                          'Share your suggestions and feedback',
+                        ),
+                      ),
                       trailing: const Icon(Icons.arrow_forward_ios),
-                      onTap: () => _showReportDialog(context, 'Feedback'),
+                      onTap:
+                          () => ReportProblemSheet.open(
+                            context,
+                            app: 'driver',
+                            type: 'feedback',
+                          ),
                     ),
                     const Divider(),
                     ListTile(
-                      leading: const Icon(Icons.help, color: Colors.green),
-                      title: const Text('General Support'),
-                      subtitle: const Text('Get help with account or delivery issues'),
+                      leading: const Icon(
+                        Icons.help,
+                        color: SnakoColors.mintTea,
+                      ),
+                      title: Text(
+                        AppStrings.translate(context, 'General Support'),
+                      ),
+                      subtitle: Text(
+                        AppStrings.translate(
+                          context,
+                          'Get help with account or delivery issues',
+                        ),
+                      ),
                       trailing: const Icon(Icons.arrow_forward_ios),
-                      onTap: () => _showReportDialog(context, 'General Support'),
+                      onTap:
+                          () => _showReportDialog(context, 'General Support'),
                     ),
                   ],
                 ),
+              ),
+            ),
+            const SizedBox(height: 16),
+            Card(
+              child: Column(
+                children: [
+                  ListTile(
+                    leading: const Icon(Icons.description_outlined),
+                    title: Text(
+                      AppStrings.translate(context, 'Terms of Service'),
+                    ),
+                    trailing: const Icon(Icons.arrow_forward_ios),
+                    onTap: () => LegalScreen.open(context, LegalDocument.terms),
+                  ),
+                  const Divider(height: 1),
+                  ListTile(
+                    leading: const Icon(Icons.privacy_tip_outlined),
+                    title: Text(
+                      AppStrings.translate(context, 'Privacy Policy'),
+                    ),
+                    trailing: const Icon(Icons.arrow_forward_ios),
+                    onTap:
+                        () => LegalScreen.open(context, LegalDocument.privacy),
+                  ),
+                ],
               ),
             ),
           ],
@@ -152,8 +206,8 @@ class HelpSupportScreen extends StatelessWidget {
     required VoidCallback onTap,
   }) {
     return ListTile(
-      leading: Icon(icon, color: Colors.blue),
-      title: Text(title),
+      leading: Icon(icon, color: SnakoColors.harissa),
+      title: Text(AppStrings.translate(context, title)),
       subtitle: Text(subtitle),
       trailing: const Icon(Icons.arrow_forward_ios),
       onTap: onTap,
@@ -163,35 +217,19 @@ class HelpSupportScreen extends StatelessWidget {
   Widget _buildFAQItem(BuildContext context, String question, String answer) {
     return ExpansionTile(
       title: Text(
-        question,
+        AppStrings.translate(context, question),
         style: const TextStyle(fontWeight: FontWeight.w500),
       ),
       children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
           child: Text(
-            answer,
+            AppStrings.translate(context, answer),
             style: TextStyle(color: Colors.grey[600]),
           ),
         ),
       ],
     );
-  }
-
-  void _makePhoneCall(BuildContext context, String phoneNumber) async {
-    final Uri phoneUri = Uri(scheme: 'tel', path: phoneNumber);
-    if (await canLaunchUrl(phoneUri)) {
-      await launchUrl(phoneUri);
-    } else {
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Could not make phone call'),
-            backgroundColor: Colors.red,
-          ),
-        );
-      }
-    }
   }
 
   void _sendEmail(BuildContext context, String email) async {
@@ -205,9 +243,11 @@ class HelpSupportScreen extends StatelessWidget {
     } else {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Could not open email client'),
-            backgroundColor: Colors.red,
+          SnackBar(
+            content: Text(
+              AppStrings.translate(context, 'Could not open email client'),
+            ),
+            backgroundColor: SnakoColors.harissa,
           ),
         );
       }
@@ -218,52 +258,60 @@ class HelpSupportScreen extends StatelessWidget {
     final controller = TextEditingController();
     showDialog(
       context: context,
-      builder: (context) => AlertDialog(
-        title: Text(type),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'This will be sent to: xioleb@tr.pte.hu',
-              style: TextStyle(
-                color: Colors.grey[600],
-                fontSize: 12,
-              ),
+      builder:
+          (context) => AlertDialog(
+            title: Text(AppStrings.translate(context, type)),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  AppStrings.translate(
+                    context,
+                    'This will be sent to: hello@enginex.ink',
+                  ),
+                  style: TextStyle(color: Colors.grey[600], fontSize: 12),
+                ),
+                const SizedBox(height: 16),
+                TextField(
+                  controller: controller,
+                  decoration: InputDecoration(
+                    hintText: AppStrings.translate(
+                      context,
+                      'Describe your issue or feedback...',
+                    ),
+                    border: const OutlineInputBorder(),
+                    contentPadding: const EdgeInsets.all(12),
+                  ),
+                  maxLines: 4,
+                ),
+              ],
             ),
-            const SizedBox(height: 16),
-            TextField(
-              controller: controller,
-              decoration: InputDecoration(
-                hintText: 'Describe your issue or feedback...',
-                border: const OutlineInputBorder(),
-                contentPadding: const EdgeInsets.all(12),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(context).pop(),
+                child: Text(AppStrings.translate(context, 'Cancel')),
               ),
-              maxLines: 4,
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Cancel'),
+              TextButton(
+                onPressed: () {
+                  Navigator.of(context).pop();
+                  _sendReportEmail(context, type, controller.text);
+                },
+                child: Text(AppStrings.translate(context, 'Send')),
+              ),
+            ],
           ),
-          TextButton(
-            onPressed: () {
-              Navigator.of(context).pop();
-              _sendReportEmail(context, type, controller.text);
-            },
-            child: const Text('Send'),
-          ),
-        ],
-      ),
     );
   }
 
-  void _sendReportEmail(BuildContext context, String type, String content) async {
+  void _sendReportEmail(
+    BuildContext context,
+    String type,
+    String content,
+  ) async {
     final Uri emailUri = Uri(
       scheme: 'mailto',
-      path: 'xioleb@tr.pte.hu',
+      path: 'hello@enginex.ink',
       query: 'subject=$type - Driver App&body=$content',
     );
     if (await canLaunchUrl(emailUri)) {
@@ -271,16 +319,14 @@ class HelpSupportScreen extends StatelessWidget {
     } else {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Could not open email client'),
-            backgroundColor: Colors.red,
+          SnackBar(
+            content: Text(
+              AppStrings.translate(context, 'Could not open email client'),
+            ),
+            backgroundColor: SnakoColors.harissa,
           ),
         );
       }
     }
   }
 }
-
-
-
-

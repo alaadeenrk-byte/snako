@@ -3,8 +3,8 @@ import 'package:provider/provider.dart';
 import 'package:shared_widgets/shared_widgets.dart';
 import 'package:shared_utils/shared_utils.dart';
 import 'package:shared_services/shared_services.dart';
+import 'package:flutter/foundation.dart';
 import 'package:image_picker/image_picker.dart';
-import 'dart:io';
 import '../../providers/auth_provider.dart';
 
 class EditProfileScreen extends StatefulWidget {
@@ -20,7 +20,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   final _phoneController = TextEditingController();
   final _emailController = TextEditingController();
   final ImagePicker _imagePicker = ImagePicker();
-  File? _selectedImage;
+  XFile? _selectedImage;
+  Uint8List? _selectedImageBytes; // preview that also works on the web
   bool _isUploadingImage = false;
 
   @override
@@ -50,18 +51,26 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         maxHeight: 512,
         imageQuality: 80,
       );
-      
+
       if (image != null) {
+        final bytes = await image.readAsBytes();
         setState(() {
-          _selectedImage = File(image.path);
+          _selectedImage = image;
+          _selectedImageBytes = bytes;
         });
       }
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Error picking image: ${e.toString()}'),
-            backgroundColor: Colors.red,
+            content: Text(
+              AppStrings.format(
+                context,
+                'Error picking image: {error}',
+                values: {'error': e.toString()},
+              ),
+            ),
+            backgroundColor: SnakoColors.harissa,
           ),
         );
       }
@@ -96,11 +105,16 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
           _selectedImage = null;
           _isUploadingImage = false;
         });
-        
+
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Profile picture updated successfully!'),
-            backgroundColor: Colors.green,
+          SnackBar(
+            content: Text(
+              AppStrings.translate(
+                context,
+                'Profile picture updated successfully!',
+              ),
+            ),
+            backgroundColor: SnakoColors.mintTea,
           ),
         );
       }
@@ -109,11 +123,17 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         setState(() {
           _isUploadingImage = false;
         });
-        
+
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Error uploading image: ${e.toString()}'),
-            backgroundColor: Colors.red,
+            content: Text(
+              AppStrings.format(
+                context,
+                'Error uploading image: {error}',
+                values: {'error': e.toString()},
+              ),
+            ),
+            backgroundColor: SnakoColors.harissa,
           ),
         );
       }
@@ -124,7 +144,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     if (!_formKey.currentState!.validate()) return;
 
     final authProvider = Provider.of<AuthProvider>(context, listen: false);
-    
+
     try {
       // Upload profile image if selected
       if (_selectedImage != null) {
@@ -144,9 +164,11 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
 
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Profile updated successfully!'),
-            backgroundColor: Colors.green,
+          SnackBar(
+            content: Text(
+              AppStrings.translate(context, 'Profile updated successfully!'),
+            ),
+            backgroundColor: SnakoColors.mintTea,
           ),
         );
         Navigator.of(context).pop();
@@ -155,8 +177,14 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Error updating profile: ${e.toString()}'),
-            backgroundColor: Colors.red,
+            content: Text(
+              AppStrings.format(
+                context,
+                'Error updating profile: {error}',
+                values: {'error': e.toString()},
+              ),
+            ),
+            backgroundColor: SnakoColors.harissa,
           ),
         );
       }
@@ -167,12 +195,12 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Edit Profile'),
+        title: Text(AppStrings.translate(context, 'Edit Profile')),
         centerTitle: true,
         actions: [
           TextButton(
             onPressed: _saveProfile,
-            child: const Text('Save'),
+            child: Text(AppStrings.translate(context, 'Save')),
           ),
         ],
       ),
@@ -191,15 +219,30 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                       children: [
                         CircleAvatar(
                           radius: 60,
-                          backgroundImage: _selectedImage != null
-                              ? FileImage(_selectedImage!)
-                              : (context.read<AuthProvider>().user?.profileImageUrl != null
-                                  ? NetworkImage(context.read<AuthProvider>().user!.profileImageUrl!)
-                                  : null),
-                          child: _selectedImage == null && 
-                                 context.read<AuthProvider>().user?.profileImageUrl == null
-                              ? const Icon(Icons.person, size: 60)
-                              : null,
+                          backgroundImage:
+                              _selectedImageBytes != null
+                                  ? MemoryImage(_selectedImageBytes!)
+                                  : (context
+                                              .read<AuthProvider>()
+                                              .user
+                                              ?.profileImageUrl !=
+                                          null
+                                      ? NetworkImage(
+                                        context
+                                            .read<AuthProvider>()
+                                            .user!
+                                            .profileImageUrl!,
+                                      )
+                                      : null),
+                          child:
+                              _selectedImage == null &&
+                                      context
+                                              .read<AuthProvider>()
+                                              .user
+                                              ?.profileImageUrl ==
+                                          null
+                                  ? const Icon(Icons.person, size: 60)
+                                  : null,
                         ),
                         if (_isUploadingImage)
                           Positioned.fill(
@@ -221,7 +264,12 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                     TextButton.icon(
                       onPressed: _isUploadingImage ? null : _pickImage,
                       icon: const Icon(Icons.camera_alt),
-                      label: Text(_isUploadingImage ? 'Uploading...' : 'Change Photo'),
+                      label: Text(
+                        AppStrings.translate(
+                          context,
+                          _isUploadingImage ? 'Uploading...' : 'Change Photo',
+                        ),
+                      ),
                     ),
                   ],
                 ),
@@ -231,12 +279,16 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
               // Name Field
               TextFormField(
                 controller: _nameController,
-                decoration: const InputDecoration(
-                  labelText: 'Full Name',
+                decoration: InputDecoration(
+                  labelText: AppStrings.translate(context, 'Full Name'),
                   prefixIcon: Icon(Icons.person),
                   border: OutlineInputBorder(),
                 ),
-                validator: Validators.validateName,
+                validator:
+                    (value) => AppStrings.translateValidation(
+                      context,
+                      Validators.validateName(value),
+                    ),
               ),
               const SizedBox(height: 16),
 
@@ -244,12 +296,16 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
               TextFormField(
                 controller: _emailController,
                 keyboardType: TextInputType.emailAddress,
-                decoration: const InputDecoration(
-                  labelText: 'Email',
+                decoration: InputDecoration(
+                  labelText: AppStrings.translate(context, 'Email'),
                   prefixIcon: Icon(Icons.email),
                   border: OutlineInputBorder(),
                 ),
-                validator: Validators.validateEmail,
+                validator:
+                    (value) => AppStrings.translateValidation(
+                      context,
+                      Validators.validateEmail(value),
+                    ),
               ),
               const SizedBox(height: 16),
 
@@ -257,12 +313,16 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
               TextFormField(
                 controller: _phoneController,
                 keyboardType: TextInputType.phone,
-                decoration: const InputDecoration(
-                  labelText: 'Phone Number',
+                decoration: InputDecoration(
+                  labelText: AppStrings.translate(context, 'Phone Number'),
                   prefixIcon: Icon(Icons.phone),
                   border: OutlineInputBorder(),
                 ),
-                validator: Validators.validatePhone,
+                validator:
+                    (value) => AppStrings.translateValidation(
+                      context,
+                      Validators.validatePhone(value),
+                    ),
               ),
               const SizedBox(height: 32),
 
@@ -270,7 +330,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
               Consumer<AuthProvider>(
                 builder: (context, authProvider, child) {
                   return CustomButton(
-                    text: 'Save Changes',
+                    text: AppStrings.translate(context, 'Save Changes'),
                     onPressed: authProvider.isLoading ? null : _saveProfile,
                     isLoading: authProvider.isLoading,
                     isFullWidth: true,

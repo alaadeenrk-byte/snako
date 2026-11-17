@@ -1,55 +1,102 @@
+import 'dart:developer' as developer;
+
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:geocoding/geocoding.dart';
 import 'package:url_launcher/url_launcher.dart';
-import 'package:shared_utils/shared_utils.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 
 /// Comprehensive Google Maps service for navigation and location services
 class GoogleMapsService {
   static const String _googleMapsUrl = 'https://www.google.com/maps/dir/';
-  static const String _googleMapsApiKey = AppConstants.googleMapsApiKey;
+  static const String _googleMapsApiKey = String.fromEnvironment(
+    'GOOGLE_MAPS_API_KEY',
+    defaultValue: 'YOUR_GOOGLE_MAPS_API_KEY',
+  );
 
   /// Initialize Google Maps with API key
   static Future<void> initialize() async {
     // In a real implementation, you would initialize Google Maps here
     // For now, we'll just validate the API key
     if (_googleMapsApiKey == 'YOUR_GOOGLE_MAPS_API_KEY') {
-      throw Exception('Google Maps API key not configured. Set the API key in constants.dart');
+      throw Exception(
+        'Google Maps API key not configured. Set the API key in constants.dart',
+      );
     }
   }
 
-  /// Get current location with high accuracy
-  static Future<Position?> getCurrentLocation() async {
-    try {
-      // Check if location services are enabled
-      bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
-      if (!serviceEnabled) {
-        throw Exception('Location services are disabled. Please enable location services.');
-      }
+  /// Current location, or null when it could not be found. See [locate]
+  /// for the reason.
+  static Future<Position?> getCurrentLocation() async =>
+      (await locate()).position;
 
-      // Check location permissions
-      LocationPermission permission = await Geolocator.checkPermission();
+  /// Finds the device's location and says why when it can't:
+  /// 1. GPS (high accuracy, 12 s);
+  /// 2. the phone's own location manager, network accuracy (12 s) — for
+  ///    phones whose Google location service is slow or missing;
+  /// 3. the last known position.
+  static Future<LocationLookup> locate() async {
+    try {
+      if (!kIsWeb && !await Geolocator.isLocationServiceEnabled()) {
+        return const LocationLookup(LocationProblem.serviceOff);
+      }
+      var permission = await Geolocator.checkPermission();
       if (permission == LocationPermission.denied) {
         permission = await Geolocator.requestPermission();
-        if (permission == LocationPermission.denied) {
-          throw Exception('Location permissions are denied. Please grant location permissions.');
-        }
       }
-
       if (permission == LocationPermission.deniedForever) {
-        throw Exception('Location permissions are permanently denied. Please enable location permissions in settings.');
+        return const LocationLookup(LocationProblem.deniedForever);
       }
-
-      // Get current position with high accuracy
-      return await Geolocator.getCurrentPosition(
-        desiredAccuracy: LocationAccuracy.high,
-        timeLimit: const Duration(seconds: 10),
-      );
-    } catch (e) {
-      print('Error getting current location: $e');
-      return null;
+      if (permission == LocationPermission.denied ||
+          permission == LocationPermission.unableToDetermine) {
+        return const LocationLookup(LocationProblem.denied);
+      }
+    } catch (error) {
+      developer.log('Location permission check failed', error: error);
+      return const LocationLookup(LocationProblem.denied);
     }
+
+    try {
+      return LocationLookup.found(
+        await Geolocator.getCurrentPosition(
+          desiredAccuracy: LocationAccuracy.high,
+          timeLimit: const Duration(seconds: 12),
+        ),
+      );
+    } catch (error) {
+      developer.log('GPS position failed', error: error);
+      if (error is PermissionDeniedException) {
+        return const LocationLookup(LocationProblem.denied);
+      }
+      if (error is LocationServiceDisabledException) {
+        return const LocationLookup(LocationProblem.serviceOff);
+      }
+    }
+    if (kIsWeb) return const LocationLookup(LocationProblem.notFound);
+
+    try {
+      return LocationLookup.found(
+        await Geolocator.getCurrentPosition(
+          desiredAccuracy: LocationAccuracy.medium,
+          forceAndroidLocationManager: true,
+          timeLimit: const Duration(seconds: 12),
+        ),
+      );
+    } catch (error) {
+      developer.log('Network position failed', error: error);
+    }
+    try {
+      final last = await Geolocator.getLastKnownPosition();
+      if (last != null) return LocationLookup.found(last);
+      final lastManager = await Geolocator.getLastKnownPosition(
+        forceAndroidLocationManager: true,
+      );
+      if (lastManager != null) return LocationLookup.found(lastManager);
+    } catch (error) {
+      developer.log('Last known position failed', error: error);
+    }
+    return const LocationLookup(LocationProblem.notFound);
   }
 
   /// Get location stream for real-time tracking
@@ -74,22 +121,25 @@ class GoogleMapsService {
   }) async {
     try {
       String url;
-      
+
       if (mode == 'driving') {
         url = '$_googleMapsUrl$startLat,$startLng/$endLat,$endLng';
       } else {
-        url = '$_googleMapsUrl$startLat,$startLng/$endLat,$endLng?travelmode=$mode';
+        url =
+            '$_googleMapsUrl$startLat,$startLng/$endLat,$endLng?travelmode=$mode';
       }
-      
+
       final uri = Uri.parse(url);
-      
+
       if (await canLaunchUrl(uri)) {
         await launchUrl(uri, mode: LaunchMode.externalApplication);
       } else {
-        throw Exception('Could not launch Google Maps. Please install Google Maps app.');
+        throw Exception(
+          'Could not launch Google Maps. Please install Google Maps app.',
+        );
       }
     } catch (e) {
-      print('Error opening navigation: $e');
+      developer.log('Error opening navigation', error: e);
       rethrow;
     }
   }
@@ -104,14 +154,16 @@ class GoogleMapsService {
     try {
       final url = 'https://www.google.com/maps/@$latitude,$longitude,${zoom}z';
       final uri = Uri.parse(url);
-      
+
       if (await canLaunchUrl(uri)) {
         await launchUrl(uri, mode: LaunchMode.externalApplication);
       } else {
-        throw Exception('Could not launch Google Maps. Please install Google Maps app.');
+        throw Exception(
+          'Could not launch Google Maps. Please install Google Maps app.',
+        );
       }
     } catch (e) {
-      print('Error opening location: $e');
+      developer.log('Error opening location', error: e);
       rethrow;
     }
   }
@@ -146,14 +198,14 @@ class GoogleMapsService {
         latitude,
         longitude,
       );
-      
+
       if (placemarks.isNotEmpty) {
         Placemark place = placemarks[0];
         return '${place.street}, ${place.locality}, ${place.administrativeArea}';
       }
       return null;
     } catch (e) {
-      print('Error getting address: $e');
+      developer.log('Error getting address', error: e);
       return null;
     }
   }
@@ -168,7 +220,7 @@ class GoogleMapsService {
         latitude,
         longitude,
       );
-      
+
       if (placemarks.isNotEmpty) {
         Placemark place = placemarks[0];
         return {
@@ -177,12 +229,13 @@ class GoogleMapsService {
           'administrativeArea': place.administrativeArea,
           'country': place.country,
           'postalCode': place.postalCode,
-          'fullAddress': '${place.street}, ${place.locality}, ${place.administrativeArea}',
+          'fullAddress':
+              '${place.street}, ${place.locality}, ${place.administrativeArea}',
         };
       }
       return {};
     } catch (e) {
-      print('Error getting detailed address: $e');
+      developer.log('Error getting detailed address', error: e);
       return {};
     }
   }
@@ -207,7 +260,7 @@ class GoogleMapsService {
       }
       return null;
     } catch (e) {
-      print('Error getting coordinates: $e');
+      developer.log('Error getting coordinates', error: e);
       return null;
     }
   }
@@ -235,12 +288,9 @@ class GoogleMapsService {
     try {
       // In a real implementation, you would use Google Directions API
       // For now, we'll return a simple straight line
-      return [
-        LatLng(startLat, startLng),
-        LatLng(endLat, endLng),
-      ];
+      return [LatLng(startLat, startLng), LatLng(endLat, endLng)];
     } catch (e) {
-      print('Error getting directions: $e');
+      developer.log('Error getting directions', error: e);
       return [];
     }
   }
@@ -293,7 +343,9 @@ class GoogleMapsService {
             title: customerName ?? 'Customer',
             snippet: 'Delivery location',
           ),
-          icon: BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueGreen),
+          icon: BitmapDescriptor.defaultMarkerWithHue(
+            BitmapDescriptor.hueGreen,
+          ),
         ),
       );
     }
@@ -315,14 +367,8 @@ class GoogleMapsService {
   }
 
   /// Get camera position for map
-  static CameraPosition getCameraPosition(
-    LatLng center, {
-    double zoom = 15.0,
-  }) {
-    return CameraPosition(
-      target: center,
-      zoom: zoom,
-    );
+  static CameraPosition getCameraPosition(LatLng center, {double zoom = 15.0}) {
+    return CameraPosition(target: center, zoom: zoom);
   }
 
   /// Get bounds for multiple locations
@@ -377,14 +423,17 @@ class GoogleMapsService {
       // For now, we'll return an empty list
       return [];
     } catch (e) {
-      print('Error getting nearby restaurants: $e');
+      developer.log('Error getting nearby restaurants', error: e);
       return [];
     }
   }
 
   /// Validate coordinates
   static bool isValidCoordinates(double latitude, double longitude) {
-    return latitude >= -90 && latitude <= 90 && longitude >= -180 && longitude <= 180;
+    return latitude >= -90 &&
+        latitude <= 90 &&
+        longitude >= -180 &&
+        longitude <= 180;
   }
 
   /// Format distance for display
@@ -429,4 +478,28 @@ class GoogleMapsService {
   static Future<void> openAppSettings() async {
     await Geolocator.openAppSettings();
   }
+}
+
+/// Why [GoogleMapsService.locate] found no position.
+enum LocationProblem {
+  /// Location (GPS) is switched off on the phone.
+  serviceOff,
+
+  /// Snako is not allowed to use location (can be asked again).
+  denied,
+
+  /// Blocked for good: only the phone's app settings can allow it.
+  deniedForever,
+
+  /// Allowed and on, but no position came (indoors, no signal).
+  notFound,
+}
+
+/// A position, or the [problem] that stopped it.
+class LocationLookup {
+  final Position? position;
+  final LocationProblem? problem;
+
+  const LocationLookup(this.problem) : position = null;
+  const LocationLookup.found(Position this.position) : problem = null;
 }

@@ -1,5 +1,5 @@
 #!/bin/bash
-# Automated Deployment Script for Food Delivery Apps
+# Automated Deployment Script for snako apps
 # This script automates what can be automated and provides guidance for manual steps
 # Usage: ./scripts/deploy.sh [--non-interactive]
 
@@ -23,7 +23,7 @@ PROJECT_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$PROJECT_ROOT"
 
 echo -e "${BLUE}========================================${NC}"
-echo -e "${BLUE}  Food Delivery Apps - Deployment${NC}"
+echo -e "${BLUE}  snako Apps - Deployment${NC}"
 echo -e "${BLUE}========================================${NC}"
 echo ""
 
@@ -316,4 +316,3 @@ echo ""
 print_status "Automated deployment steps completed!"
 echo ""
 print_info "See DEPLOYMENT_GUIDE.md for detailed instructions."
-

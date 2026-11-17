@@ -4,7 +4,7 @@ import 'package:geolocator/geolocator.dart';
 
 class LocationProvider extends ChangeNotifier {
   final LocationService _locationService = LocationService();
-  
+
   Position? _currentPosition;
   String? _currentAddress;
   bool _isLoading = false;
@@ -56,14 +56,14 @@ class LocationProvider extends ChangeNotifier {
 
     try {
       _currentPosition = await _locationService.getCurrentPosition();
-      
+
       if (_currentPosition != null) {
         _currentAddress = await _locationService.getAddressFromCoordinates(
           _currentPosition!.latitude,
           _currentPosition!.longitude,
         );
       }
-      
+
       _setLoading(false);
     } catch (e) {
       _setError(e.toString());
@@ -99,7 +99,7 @@ class LocationProvider extends ChangeNotifier {
     double radiusKm,
   ) {
     if (_currentPosition == null) return false;
-    
+
     return _locationService.isWithinDeliveryRadius(
       _currentPosition!.latitude,
       _currentPosition!.longitude,
@@ -124,64 +124,3 @@ class LocationProvider extends ChangeNotifier {
     notifyListeners();
   }
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-

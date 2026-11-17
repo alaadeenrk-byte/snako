@@ -58,7 +58,7 @@ class NotificationService {
   }) async {
     const androidDetails = AndroidNotificationDetails(
       'food_delivery_channel',
-      'Food Delivery Notifications',
+      'snako Notifications',
       channelDescription: 'Notifications for food delivery app',
       importance: Importance.high,
       priority: Priority.high,
@@ -89,7 +89,7 @@ class NotificationService {
     FirebaseMessaging.onMessage.listen((RemoteMessage message) {
       showLocalNotification(
         id: message.hashCode,
-        title: message.notification?.title ?? 'Food Delivery',
+        title: message.notification?.title ?? 'snako',
         body: message.notification?.body ?? '',
         payload: message.data.toString(),
       );
@@ -128,7 +128,6 @@ Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
   // Handle background message
   print('Handling background message: ${message.messageId}');
 }
-
 
 
 

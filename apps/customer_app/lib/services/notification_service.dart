@@ -1,20 +1,18 @@
 import 'package:firebase_messaging/firebase_messaging.dart';
-import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
 class LocalNotificationService {
-  static final FirebaseMessaging _firebaseMessaging = FirebaseMessaging.instance;
-  static final FlutterLocalNotificationsPlugin _localNotifications = FlutterLocalNotificationsPlugin();
+  static final FirebaseMessaging _firebaseMessaging =
+      FirebaseMessaging.instance;
+  static final FlutterLocalNotificationsPlugin _localNotifications =
+      FlutterLocalNotificationsPlugin();
 
   static Future<void> initialize() async {
-    // Request permission for notifications
-    await _requestPermission();
-    
-    // Initialize local notifications
+    // Permission is requested from the notification settings control.
     await _initializeLocalNotifications();
-    
-    // Configure message handlers
-    _configureMessageHandlers();
   }
 
   static Future<void> _requestPermission() async {
@@ -27,7 +25,8 @@ class LocalNotificationService {
 
     if (settings.authorizationStatus == AuthorizationStatus.authorized) {
       print('User granted permission for notifications');
-    } else if (settings.authorizationStatus == AuthorizationStatus.provisional) {
+    } else if (settings.authorizationStatus ==
+        AuthorizationStatus.provisional) {
       print('User granted provisional permission for notifications');
     } else {
       print('User declined or has not accepted permission for notifications');
@@ -35,13 +34,15 @@ class LocalNotificationService {
   }
 
   static Future<void> _initializeLocalNotifications() async {
-    const androidSettings = AndroidInitializationSettings('@mipmap/ic_launcher');
-    const iosSettings = DarwinInitializationSettings(
-      requestAlertPermission: true,
-      requestBadgePermission: true,
-      requestSoundPermission: true,
+    const androidSettings = AndroidInitializationSettings(
+      '@mipmap/ic_launcher',
     );
-    
+    const iosSettings = DarwinInitializationSettings(
+      requestAlertPermission: false,
+      requestBadgePermission: false,
+      requestSoundPermission: false,
+    );
+
     const initSettings = InitializationSettings(
       android: androidSettings,
       iOS: iosSettings,
@@ -69,7 +70,7 @@ class LocalNotificationService {
   static void _configureMessageHandlers() {
     // Handle background messages
     FirebaseMessaging.onBackgroundMessage(_firebaseMessagingBackgroundHandler);
-    
+
     // Handle foreground messages
     FirebaseMessaging.onMessage.listen((RemoteMessage message) {
       print('Received foreground message: ${message.messageId}');
@@ -78,22 +79,27 @@ class LocalNotificationService {
 
     // Handle notification taps when app is in background
     FirebaseMessaging.onMessageOpenedApp.listen((RemoteMessage message) {
-      print('Notification tapped while app was in background: ${message.messageId}');
+      print(
+        'Notification tapped while app was in background: ${message.messageId}',
+      );
       _handleNotificationTap(message);
     });
   }
 
-  static Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
+  static Future<void> _firebaseMessagingBackgroundHandler(
+    RemoteMessage message,
+  ) async {
     print('Handling background message: ${message.messageId}');
   }
 
   static Future<void> _showLocalNotification(RemoteMessage message) async {
     const androidDetails = AndroidNotificationDetails(
-      'food_delivery_channel',
-      'Food Delivery Notifications',
+      'snako_notifications_v3',
+      'snako Notifications',
       channelDescription: 'Notifications for food delivery app',
       importance: Importance.high,
       priority: Priority.high,
+      sound: RawResourceAndroidNotificationSound('snako_notification'),
       icon: '@mipmap/ic_launcher',
     );
 
@@ -101,6 +107,7 @@ class LocalNotificationService {
       presentAlert: true,
       presentBadge: true,
       presentSound: true,
+      sound: 'snako_notification.mp3',
     );
 
     const notificationDetails = NotificationDetails(
@@ -110,7 +117,7 @@ class LocalNotificationService {
 
     await _localNotifications.show(
       message.hashCode,
-      message.notification?.title ?? 'Food Delivery',
+      message.notification?.title ?? 'snako',
       message.notification?.body ?? 'You have a new notification',
       notificationDetails,
       payload: message.data.toString(),
@@ -140,32 +147,12 @@ class LocalNotificationService {
     required String orderId,
     required String restaurantName,
   }) async {
-    const androidDetails = AndroidNotificationDetails(
-      'food_delivery_channel',
-      'Food Delivery Notifications',
-      channelDescription: 'Notifications for food delivery app',
-      importance: Importance.high,
-      priority: Priority.high,
-      icon: '@mipmap/ic_launcher',
-    );
-
-    const iosDetails = DarwinNotificationDetails(
-      presentAlert: true,
-      presentBadge: true,
-      presentSound: true,
-    );
-
-    const notificationDetails = NotificationDetails(
-      android: androidDetails,
-      iOS: iosDetails,
-    );
-
-    await _localNotifications.show(
-      orderId.hashCode,
-      'Order Confirmed! ',
-      'Your order from $restaurantName has been confirmed and is being prepared.',
-      notificationDetails,
-      payload: 'order_confirmed_$orderId',
+    await _storeUserNotification(
+      title: 'Order confirmed',
+      body:
+          'Your order from $restaurantName has been confirmed and is being prepared.',
+      type: 'order_update',
+      orderId: orderId,
     );
   }
 
@@ -205,29 +192,8 @@ class LocalNotificationService {
     required String status,
     required String message,
   }) async {
-    const androidDetails = AndroidNotificationDetails(
-      'food_delivery_channel',
-      'Food Delivery Notifications',
-      channelDescription: 'Notifications for food delivery app',
-      importance: Importance.high,
-      priority: Priority.high,
-      icon: '@mipmap/ic_launcher',
-    );
-
-    const iosDetails = DarwinNotificationDetails(
-      presentAlert: true,
-      presentBadge: true,
-      presentSound: true,
-    );
-
-    const notificationDetails = NotificationDetails(
-      android: androidDetails,
-      iOS: iosDetails,
-    );
-
     String title = 'Order Update';
-    String body = message;
-    
+
     // Customize notification based on status
     switch (status.toLowerCase()) {
       case 'confirmed':
@@ -250,12 +216,11 @@ class LocalNotificationService {
         break;
     }
 
-    await _localNotifications.show(
-      orderId.hashCode,
-      title,
-      body,
-      notificationDetails,
-      payload: 'order_update_$orderId',
+    await _storeUserNotification(
+      title: title,
+      body: message,
+      type: 'order_update',
+      orderId: orderId,
     );
   }
 
@@ -264,32 +229,10 @@ class LocalNotificationService {
     required String title,
     required String message,
   }) async {
-    const androidDetails = AndroidNotificationDetails(
-      'food_delivery_channel',
-      'Food Delivery Notifications',
-      channelDescription: 'Notifications for food delivery app',
-      importance: Importance.high,
-      priority: Priority.high,
-      icon: '@mipmap/ic_launcher',
-    );
-
-    const iosDetails = DarwinNotificationDetails(
-      presentAlert: true,
-      presentBadge: true,
-      presentSound: true,
-    );
-
-    const notificationDetails = NotificationDetails(
-      android: androidDetails,
-      iOS: iosDetails,
-    );
-
-    await _localNotifications.show(
-      DateTime.now().millisecondsSinceEpoch.remainder(100000),
-      title,
-      message,
-      notificationDetails,
-      payload: 'promotion',
+    await _storeUserNotification(
+      title: title,
+      body: message,
+      type: 'promotion',
     );
   }
 
@@ -299,32 +242,32 @@ class LocalNotificationService {
     required String driverName,
     required String estimatedTime,
   }) async {
-    const androidDetails = AndroidNotificationDetails(
-      'food_delivery_channel',
-      'Food Delivery Notifications',
-      channelDescription: 'Notifications for food delivery app',
-      importance: Importance.high,
-      priority: Priority.high,
-      icon: '@mipmap/ic_launcher',
+    await _storeUserNotification(
+      title: 'Delivery update',
+      body: '$driverName is on the way! Estimated delivery: $estimatedTime',
+      type: 'delivery_update',
+      orderId: orderId,
     );
+  }
 
-    const iosDetails = DarwinNotificationDetails(
-      presentAlert: true,
-      presentBadge: true,
-      presentSound: true,
-    );
-
-    const notificationDetails = NotificationDetails(
-      android: androidDetails,
-      iOS: iosDetails,
-    );
-
-    await _localNotifications.show(
-      orderId.hashCode,
-      'Delivery Update 🚚',
-      '$driverName is on the way! Estimated delivery: $estimatedTime',
-      notificationDetails,
-      payload: 'delivery_tracking_$orderId',
-    );
+  static Future<void> _storeUserNotification({
+    required String title,
+    required String body,
+    required String type,
+    String? orderId,
+  }) async {
+    final userId = FirebaseAuth.instance.currentUser?.uid;
+    if (userId == null) return;
+    await FirebaseFirestore.instance.collection('notifications').add({
+      'userId': userId,
+      'title': title,
+      'message': body,
+      'body': body,
+      'type': type,
+      if (orderId != null) 'orderId': orderId,
+      'read': false,
+      'isRead': false,
+      'createdAt': FieldValue.serverTimestamp(),
+    });
   }
 }

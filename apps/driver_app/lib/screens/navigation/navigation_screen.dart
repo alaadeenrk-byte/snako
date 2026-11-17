@@ -1,5 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:shared_widgets/shared_widgets.dart';
+import 'package:shared_utils/shared_utils.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:geocoding/geocoding.dart';
@@ -9,15 +11,13 @@ import '../../providers/order_provider.dart';
 import '../../providers/auth_provider.dart';
 import 'package:shared_models/shared_models.dart';
 import 'package:shared_services/shared_services.dart';
+import '../orders/handover_scan_screen.dart';
 import '../../config/env_config.dart';
 
 class NavigationScreen extends StatefulWidget {
   final String orderId;
-  
-  const NavigationScreen({
-    super.key,
-    required this.orderId,
-  });
+
+  const NavigationScreen({super.key, required this.orderId});
 
   @override
   State<NavigationScreen> createState() => _NavigationScreenState();
@@ -37,7 +37,8 @@ class _NavigationScreenState extends State<NavigationScreen> {
   Polyline? _activeRoute;
   String? _activeDestination; // 'restaurant' or 'customer'
   Timer? _routeUpdateTimer;
-  bool _isUserControllingCamera = false; // Track if user is manually controlling the map
+  bool _isUserControllingCamera =
+      false; // Track if user is manually controlling the map
   DateTime? _lastRouteUpdate; // Track last route update to throttle API calls
 
   @override
@@ -83,12 +84,13 @@ class _NavigationScreenState extends State<NavigationScreen> {
   Future<void> _initializeLocation() async {
     try {
       print('[Navigation] Initializing location...');
-      
+
       // Check location permissions first
       bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
       if (!serviceEnabled) {
         setState(() {
-          _error = 'Location services are disabled. Please enable location services.';
+          _error =
+              'Location services are disabled. Please enable location services.';
           _isLoading = false;
         });
         return;
@@ -99,7 +101,8 @@ class _NavigationScreenState extends State<NavigationScreen> {
         permission = await Geolocator.requestPermission();
         if (permission == LocationPermission.denied) {
           setState(() {
-            _error = 'Location permissions are denied. Please grant location permissions.';
+            _error =
+                'Location permissions are denied. Please grant location permissions.';
             _isLoading = false;
           });
           return;
@@ -108,7 +111,8 @@ class _NavigationScreenState extends State<NavigationScreen> {
 
       if (permission == LocationPermission.deniedForever) {
         setState(() {
-          _error = 'Location permissions are permanently denied. Please enable in app settings.';
+          _error =
+              'Location permissions are permanently denied. Please enable in app settings.';
           _isLoading = false;
         });
         return;
@@ -124,9 +128,11 @@ class _NavigationScreenState extends State<NavigationScreen> {
           throw Exception('Location request timed out');
         },
       );
-      
-      print('[Navigation] Got current position: ${position.latitude}, ${position.longitude}');
-      
+
+      print(
+        '[Navigation] Got current position: ${position.latitude}, ${position.longitude}',
+      );
+
       setState(() {
         _currentLocation = LatLng(position.latitude, position.longitude);
         _isLoading = false;
@@ -134,16 +140,18 @@ class _NavigationScreenState extends State<NavigationScreen> {
 
       await _loadOrderDetails();
       _startLocationTracking();
-      
     } catch (e) {
       print('[Navigation] Error getting location: $e');
-      // Use default location (Pécs) as fallback
+      // Use default location (Algiers) as fallback
       setState(() {
-        _currentLocation = const LatLng(46.0725, 18.2308); // Default: Pécs, Hungary
+        _currentLocation = const LatLng(
+          36.7538,
+          3.0588,
+        ); // Default: Algiers, Algeria
         _isLoading = false;
         print('[Navigation] Using default location as fallback');
       });
-      
+
       await _loadOrderDetails();
       // Don't start tracking if we couldn't get real location
     }
@@ -153,16 +161,17 @@ class _NavigationScreenState extends State<NavigationScreen> {
     // Get driver ID from auth provider
     final authProvider = context.read<AuthProvider>();
     final driverId = authProvider.user?.id;
-    
+
     if (driverId == null) {
       print('[Navigation] No driver ID available for location tracking');
       return;
     }
-    
+
     _locationSubscription = Geolocator.getPositionStream(
       locationSettings: const LocationSettings(
         accuracy: LocationAccuracy.high,
-        distanceFilter: 5, // Update every 5 meters for more frequent updates during navigation
+        distanceFilter:
+            5, // Update every 5 meters for more frequent updates during navigation
       ),
     ).listen(
       (Position position) {
@@ -170,38 +179,46 @@ class _NavigationScreenState extends State<NavigationScreen> {
           setState(() {
             _currentLocation = LatLng(position.latitude, position.longitude);
           });
-          
+
           // CRITICAL: Update driver location in Firebase for customer tracking
           // Update immediately without waiting for error handling
-          LocationTrackingService.updateDriverLocation(driverId, position).catchError((error) {
-            print('[Navigation] Error updating driver location in Firebase: $error');
+          LocationTrackingService.updateDriverLocation(
+            driverId,
+            position,
+          ).catchError((error) {
+            print(
+              '[Navigation] Error updating driver location in Firebase: $error',
+            );
           });
-          
+
           // Also update immediately on every position change when navigating
           // This ensures customer sees real-time updates
-          
+
           _updateMarkers();
           _updateActiveRoute(); // Recalculate route with new position
-          
+
           // Smoothly follow driver location on map in real-time (like Bolt/Uber)
           // Only auto-follow if user hasn't manually moved camera
-          if (_mapController != null && _currentLocation != null && !_isUserControllingCamera) {
+          if (_mapController != null &&
+              _currentLocation != null &&
+              !_isUserControllingCamera) {
             // Use moveCamera for instant real-time updates (no animation delay)
             // This ensures the map follows the driver smoothly as they move
             _mapController!.moveCamera(
               CameraUpdate.newLatLng(_currentLocation!),
             );
           }
-          
+
           // Periodically recalculate route for better navigation (throttled to avoid excessive API calls)
           if (_activeDestination != null && _currentLocation != null) {
-            final destination = _activeDestination == 'restaurant' 
-                ? _restaurantLocation 
-                : _customerLocation;
+            final destination =
+                _activeDestination == 'restaurant'
+                    ? _restaurantLocation
+                    : _customerLocation;
             if (destination != null) {
               final now = DateTime.now();
               // Update route every 30 seconds or when driver moves significantly (500m)
-              if (_lastRouteUpdate == null || 
+              if (_lastRouteUpdate == null ||
                   now.difference(_lastRouteUpdate!).inSeconds >= 30) {
                 _lastRouteUpdate = now;
                 _fetchRoute(_currentLocation!, destination);
@@ -221,92 +238,128 @@ class _NavigationScreenState extends State<NavigationScreen> {
       print('[Navigation] Loading order details for: ${widget.orderId}');
       final orderProvider = context.read<OrderProvider>();
       final order = await orderProvider.getOrderById(widget.orderId);
-      
+
       if (order != null) {
-        print('[Navigation] Order loaded: ${order.id}, status: ${order.status}');
+        print(
+          '[Navigation] Order loaded: ${order.id}, status: ${order.status}',
+        );
         setState(() {
           _currentOrder = order;
         });
-        
+
         // Fetch restaurant location - try multiple sources
         bool restaurantLocationSet = false;
-        
+
         // Method 1: Try to get from restaurant document in Firestore
         try {
-          print('[Navigation] Method 1: Fetching restaurant document: ${order.restaurantId}');
-          final restaurantDoc = await FirebaseFirestore.instance
-              .collection('restaurants')
-              .doc(order.restaurantId)
-              .get();
-          
+          print(
+            '[Navigation] Method 1: Fetching restaurant document: ${order.restaurantId}',
+          );
+          final restaurantDoc =
+              await FirebaseFirestore.instance
+                  .collection('restaurants')
+                  .doc(order.restaurantId)
+                  .get();
+
           if (restaurantDoc.exists) {
             final restaurantData = restaurantDoc.data();
-            print('[Navigation] Restaurant document exists. Data keys: ${restaurantData?.keys.toList()}');
-            
+            print(
+              '[Navigation] Restaurant document exists. Data keys: ${restaurantData?.keys.toList()}',
+            );
+
             final restaurantLocation = restaurantData?['location'] as GeoPoint?;
             if (restaurantLocation != null) {
               final lat = restaurantLocation.latitude;
               final lng = restaurantLocation.longitude;
-              
-              print('[Navigation] Restaurant location from Firestore: $lat, $lng');
-              
-              // Validate location (should be in Hungary/Pécs area, not Budapest or 0,0)
-              // Pécs is around 46.0725, 18.2308
-              // Budapest is around 47.4979, 19.0402
+
+              print(
+                '[Navigation] Restaurant location from Firestore: $lat, $lng',
+              );
+
+              // A real store location is not (0, 0) and lies inside Algeria.
               final isInvalid = lat == 0.0 && lng == 0.0;
-              final isBudapest = lat > 47.0 && lat < 48.0 && lng > 19.0 && lng < 20.0;
-              
+              final isOutsideAlgeria = !MapsConfig.isInAlgeria(lat, lng);
+
               if (isInvalid) {
-                print('[Navigation] WARNING: WARNING: Restaurant location is (0, 0) - invalid! Will try geocoding address.');
-              } else if (isBudapest) {
-                print('[Navigation] WARNING: WARNING: Restaurant location appears to be in Budapest area!');
-                print('[Navigation] Will try geocoding the restaurant address from order instead.');
+                print(
+                  '[Navigation] WARNING: WARNING: Restaurant location is (0, 0) - invalid! Will try geocoding address.',
+                );
+              } else if (isOutsideAlgeria) {
+                print(
+                  '[Navigation] WARNING: WARNING: Restaurant location appears to be outside Algeria!',
+                );
+                print(
+                  '[Navigation] Will try geocoding the restaurant address from order instead.',
+                );
               } else {
                 // Location looks valid - use it
                 setState(() {
                   _restaurantLocation = LatLng(lat, lng);
                   restaurantLocationSet = true;
                 });
-                print('[Navigation]  Restaurant location set from Firestore: ${_restaurantLocation!.latitude}, ${_restaurantLocation!.longitude}');
+                print(
+                  '[Navigation]  Restaurant location set from Firestore: ${_restaurantLocation!.latitude}, ${_restaurantLocation!.longitude}',
+                );
               }
             } else {
-              print('[Navigation] Restaurant location is NULL in Firestore document');
+              print(
+                '[Navigation] Restaurant location is NULL in Firestore document',
+              );
             }
           } else {
-            print('[Navigation] Restaurant document does not exist: ${order.restaurantId}');
+            print(
+              '[Navigation] Restaurant document does not exist: ${order.restaurantId}',
+            );
           }
         } catch (e, stackTrace) {
           print('[Navigation] Error fetching restaurant from Firestore: $e');
         }
-        
+
         // Method 2: If location not set or invalid, geocode the restaurant address from order
-        if (!restaurantLocationSet && order.restaurantAddress != null && order.restaurantAddress!.isNotEmpty) {
+        if (!restaurantLocationSet &&
+            order.restaurantAddress != null &&
+            order.restaurantAddress!.isNotEmpty) {
           try {
-            print('[Navigation] Method 2: Geocoding restaurant address from order: ${order.restaurantAddress}');
-            final locations = await locationFromAddress(order.restaurantAddress!);
-            
+            print(
+              '[Navigation] Method 2: Geocoding restaurant address from order: ${order.restaurantAddress}',
+            );
+            final locations = await locationFromAddress(
+              order.restaurantAddress!,
+            );
+
             if (locations.isNotEmpty) {
               final location = locations.first;
               setState(() {
-                _restaurantLocation = LatLng(location.latitude, location.longitude);
+                _restaurantLocation = LatLng(
+                  location.latitude,
+                  location.longitude,
+                );
                 restaurantLocationSet = true;
               });
-              print('[Navigation]  Restaurant location set from geocoded address: ${_restaurantLocation!.latitude}, ${_restaurantLocation!.longitude}');
+              print(
+                '[Navigation]  Restaurant location set from geocoded address: ${_restaurantLocation!.latitude}, ${_restaurantLocation!.longitude}',
+              );
             } else {
-              print('[Navigation] ERROR: Could not geocode restaurant address: ${order.restaurantAddress}');
+              print(
+                '[Navigation] ERROR: Could not geocode restaurant address: ${order.restaurantAddress}',
+              );
             }
           } catch (e) {
             print('[Navigation] ERROR: Error geocoding restaurant address: $e');
           }
         }
-        
+
         // Final check
         if (!restaurantLocationSet) {
-          print('[Navigation] ERROR: ERROR: Could not determine restaurant location from any source!');
+          print(
+            '[Navigation] ERROR: ERROR: Could not determine restaurant location from any source!',
+          );
           print('[Navigation] Order restaurantId: ${order.restaurantId}');
-          print('[Navigation] Order restaurantAddress: ${order.restaurantAddress ?? "NULL"}');
+          print(
+            '[Navigation] Order restaurantAddress: ${order.restaurantAddress ?? "NULL"}',
+          );
         }
-        
+
         // Customer location is the delivery location
         setState(() {
           _customerLocation = LatLng(
@@ -314,11 +367,13 @@ class _NavigationScreenState extends State<NavigationScreen> {
             order.deliveryLocation.longitude,
           );
         });
-        print('[Navigation] Customer location: ${_customerLocation!.latitude}, ${_customerLocation!.longitude}');
-        
+        print(
+          '[Navigation] Customer location: ${_customerLocation!.latitude}, ${_customerLocation!.longitude}',
+        );
+
         await _updateMarkers();
         _updateActiveRoute();
-        
+
         // Move camera to show route
         if (_mapController != null && _currentLocation != null) {
           await Future.delayed(const Duration(milliseconds: 500));
@@ -340,11 +395,11 @@ class _NavigationScreenState extends State<NavigationScreen> {
 
   void _updateActiveRoute() {
     if (_currentLocation == null) return;
-    
+
     // Determine destination based on order status
     LatLng? destination;
     String? destinationType;
-    
+
     if (_currentOrder != null) {
       final status = _currentOrder!.status;
       // If order is picked up, navigate to customer; otherwise, navigate to restaurant
@@ -360,9 +415,9 @@ class _NavigationScreenState extends State<NavigationScreen> {
       destination = _restaurantLocation;
       destinationType = 'restaurant';
     }
-    
+
     if (destination == null) return;
-    
+
     // Only update if destination changed
     if (_activeDestination != destinationType) {
       _activeDestination = destinationType;
@@ -375,8 +430,10 @@ class _NavigationScreenState extends State<NavigationScreen> {
 
   Future<void> _fetchRoute(LatLng start, LatLng end) async {
     try {
-      print('[Navigation] Fetching route from ${start.latitude},${start.longitude} to ${end.latitude},${end.longitude}');
-      
+      print(
+        '[Navigation] Fetching route from ${start.latitude},${start.longitude} to ${end.latitude},${end.longitude}',
+      );
+
       final points = await DirectionsService.getRoute(
         startLat: start.latitude,
         startLng: start.longitude,
@@ -384,16 +441,19 @@ class _NavigationScreenState extends State<NavigationScreen> {
         endLng: end.longitude,
         mode: 'driving',
       );
-      
+
       print('[Navigation] Route fetched: ${points.length} points');
-      
+
       if (points.isNotEmpty && mounted) {
         setState(() {
           _polylines = {
             Polyline(
               polylineId: const PolylineId('active_route'),
               points: points,
-              color: _activeDestination == 'customer' ? Colors.green : Colors.red,
+              color:
+                  _activeDestination == 'customer'
+                      ? SnakoColors.mintTea
+                      : SnakoColors.harissa,
               width: 8, // Increased width for better visibility
               geodesic: true,
               visible: true,
@@ -402,11 +462,13 @@ class _NavigationScreenState extends State<NavigationScreen> {
           };
           _activeRoute = _polylines.first;
         });
-        
-        print('[Navigation]  Route polyline added to map with ${points.length} points');
+
+        print(
+          '[Navigation]  Route polyline added to map with ${points.length} points',
+        );
         print('[Navigation] Polyline color: ${_polylines.first.color}');
         print('[Navigation] Polyline width: ${_polylines.first.width}');
-        
+
         // Fit bounds to show entire route immediately
         if (_mapController != null) {
           Future.delayed(const Duration(milliseconds: 300), () {
@@ -417,7 +479,9 @@ class _NavigationScreenState extends State<NavigationScreen> {
           });
         }
       } else {
-        print('[Navigation] No route points returned, using fallback straight line');
+        print(
+          '[Navigation] No route points returned, using fallback straight line',
+        );
         // Fallback: ALWAYS show straight line route
         if (mounted) {
           setState(() {
@@ -425,7 +489,10 @@ class _NavigationScreenState extends State<NavigationScreen> {
               Polyline(
                 polylineId: const PolylineId('fallback_route'),
                 points: [start, end],
-                color: _activeDestination == 'customer' ? Colors.green : Colors.red,
+                color:
+                    _activeDestination == 'customer'
+                        ? SnakoColors.mintTea
+                        : SnakoColors.harissa,
                 width: 8, // Increased width for better visibility
                 geodesic: true,
                 visible: true,
@@ -433,7 +500,7 @@ class _NavigationScreenState extends State<NavigationScreen> {
               ),
             };
           });
-          
+
           // Fit camera to show the route
           if (_mapController != null) {
             Future.delayed(const Duration(milliseconds: 300), () {
@@ -442,8 +509,10 @@ class _NavigationScreenState extends State<NavigationScreen> {
               }
             });
           }
-          
-          print('[Navigation]  Fallback route line displayed from ${start.latitude},${start.longitude} to ${end.latitude},${end.longitude}');
+
+          print(
+            '[Navigation]  Fallback route line displayed from ${start.latitude},${start.longitude} to ${end.latitude},${end.longitude}',
+          );
         }
       }
     } catch (e) {
@@ -455,7 +524,10 @@ class _NavigationScreenState extends State<NavigationScreen> {
             Polyline(
               polylineId: const PolylineId('fallback_route'),
               points: [start, end],
-              color: _activeDestination == 'customer' ? Colors.green : Colors.red,
+              color:
+                  _activeDestination == 'customer'
+                      ? SnakoColors.mintTea
+                      : SnakoColors.harissa,
               width: 8, // Increased width for better visibility
               geodesic: true,
               visible: true,
@@ -463,7 +535,7 @@ class _NavigationScreenState extends State<NavigationScreen> {
             ),
           };
         });
-        
+
         // Fit camera to show the route
         if (_mapController != null) {
           Future.delayed(const Duration(milliseconds: 300), () {
@@ -472,7 +544,7 @@ class _NavigationScreenState extends State<NavigationScreen> {
             }
           });
         }
-        
+
         print('[Navigation]  Fallback route displayed due to error: $e');
       }
     }
@@ -480,31 +552,31 @@ class _NavigationScreenState extends State<NavigationScreen> {
 
   void _fitBoundsToRoute() {
     if (_mapController == null) return;
-    
+
     final locations = <LatLng>[];
-    
+
     // Always include current location if available
     if (_currentLocation != null) {
       locations.add(_currentLocation!);
     }
-    
+
     // Include destination based on active route
     if (_activeDestination == 'restaurant' && _restaurantLocation != null) {
       locations.add(_restaurantLocation!);
     } else if (_activeDestination == 'customer' && _customerLocation != null) {
       locations.add(_customerLocation!);
     }
-    
+
     // If we have a route polyline, include all points from it for accurate bounds
     if (_polylines.isNotEmpty && _polylines.first.points.isNotEmpty) {
       locations.addAll(_polylines.first.points);
     }
-    
+
     if (locations.isEmpty) {
       print('[Navigation] WARNING: No locations to fit bounds');
       return;
     }
-    
+
     if (locations.length == 1) {
       // Single location - just center on it with good zoom
       _mapController!.animateCamera(
@@ -513,25 +585,25 @@ class _NavigationScreenState extends State<NavigationScreen> {
       print('[Navigation]  Camera centered on single location');
       return;
     }
-    
+
     // Calculate bounds from all locations (including route points)
     double minLat = locations.first.latitude;
     double maxLat = locations.first.latitude;
     double minLng = locations.first.longitude;
     double maxLng = locations.first.longitude;
-    
+
     for (var loc in locations) {
       if (loc.latitude < minLat) minLat = loc.latitude;
       if (loc.latitude > maxLat) maxLat = loc.latitude;
       if (loc.longitude < minLng) minLng = loc.longitude;
       if (loc.longitude > maxLng) maxLng = loc.longitude;
     }
-    
+
     // Add padding to ensure route is fully visible
     final latPadding = (maxLat - minLat) * 0.2;
     final lngPadding = (maxLng - minLng) * 0.2;
     final minPadding = 0.01; // Minimum ~1km padding
-    
+
     final bounds = LatLngBounds(
       southwest: LatLng(
         minLat - (latPadding < minPadding ? minPadding : latPadding),
@@ -542,18 +614,25 @@ class _NavigationScreenState extends State<NavigationScreen> {
         maxLng + (lngPadding < minPadding ? minPadding : lngPadding),
       ),
     );
-    
+
     try {
       _mapController!.animateCamera(
-        CameraUpdate.newLatLngBounds(bounds, 120), // Increased padding for better visibility
+        CameraUpdate.newLatLngBounds(
+          bounds,
+          120,
+        ), // Increased padding for better visibility
       );
-      print('[Navigation]  Camera fitted to show route bounds (${locations.length} points)');
+      print(
+        '[Navigation]  Camera fitted to show route bounds (${locations.length} points)',
+      );
     } catch (e) {
       print('[Navigation] WARNING: Error fitting bounds: $e');
       // Fallback: center between start and end
       if (locations.length >= 2) {
-        final centerLat = (locations.first.latitude + locations.last.latitude) / 2;
-        final centerLng = (locations.first.longitude + locations.last.longitude) / 2;
+        final centerLat =
+            (locations.first.latitude + locations.last.latitude) / 2;
+        final centerLng =
+            (locations.first.longitude + locations.last.longitude) / 2;
         _mapController!.animateCamera(
           CameraUpdate.newLatLngZoom(LatLng(centerLat, centerLng), 14),
         );
@@ -564,61 +643,71 @@ class _NavigationScreenState extends State<NavigationScreen> {
 
   Future<void> _updateMarkers() async {
     final markers = <Marker>{};
-    
-    print('[Navigation] Updating markers - Current: ${_currentLocation != null}, Restaurant: ${_restaurantLocation != null}, Customer: ${_customerLocation != null}');
-    
+
+    print(
+      '[Navigation] Updating markers - Current: ${_currentLocation != null}, Restaurant: ${_restaurantLocation != null}, Customer: ${_customerLocation != null}',
+    );
+
     if (_currentLocation != null) {
       markers.add(
         Marker(
           markerId: const MarkerId('current_location'),
           position: _currentLocation!,
-          infoWindow: const InfoWindow(
-            title: 'Your Location',
-            snippet: 'Driver position',
+          infoWindow: InfoWindow(
+            title: AppStrings.translate(context, 'Your Location'),
+            snippet: AppStrings.translate(context, 'Driver position'),
           ),
           icon: BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueBlue),
           visible: true,
         ),
       );
-      print('[Navigation] Added current location marker at ${_currentLocation!.latitude}, ${_currentLocation!.longitude}');
+      print(
+        '[Navigation] Added current location marker at ${_currentLocation!.latitude}, ${_currentLocation!.longitude}',
+      );
     }
-    
+
     if (_restaurantLocation != null) {
       markers.add(
         Marker(
           markerId: const MarkerId('restaurant'),
           position: _restaurantLocation!,
-          infoWindow: const InfoWindow(
-            title: 'Restaurant - Pickup',
-            snippet: 'Pick up order here',
+          infoWindow: InfoWindow(
+            title: AppStrings.translate(context, 'Restaurant - Pickup'),
+            snippet: AppStrings.translate(context, 'Pick up order here'),
           ),
           icon: BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueRed),
           visible: true,
         ),
       );
-      print('[Navigation] Added restaurant marker at ${_restaurantLocation!.latitude}, ${_restaurantLocation!.longitude}');
+      print(
+        '[Navigation] Added restaurant marker at ${_restaurantLocation!.latitude}, ${_restaurantLocation!.longitude}',
+      );
     }
-    
+
     if (_customerLocation != null) {
       markers.add(
         Marker(
           markerId: const MarkerId('customer'),
           position: _customerLocation!,
-          infoWindow: const InfoWindow(
-            title: 'Customer - Delivery',
-            snippet: 'Deliver order here',
+          infoWindow: InfoWindow(
+            title: AppStrings.translate(context, 'Customer - Delivery'),
+            snippet: AppStrings.translate(context, 'Deliver order here'),
           ),
-          icon: BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueGreen),
+          icon: BitmapDescriptor.defaultMarkerWithHue(
+            BitmapDescriptor.hueGreen,
+          ),
           visible: true,
         ),
       );
-      print('[Navigation] Added customer marker at ${_customerLocation!.latitude}, ${_customerLocation!.longitude}');
+      print(
+        '[Navigation] Added customer marker at ${_customerLocation!.latitude}, ${_customerLocation!.longitude}',
+      );
     }
 
     setState(() {
       _markers = markers;
     });
-    
+
     print('[Navigation] Total markers on map: ${_markers.length}');
   }
 
@@ -633,26 +722,30 @@ class _NavigationScreenState extends State<NavigationScreen> {
     print('[Navigation] 4. Maps SDK for Android is enabled');
     print('[Navigation] ==========================================');
     _mapController = controller;
-    
+
     // Update markers immediately
     _updateMarkers();
-    
+
     // Wait a bit for map to fully initialize, then update route
     Future.delayed(const Duration(milliseconds: 1000), () {
       if (!mounted) return;
       print('[Navigation] Map fully initialized, updating route...');
-      print('[Navigation] Locations - Current: ${_currentLocation != null}, Restaurant: ${_restaurantLocation != null}, Customer: ${_customerLocation != null}');
-      
+      print(
+        '[Navigation] Locations - Current: ${_currentLocation != null}, Restaurant: ${_restaurantLocation != null}, Customer: ${_customerLocation != null}',
+      );
+
       _updateMarkers();
       _updateActiveRoute();
-      
+
       // Fit camera to show locations
-      if (_currentLocation != null || _restaurantLocation != null || _customerLocation != null) {
+      if (_currentLocation != null ||
+          _restaurantLocation != null ||
+          _customerLocation != null) {
         _fitBoundsToRoute();
       } else {
         // Show default location centered
         _mapController?.animateCamera(
-          CameraUpdate.newLatLngZoom(const LatLng(46.0725, 18.2308), 13),
+          CameraUpdate.newLatLngZoom(const LatLng(36.7538, 3.0588), 13),
         );
       }
     });
@@ -665,40 +758,68 @@ class _NavigationScreenState extends State<NavigationScreen> {
     print('[Navigation] ==========================================');
     print('[Navigation]  BUTTON CLICKED: Switching route to: $destination');
     print('[Navigation] Current state:');
-    print('[Navigation]   - CurrentLoc: ${_currentLocation?.latitude},${_currentLocation?.longitude} (null: ${_currentLocation == null})');
-    print('[Navigation]   - Restaurant: ${_restaurantLocation?.latitude},${_restaurantLocation?.longitude} (null: ${_restaurantLocation == null})');
-    print('[Navigation]   - Customer: ${_customerLocation?.latitude},${_customerLocation?.longitude} (null: ${_customerLocation == null})');
-    print('[Navigation]   - MapController: ${_mapController != null ? "READY" : "NULL"}');
+    print(
+      '[Navigation]   - CurrentLoc: ${_currentLocation?.latitude},${_currentLocation?.longitude} (null: ${_currentLocation == null})',
+    );
+    print(
+      '[Navigation]   - Restaurant: ${_restaurantLocation?.latitude},${_restaurantLocation?.longitude} (null: ${_restaurantLocation == null})',
+    );
+    print(
+      '[Navigation]   - Customer: ${_customerLocation?.latitude},${_customerLocation?.longitude} (null: ${_customerLocation == null})',
+    );
+    print(
+      '[Navigation]   - MapController: ${_mapController != null ? "READY" : "NULL"}',
+    );
     print('[Navigation]   - Current polylines: ${_polylines.length}');
-    
+
     // Show immediate feedback
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(' Switching to ${destination == 'restaurant' ? 'Restaurant' : 'Customer'}...'),
+          content: Text(
+            AppStrings.format(
+              context,
+              'Switching to {destination}...',
+              values: {
+                'destination': AppStrings.translate(
+                  context,
+                  destination == 'restaurant' ? 'Restaurant' : 'Customer',
+                ),
+              },
+            ),
+          ),
           duration: const Duration(seconds: 1),
-          backgroundColor: Colors.blue,
+          backgroundColor: SnakoColors.harissa,
         ),
       );
     }
-    
+
     LatLng? targetLocationNullable;
-    
+
     if (destination == 'restaurant') {
       targetLocationNullable = _restaurantLocation;
       if (targetLocationNullable == null) {
-        print('[Navigation] ERROR: Restaurant location is NULL - attempting to reload...');
+        print(
+          '[Navigation] ERROR: Restaurant location is NULL - attempting to reload...',
+        );
         // Try to reload restaurant location
         await _loadOrderDetails();
         targetLocationNullable = _restaurantLocation;
-        
+
         if (targetLocationNullable == null) {
-          print('[Navigation] ERROR: Restaurant location still NULL after reload');
+          print(
+            '[Navigation] ERROR: Restaurant location still NULL after reload',
+          );
           if (mounted) {
             ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                content: Text('Restaurant location not available. Please check the order details.'),
-                backgroundColor: Colors.red,
+              SnackBar(
+                content: Text(
+                  AppStrings.translate(
+                    context,
+                    'Restaurant location not available. Please check the order details.',
+                  ),
+                ),
+                backgroundColor: SnakoColors.harissa,
                 duration: Duration(seconds: 5),
               ),
             );
@@ -706,12 +827,20 @@ class _NavigationScreenState extends State<NavigationScreen> {
           return;
         }
       }
-      print('[Navigation]  Using restaurant location: ${targetLocationNullable.latitude}, ${targetLocationNullable.longitude}');
+      print(
+        '[Navigation]  Using restaurant location: ${targetLocationNullable.latitude}, ${targetLocationNullable.longitude}',
+      );
       // Validate location
-      if (targetLocationNullable.latitude > 47.0 && targetLocationNullable.latitude < 48.0 && 
-          targetLocationNullable.longitude > 19.0 && targetLocationNullable.longitude < 20.0) {
-        print('[Navigation] WARNING: WARNING: Restaurant location appears to be in Budapest area!');
-        print('[Navigation] This might be incorrect. Check Firestore restaurant document.');
+      if (!MapsConfig.isInAlgeria(
+        targetLocationNullable.latitude,
+        targetLocationNullable.longitude,
+      )) {
+        print(
+          '[Navigation] WARNING: WARNING: Restaurant location appears to be outside Algeria!',
+        );
+        print(
+          '[Navigation] This might be incorrect. Check Firestore restaurant document.',
+        );
       }
     } else if (destination == 'customer') {
       targetLocationNullable = _customerLocation;
@@ -719,9 +848,14 @@ class _NavigationScreenState extends State<NavigationScreen> {
         print('[Navigation] Customer location is NULL - cannot show route');
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Customer location not loaded yet'),
-              backgroundColor: Colors.orange,
+            SnackBar(
+              content: Text(
+                AppStrings.translate(
+                  context,
+                  'Customer location not loaded yet',
+                ),
+              ),
+              backgroundColor: SnakoColors.harissa,
               duration: Duration(seconds: 3),
             ),
           );
@@ -731,15 +865,17 @@ class _NavigationScreenState extends State<NavigationScreen> {
     } else {
       return;
     }
-    
+
     // At this point, targetLocationNullable is guaranteed to be non-null
     final targetLocation = targetLocationNullable!;
-    
-    // Use current location or default Pécs
-    final startLocation = _currentLocation ?? const LatLng(46.0725, 18.2308);
-    
-    print('[Navigation] Drawing route from ${startLocation.latitude},${startLocation.longitude} to ${targetLocation.latitude},${targetLocation.longitude}');
-    
+
+    // Use current location or default Algiers
+    final startLocation = _currentLocation ?? const LatLng(36.7538, 3.0588);
+
+    print(
+      '[Navigation] Drawing route from ${startLocation.latitude},${startLocation.longitude} to ${targetLocation.latitude},${targetLocation.longitude}',
+    );
+
     // Update active destination AND draw route IMMEDIATELY
     if (mounted) {
       setState(() {
@@ -748,9 +884,14 @@ class _NavigationScreenState extends State<NavigationScreen> {
         _polylines.clear();
         _polylines.add(
           Polyline(
-            polylineId: PolylineId('route_${destination}_${DateTime.now().millisecondsSinceEpoch}'),
+            polylineId: PolylineId(
+              'route_${destination}_${DateTime.now().millisecondsSinceEpoch}',
+            ),
             points: [startLocation, targetLocation],
-            color: destination == 'customer' ? Colors.green : Colors.red,
+            color:
+                destination == 'customer'
+                    ? SnakoColors.mintTea
+                    : SnakoColors.harissa,
             width: 8, // Visible width
             geodesic: true,
             visible: true,
@@ -759,14 +900,16 @@ class _NavigationScreenState extends State<NavigationScreen> {
           ),
         );
       });
-      
-      print('[Navigation]  POLYLINE ADDED TO STATE: ${_polylines.length} polylines');
+
+      print(
+        '[Navigation]  POLYLINE ADDED TO STATE: ${_polylines.length} polylines',
+      );
       print('[Navigation] Polyline points: ${_polylines.first.points.length}');
       print('[Navigation] Polyline color: ${_polylines.first.color}');
       print('[Navigation] Polyline width: ${_polylines.first.width}');
       print('[Navigation] Polyline visible: ${_polylines.first.visible}');
     }
-    
+
     // Move camera to show route IMMEDIATELY - ensure route is visible
     if (_mapController != null) {
       print('[Navigation] Moving camera to show route...');
@@ -780,23 +923,34 @@ class _NavigationScreenState extends State<NavigationScreen> {
     } else {
       print('[Navigation] WARNING: MapController is NULL - cannot move camera');
     }
-    
+
     // Fetch detailed route from Google Directions API in background
     // This will replace the simple straight line with actual road route
     _fetchRoute(startLocation, targetLocation);
-    
+
     print('[Navigation]  Route polyline drawn and camera positioned');
     print('[Navigation] ==========================================');
   }
 
   Future<void> _pickupOrder(OrderProvider orderProvider) async {
     try {
+      final confirmed = await HandoverScanScreen.open(
+        context,
+        orderId: widget.orderId,
+        stage: HandoverStage.pickup,
+      );
+      if (!confirmed) return;
       await orderProvider.pickupOrder(widget.orderId);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Order picked up! Navigating to customer...'),
-            backgroundColor: Colors.green,
+          SnackBar(
+            content: Text(
+              AppStrings.translate(
+                context,
+                'Order picked up! Navigating to customer...',
+              ),
+            ),
+            backgroundColor: SnakoColors.mintTea,
           ),
         );
         // Route will automatically switch to customer after status update
@@ -806,7 +960,16 @@ class _NavigationScreenState extends State<NavigationScreen> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red),
+          SnackBar(
+            content: Text(
+              AppStrings.format(
+                context,
+                'Error: {error}',
+                values: {'error': '$e'},
+              ),
+            ),
+            backgroundColor: SnakoColors.harissa,
+          ),
         );
       }
     }
@@ -814,12 +977,20 @@ class _NavigationScreenState extends State<NavigationScreen> {
 
   Future<void> _deliverOrder(OrderProvider orderProvider) async {
     try {
+      final confirmed = await HandoverScanScreen.open(
+        context,
+        orderId: widget.orderId,
+        stage: HandoverStage.delivery,
+      );
+      if (!confirmed) return;
       await orderProvider.deliverOrder(widget.orderId);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Order delivered successfully!'),
-            backgroundColor: Colors.green,
+          SnackBar(
+            content: Text(
+              AppStrings.translate(context, 'Order delivered successfully!'),
+            ),
+            backgroundColor: SnakoColors.mintTea,
             duration: Duration(seconds: 2),
           ),
         );
@@ -832,7 +1003,16 @@ class _NavigationScreenState extends State<NavigationScreen> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red),
+          SnackBar(
+            content: Text(
+              AppStrings.format(
+                context,
+                'Error: {error}',
+                values: {'error': '$e'},
+              ),
+            ),
+            backgroundColor: SnakoColors.harissa,
+          ),
         );
       }
     }
@@ -842,18 +1022,20 @@ class _NavigationScreenState extends State<NavigationScreen> {
   Widget build(BuildContext context) {
     // Always show the map, even during loading
     // Show loading indicator as overlay if needed
-    
+
     if (_error != null && _currentLocation == null) {
       // Only show error screen if we have no fallback location
       return Scaffold(
-        appBar: AppBar(title: const Text('Navigation')),
+        appBar: AppBar(
+          title: Text(AppStrings.translate(context, 'Navigation')),
+        ),
         body: Center(
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              const Icon(Icons.error, size: 64, color: Colors.red),
+              const Icon(Icons.error, size: 64, color: SnakoColors.harissa),
               const SizedBox(height: 16),
-              Text(_error!),
+              Text(AppStrings.translate(context, _error!)),
               const SizedBox(height: 16),
               ElevatedButton(
                 onPressed: () {
@@ -862,7 +1044,7 @@ class _NavigationScreenState extends State<NavigationScreen> {
                   });
                   _initializeLocation();
                 },
-                child: const Text('Retry'),
+                child: Text(AppStrings.translate(context, 'Retry')),
               ),
             ],
           ),
@@ -872,7 +1054,9 @@ class _NavigationScreenState extends State<NavigationScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(_activeDestination == 'customer' ? 'To Customer' : 'To Restaurant'),
+        title: Text(
+          _activeDestination == 'customer' ? 'To Customer' : 'To Restaurant',
+        ),
         actions: [
           IconButton(
             icon: const Icon(Icons.my_location),
@@ -883,7 +1067,7 @@ class _NavigationScreenState extends State<NavigationScreen> {
                 );
               }
             },
-            tooltip: 'My Location',
+            tooltip: AppStrings.translate(context, 'My Location'),
           ),
         ],
       ),
@@ -896,336 +1080,414 @@ class _NavigationScreenState extends State<NavigationScreen> {
             // Users can pan, zoom, tilt, and rotate the map without leaving the app
             Positioned.fill(
               child: GoogleMap(
-            key: const ValueKey('navigation_map'),
-            onMapCreated: (GoogleMapController controller) {
-              print('[Navigation]  Real Google Maps SDK initialized - Full interactive map ready!');
-              _onMapCreated(controller);
-            },
-            initialCameraPosition: CameraPosition(
-              target: _currentLocation ?? 
-                     _restaurantLocation ?? 
-                     _customerLocation ?? 
-                     const LatLng(46.0725, 18.2308), // Default: Pécs, Hungary
-              zoom: 13,
-            ),
-            markers: _markers, // Real-time moving markers
-            polylines: _polylines, // Real-time route polylines
-            myLocationEnabled: true, // Shows blue dot for current location
-            myLocationButtonEnabled: true,
-            mapType: MapType.normal, // Real Google Maps tiles
-            compassEnabled: true,
-            zoomControlsEnabled: false, // Custom controls
-            trafficEnabled: true, // Real-time traffic data
-            zoomGesturesEnabled: true, // Pinch to zoom
-            scrollGesturesEnabled: true, // Pan/drag map
-            tiltGesturesEnabled: true, // Two-finger tilt
-            rotateGesturesEnabled: true, // Two-finger rotate
-            mapToolbarEnabled: false,
-            liteModeEnabled: false, // CRITICAL: Full interactive map, not lite mode
-            onTap: (LatLng location) {
-              print('[Navigation] Map tapped at: ${location.latitude}, ${location.longitude}');
-            },
-            onCameraMoveStarted: () {
-              print('[Navigation] Camera move started');
-              // User is manually controlling the camera
-              _isUserControllingCamera = true;
-            },
-            onCameraIdle: () {
-              print('[Navigation] Camera idle');
-              // Reset after a delay to allow auto-follow again
-              Future.delayed(const Duration(seconds: 5), () {
-                if (mounted) {
-                  _isUserControllingCamera = false;
-                }
-              });
-            },
+                key: const ValueKey('navigation_map'),
+                onMapCreated: (GoogleMapController controller) {
+                  print(
+                    '[Navigation]  Real Google Maps SDK initialized - Full interactive map ready!',
+                  );
+                  _onMapCreated(controller);
+                },
+                initialCameraPosition: CameraPosition(
+                  target:
+                      _currentLocation ??
+                      _restaurantLocation ??
+                      _customerLocation ??
+                      const LatLng(
+                        36.7538,
+                        3.0588,
+                      ), // Default: Algiers, Algeria
+                  zoom: 13,
+                ),
+                markers: _markers, // Real-time moving markers
+                polylines: _polylines, // Real-time route polylines
+                myLocationEnabled: true, // Shows blue dot for current location
+                myLocationButtonEnabled: true,
+                mapType: MapType.normal, // Real Google Maps tiles
+                compassEnabled: true,
+                zoomControlsEnabled: false, // Custom controls
+                trafficEnabled: true, // Real-time traffic data
+                zoomGesturesEnabled: true, // Pinch to zoom
+                scrollGesturesEnabled: true, // Pan/drag map
+                tiltGesturesEnabled: true, // Two-finger tilt
+                rotateGesturesEnabled: true, // Two-finger rotate
+                mapToolbarEnabled: false,
+                liteModeEnabled:
+                    false, // CRITICAL: Full interactive map, not lite mode
+                onTap: (LatLng location) {
+                  print(
+                    '[Navigation] Map tapped at: ${location.latitude}, ${location.longitude}',
+                  );
+                },
+                onCameraMoveStarted: () {
+                  print('[Navigation] Camera move started');
+                  // User is manually controlling the camera
+                  _isUserControllingCamera = true;
+                },
+                onCameraIdle: () {
+                  print('[Navigation] Camera idle');
+                  // Reset after a delay to allow auto-follow again
+                  Future.delayed(const Duration(seconds: 5), () {
+                    if (mounted) {
+                      _isUserControllingCamera = false;
+                    }
+                  });
+                },
               ),
             ),
             // Loading overlay
-          if (_isLoading)
-            Container(
-              color: Colors.black54,
-              child: const Center(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    CircularProgressIndicator(color: Colors.white),
-                    SizedBox(height: 16),
-                    Text(
-                      'Loading map and locations...',
-                      style: TextStyle(color: Colors.white),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          // Status Card - Modern Design
-          Positioned(
-            top: MediaQuery.of(context).padding.top + 8,
-            left: 16,
-            right: 16,
-            child: Card(
-              elevation: 8,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16),
-              ),
-              child: Container(
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(16),
-                  gradient: LinearGradient(
-                    colors: _activeDestination == 'customer'
-                        ? [Colors.green.shade50, Colors.green.shade100]
-                        : [Colors.red.shade50, Colors.red.shade100],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
+            if (_isLoading)
+              Container(
+                color: Colors.black54,
+                child: Center(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      CircularProgressIndicator(color: Colors.white),
+                      SizedBox(height: 16),
+                      Text(
+                        AppStrings.translate(
+                          context,
+                          'Loading map and locations...',
+                        ),
+                        style: TextStyle(color: Colors.white),
+                      ),
+                    ],
                   ),
                 ),
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Row(
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.all(10),
-                          decoration: BoxDecoration(
-                            color: _activeDestination == 'customer' 
-                                ? Colors.green 
-                                : Colors.red,
-                            borderRadius: BorderRadius.circular(12),
+              ),
+            // Status Card - Modern Design
+            Positioned(
+              top: MediaQuery.of(context).padding.top + 8,
+              left: 16,
+              right: 16,
+              child: Card(
+                elevation: 8,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: Container(
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(16),
+                    gradient: LinearGradient(
+                      colors:
+                          _activeDestination == 'customer'
+                              ? [
+                                SnakoColors.mintTea.withValues(alpha: 0.08),
+                                SnakoColors.mintTea.withValues(alpha: 0.12),
+                              ]
+                              : [
+                                SnakoColors.harissa.withValues(alpha: 0.08),
+                                SnakoColors.harissa.withValues(alpha: 0.12),
+                              ],
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                    ),
+                  ),
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Row(
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.all(10),
+                            decoration: BoxDecoration(
+                              color:
+                                  _activeDestination == 'customer'
+                                      ? SnakoColors.mintTea
+                                      : SnakoColors.harissa,
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Icon(
+                              _activeDestination == 'customer'
+                                  ? Icons.local_shipping
+                                  : Icons.restaurant,
+                              color: Colors.white,
+                              size: 24,
+                            ),
                           ),
-                          child: Icon(
-                            _activeDestination == 'customer' 
-                                ? Icons.local_shipping 
-                                : Icons.restaurant,
-                            color: Colors.white,
-                            size: 24,
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                _activeDestination == 'customer'
-                                    ? 'Delivering to Customer'
-                                    : 'Pickup from Restaurant',
-                                style: const TextStyle(
-                                  fontSize: 18,
-                                  fontWeight: FontWeight.bold,
-                                  color: Colors.black87,
-                                ),
-                              ),
-                              if (_currentOrder != null) ...[
-                                const SizedBox(height: 4),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
                                 Text(
-                                  'Order #${_currentOrder!.id.substring(0, 8)}',
-                                  style: TextStyle(
-                                    fontSize: 13,
-                                    color: Colors.grey[700],
-                                    fontWeight: FontWeight.w500,
+                                  _activeDestination == 'customer'
+                                      ? 'Delivering to Customer'
+                                      : 'Pickup from Restaurant',
+                                  style: const TextStyle(
+                                    fontSize: 18,
+                                    fontWeight: FontWeight.bold,
+                                    color: Colors.black87,
                                   ),
                                 ),
+                                if (_currentOrder != null) ...[
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    AppStrings.format(
+                                      context,
+                                      'Order #{id}',
+                                      values: {
+                                        'id': _currentOrder!.id.substring(0, 8),
+                                      },
+                                    ),
+                                    style: TextStyle(
+                                      fontSize: 13,
+                                      color: Colors.grey[700],
+                                      fontWeight: FontWeight.w500,
+                                    ),
+                                  ),
+                                ],
                               ],
+                            ),
+                          ),
+                        ],
+                      ),
+                      if (_currentOrder != null) ...[
+                        const SizedBox(height: 12),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 6,
+                          ),
+                          decoration: BoxDecoration(
+                            color: Theme.of(context).colorScheme.surface,
+                            borderRadius: BorderRadius.circular(20),
+                            border: Border.all(
+                              color:
+                                  _activeDestination == 'customer'
+                                      ? SnakoColors.mintTea
+                                      : SnakoColors.harissa,
+                              width: 1,
+                            ),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                Icons.info_outline,
+                                size: 16,
+                                color:
+                                    _activeDestination == 'customer'
+                                        ? SnakoColors.mintTea
+                                        : SnakoColors.harissa,
+                              ),
+                              const SizedBox(width: 6),
+                              Text(
+                                AppStrings.format(
+                                  context,
+                                  'Status: {status}',
+                                  values: {
+                                    'status': AppStrings.translate(
+                                      context,
+                                      Formatters.formatOrderStatus(
+                                        _currentOrder!.status.name,
+                                      ),
+                                    ),
+                                  },
+                                ),
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                  color:
+                                      _activeDestination == 'customer'
+                                          ? Theme.of(
+                                            context,
+                                          ).colorScheme.onSurface
+                                          : Theme.of(
+                                            context,
+                                          ).colorScheme.primary,
+                                ),
+                              ),
                             ],
                           ),
                         ),
                       ],
-                    ),
-                    if (_currentOrder != null) ...[
-                      const SizedBox(height: 12),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(20),
-                          border: Border.all(
-                            color: _activeDestination == 'customer'
-                                ? Colors.green.shade300
-                                : Colors.red.shade300,
-                            width: 1,
-                          ),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(
-                              Icons.info_outline,
-                              size: 16,
-                              color: _activeDestination == 'customer'
-                                  ? Colors.green
-                                  : Colors.red,
-                            ),
-                            const SizedBox(width: 6),
-                            Text(
-                              'Status: ${_currentOrder!.status.name.toUpperCase()}',
-                              style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w600,
-                                color: _activeDestination == 'customer'
-                                    ? Colors.green.shade700
-                                    : Colors.red.shade700,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
                     ],
-                  ],
+                  ),
                 ),
               ),
             ),
-          ),
-          // Action Buttons
-          Positioned(
-            bottom: 16,
-            left: 16,
-            right: 16,
-            child: Consumer<OrderProvider>(
-              builder: (context, orderProvider, _) {
-                final orderStatus = _currentOrder?.status;
-                final isPickedUp = orderStatus == OrderStatus.pickedup || 
-                    orderStatus == OrderStatus.pickedUp;
-                final canPickup = orderStatus == OrderStatus.ready || 
-                    orderStatus == OrderStatus.confirmed;
-                
-                return Card(
-                  elevation: 8,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: Container(
-                    decoration: BoxDecoration(
+            // Action Buttons
+            Positioned(
+              bottom: 16,
+              left: 16,
+              right: 16,
+              child: Consumer<OrderProvider>(
+                builder: (context, orderProvider, _) {
+                  final orderStatus = _currentOrder?.status;
+                  final isPickedUp =
+                      orderStatus == OrderStatus.pickedup ||
+                      orderStatus == OrderStatus.pickedUp;
+                  final canPickup =
+                      orderStatus == OrderStatus.ready ||
+                      orderStatus == OrderStatus.confirmed;
+
+                  return Card(
+                    elevation: 8,
+                    shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(20),
-                      color: Colors.white,
                     ),
-                    padding: const EdgeInsets.all(16),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        // Route switching buttons - Side by side
-                        Row(
-                          children: [
-                            Expanded(
-                              child: _buildRouteButton(
-                                icon: Icons.restaurant,
-                                label: 'Restaurant',
-                                isActive: _activeDestination == 'restaurant',
-                                color: Colors.red,
-                                onPressed: () {
-                                  if (_locationSubscription == null) {
-                                    _startLocationTracking();
-                                  }
-                                  _switchRoute('restaurant');
-                                },
-                                onNavigate: _restaurantLocation != null
-                                    ? () {
-                                        // In-app navigation - just switch route and center map
-                                        if (_locationSubscription == null) {
-                                          _startLocationTracking();
-                                        }
-                                        _switchRoute('restaurant');
-                                        // Center map on restaurant
-                                        if (_mapController != null && _restaurantLocation != null) {
-                                          _mapController!.animateCamera(
-                                            CameraUpdate.newLatLngZoom(_restaurantLocation!, 16),
-                                          );
-                                        }
-                                      }
-                                    : null,
+                    child: Container(
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(20),
+                        color: Theme.of(context).colorScheme.surface,
+                      ),
+                      padding: const EdgeInsets.all(16),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          // Route switching buttons - Side by side
+                          Row(
+                            children: [
+                              Expanded(
+                                child: _buildRouteButton(
+                                  icon: Icons.restaurant,
+                                  label: 'Restaurant',
+                                  isActive: _activeDestination == 'restaurant',
+                                  color: SnakoColors.harissa,
+                                  onPressed: () {
+                                    if (_locationSubscription == null) {
+                                      _startLocationTracking();
+                                    }
+                                    _switchRoute('restaurant');
+                                  },
+                                  onNavigate:
+                                      _restaurantLocation != null
+                                          ? () {
+                                            // In-app navigation - just switch route and center map
+                                            if (_locationSubscription == null) {
+                                              _startLocationTracking();
+                                            }
+                                            _switchRoute('restaurant');
+                                            // Center map on restaurant
+                                            if (_mapController != null &&
+                                                _restaurantLocation != null) {
+                                              _mapController!.animateCamera(
+                                                CameraUpdate.newLatLngZoom(
+                                                  _restaurantLocation!,
+                                                  16,
+                                                ),
+                                              );
+                                            }
+                                          }
+                                          : null,
+                                ),
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: _buildRouteButton(
+                                  icon: Icons.person,
+                                  label: 'Customer',
+                                  isActive: _activeDestination == 'customer',
+                                  color: SnakoColors.mintTea,
+                                  onPressed: () {
+                                    if (_locationSubscription == null) {
+                                      _startLocationTracking();
+                                    }
+                                    _switchRoute('customer');
+                                  },
+                                  onNavigate:
+                                      _customerLocation != null
+                                          ? () {
+                                            // In-app navigation - just switch route and center map
+                                            if (_locationSubscription == null) {
+                                              _startLocationTracking();
+                                            }
+                                            _switchRoute('customer');
+                                            // Center map on customer
+                                            if (_mapController != null &&
+                                                _customerLocation != null) {
+                                              _mapController!.animateCamera(
+                                                CameraUpdate.newLatLngZoom(
+                                                  _customerLocation!,
+                                                  16,
+                                                ),
+                                              );
+                                            }
+                                          }
+                                          : null,
+                                ),
+                              ),
+                            ],
+                          ),
+                          // Action button
+                          if (canPickup) ...[
+                            const SizedBox(height: 12),
+                            SizedBox(
+                              width: double.infinity,
+                              child: ElevatedButton.icon(
+                                onPressed: () => _pickupOrder(orderProvider),
+                                icon: const Icon(Icons.check_circle, size: 22),
+                                label: Text(
+                                  AppStrings.translate(
+                                    context,
+                                    'Mark as Picked Up',
+                                  ),
+                                  style: TextStyle(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: SnakoColors.harissa,
+                                  foregroundColor: Colors.white,
+                                  padding: const EdgeInsets.symmetric(
+                                    vertical: 16,
+                                  ),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                  elevation: 4,
+                                  shadowColor: SnakoColors.harissa.withOpacity(
+                                    0.5,
+                                  ),
+                                ),
                               ),
                             ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: _buildRouteButton(
-                                icon: Icons.person,
-                                label: 'Customer',
-                                isActive: _activeDestination == 'customer',
-                                color: Colors.green,
-                                onPressed: () {
-                                  if (_locationSubscription == null) {
-                                    _startLocationTracking();
-                                  }
-                                  _switchRoute('customer');
-                                },
-                                onNavigate: _customerLocation != null
-                                    ? () {
-                                        // In-app navigation - just switch route and center map
-                                        if (_locationSubscription == null) {
-                                          _startLocationTracking();
-                                        }
-                                        _switchRoute('customer');
-                                        // Center map on customer
-                                        if (_mapController != null && _customerLocation != null) {
-                                          _mapController!.animateCamera(
-                                            CameraUpdate.newLatLngZoom(_customerLocation!, 16),
-                                          );
-                                        }
-                                      }
-                                    : null,
+                          ] else if (isPickedUp) ...[
+                            const SizedBox(height: 12),
+                            SizedBox(
+                              width: double.infinity,
+                              child: ElevatedButton.icon(
+                                onPressed: () => _deliverOrder(orderProvider),
+                                icon: const Icon(Icons.done_all, size: 22),
+                                label: Text(
+                                  AppStrings.translate(
+                                    context,
+                                    'Mark as Delivered',
+                                  ),
+                                  style: TextStyle(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: SnakoColors.mintTea,
+                                  foregroundColor: Colors.white,
+                                  padding: const EdgeInsets.symmetric(
+                                    vertical: 16,
+                                  ),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                  elevation: 4,
+                                  shadowColor: SnakoColors.mintTea.withOpacity(
+                                    0.5,
+                                  ),
+                                ),
                               ),
                             ),
                           ],
-                        ),
-                        // Action button
-                        if (canPickup) ...[
-                          const SizedBox(height: 12),
-                          SizedBox(
-                            width: double.infinity,
-                            child: ElevatedButton.icon(
-                              onPressed: () => _pickupOrder(orderProvider),
-                              icon: const Icon(Icons.check_circle, size: 22),
-                              label: const Text(
-                                'Mark as Picked Up',
-                                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-                              ),
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: Colors.orange,
-                                foregroundColor: Colors.white,
-                                padding: const EdgeInsets.symmetric(vertical: 16),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(12),
-                                ),
-                                elevation: 4,
-                                shadowColor: Colors.orange.withOpacity(0.5),
-                              ),
-                            ),
-                          ),
-                        ]
-                        else if (isPickedUp) ...[
-                          const SizedBox(height: 12),
-                          SizedBox(
-                            width: double.infinity,
-                            child: ElevatedButton.icon(
-                              onPressed: () => _deliverOrder(orderProvider),
-                              icon: const Icon(Icons.done_all, size: 22),
-                              label: const Text(
-                                'Mark as Delivered',
-                                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-                              ),
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: Colors.green,
-                                foregroundColor: Colors.white,
-                                padding: const EdgeInsets.symmetric(vertical: 16),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(12),
-                                ),
-                                elevation: 4,
-                                shadowColor: Colors.green.withOpacity(0.5),
-                              ),
-                            ),
-                          ),
                         ],
-                      ],
+                      ),
                     ),
-                  ),
-                );
-              },
+                  );
+                },
+              ),
             ),
-          ),
-        ],
+          ],
         ),
       ),
     );
@@ -1263,7 +1525,7 @@ class _NavigationScreenState extends State<NavigationScreen> {
                 const SizedBox(width: 8),
                 Flexible(
                   child: Text(
-                    label,
+                    AppStrings.translate(context, label),
                     style: TextStyle(
                       color: isActive ? Colors.white : color,
                       fontWeight: FontWeight.bold,
@@ -1281,7 +1543,9 @@ class _NavigationScreenState extends State<NavigationScreen> {
                     child: Container(
                       padding: const EdgeInsets.all(6),
                       decoration: BoxDecoration(
-                        color: Colors.white.withOpacity(0.3),
+                        color: Theme.of(
+                          context,
+                        ).colorScheme.surface.withOpacity(0.3),
                         shape: BoxShape.circle,
                       ),
                       child: Icon(
@@ -1300,12 +1564,3 @@ class _NavigationScreenState extends State<NavigationScreen> {
     );
   }
 }
-
-
-
-
-
-
-
-
-

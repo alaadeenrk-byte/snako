@@ -8,6 +8,12 @@ class MenuItem {
   final double price;
   final double deliveryFee; // Dynamic delivery fee per menu item
   final String? imageUrl;
+
+  /// Up to 3 photos of the dish; the first is also [imageUrl].
+  final List<String> imageUrls;
+
+  /// How many were delivered (kept by the server); used for "most ordered".
+  final int orderCount;
   final List<String> categories;
   final bool isAvailable;
   final List<String> allergens;
@@ -25,6 +31,8 @@ class MenuItem {
     required this.price,
     this.deliveryFee = 0.0, // Default to 0, restaurant can set per item
     this.imageUrl,
+    this.imageUrls = const [],
+    this.orderCount = 0,
     this.categories = const [],
     this.isAvailable = true,
     this.allergens = const [],
@@ -45,6 +53,8 @@ class MenuItem {
       price: (data['price'] ?? 0.0).toDouble(),
       deliveryFee: (data['deliveryFee'] ?? 0.0).toDouble(),
       imageUrl: data['imageUrl'],
+      imageUrls: _urls(data['imageUrls']),
+      orderCount: (data['orderCount'] as num?)?.toInt() ?? 0,
       categories: List<String>.from(data['categories'] ?? []),
       isAvailable: data['isAvailable'] ?? true,
       allergens: List<String>.from(data['allergens'] ?? []),
@@ -64,6 +74,7 @@ class MenuItem {
       'price': price,
       'deliveryFee': deliveryFee,
       'imageUrl': imageUrl,
+      'imageUrls': imageUrls,
       'categories': categories,
       'isAvailable': isAvailable,
       'allergens': allergens,
@@ -88,6 +99,8 @@ class MenuItem {
       price: (map['price'] ?? 0.0).toDouble(),
       deliveryFee: (map['deliveryFee'] ?? 0.0).toDouble(),
       imageUrl: map['imageUrl'],
+      imageUrls: _urls(map['imageUrls']),
+      orderCount: (map['orderCount'] as num?)?.toInt() ?? 0,
       categories: List<String>.from(map['categories'] ?? []),
       isAvailable: map['isAvailable'] ?? true,
       allergens: List<String>.from(map['allergens'] ?? []),
@@ -102,6 +115,17 @@ class MenuItem {
           : DateTime.now(),
     );
   }
+
+  static List<String> _urls(Object? value) =>
+      value is List
+          ? value.whereType<String>().where((u) => u.isNotEmpty).toList()
+          : const [];
+
+  /// Every photo of the dish (older dishes have only [imageUrl]).
+  List<String> get images =>
+      imageUrls.isNotEmpty
+          ? imageUrls
+          : [if (imageUrl != null && imageUrl!.isNotEmpty) imageUrl!];
 
   // Getter for category (singular) for backward compatibility
   String get category => categories.isNotEmpty ? categories.first : '';
@@ -131,6 +155,8 @@ class MenuItem {
       price: price ?? this.price,
       deliveryFee: deliveryFee ?? this.deliveryFee,
       imageUrl: imageUrl ?? this.imageUrl,
+      imageUrls: imageUrls,
+      orderCount: orderCount,
       categories: categories ?? this.categories,
       isAvailable: isAvailable ?? this.isAvailable,
       allergens: allergens ?? this.allergens,

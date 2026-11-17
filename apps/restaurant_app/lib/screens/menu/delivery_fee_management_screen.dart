@@ -10,17 +10,21 @@ class DeliveryFeeManagementScreen extends StatefulWidget {
   const DeliveryFeeManagementScreen({super.key});
 
   @override
-  State<DeliveryFeeManagementScreen> createState() => _DeliveryFeeManagementScreenState();
+  State<DeliveryFeeManagementScreen> createState() =>
+      _DeliveryFeeManagementScreenState();
 }
 
-class _DeliveryFeeManagementScreenState extends State<DeliveryFeeManagementScreen> {
+class _DeliveryFeeManagementScreenState
+    extends State<DeliveryFeeManagementScreen> {
   final _formKey = GlobalKey<FormState>();
   final _searchController = TextEditingController();
-  
+
   String _selectedCategory = 'All';
   String _sortBy = 'name';
   bool _sortAscending = true;
-  
+
+  String _tr(String text) => AppStrings.translate(context, text);
+
   @override
   void initState() {
     super.initState();
@@ -31,19 +35,19 @@ class _DeliveryFeeManagementScreenState extends State<DeliveryFeeManagementScree
       }
     });
   }
-  
+
   @override
   void dispose() {
     _searchController.dispose();
     super.dispose();
   }
-  
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Delivery Fee Management'),
-        backgroundColor: Colors.orange,
+        title: Text(_tr('Delivery Fee Management')),
+        backgroundColor: SnakoColors.harissa,
         foregroundColor: Colors.white,
         actions: [
           IconButton(
@@ -51,7 +55,9 @@ class _DeliveryFeeManagementScreenState extends State<DeliveryFeeManagementScree
             onPressed: () {
               final authProvider = context.read<AuthProvider>();
               if (authProvider.user != null) {
-                context.read<MenuProvider>().loadMenuItems(authProvider.user!.id);
+                context.read<MenuProvider>().loadMenuItems(
+                  authProvider.user!.id,
+                );
               }
             },
           ),
@@ -60,7 +66,7 @@ class _DeliveryFeeManagementScreenState extends State<DeliveryFeeManagementScree
       body: Consumer<MenuProvider>(
         builder: (context, menuProvider, child) {
           if (menuProvider.isLoading) {
-            return const LoadingWidget(message: 'Loading menu items...');
+            return LoadingWidget(message: _tr('Loading menu items...'));
           }
 
           if (menuProvider.error != null) {
@@ -81,23 +87,26 @@ class _DeliveryFeeManagementScreenState extends State<DeliveryFeeManagementScree
             children: [
               // Search and filter section
               _buildSearchAndFilterSection(),
-              
+
               // Menu items list
               Expanded(
-                child: menuItems.isEmpty
-                    ? const EmptyStateWidget(
-                        title: 'No menu items found',
-                        message: 'Add menu items to manage delivery fees',
-                        icon: Icons.restaurant_menu,
-                      )
-                    : ListView.builder(
-                        padding: const EdgeInsets.all(16),
-                        itemCount: menuItems.length,
-                        itemBuilder: (context, index) {
-                          final menuItem = menuItems[index];
-                          return _buildMenuItemCard(menuItem);
-                        },
-                      ),
+                child:
+                    menuItems.isEmpty
+                        ? EmptyStateWidget(
+                          title: _tr('No menu items found'),
+                          message: _tr(
+                            'Add menu items to manage delivery fees',
+                          ),
+                          icon: Icons.restaurant_menu,
+                        )
+                        : ListView.builder(
+                          padding: const EdgeInsets.all(16),
+                          itemCount: menuItems.length,
+                          itemBuilder: (context, index) {
+                            final menuItem = menuItems[index];
+                            return _buildMenuItemCard(menuItem);
+                          },
+                        ),
               ),
             ],
           );
@@ -105,15 +114,13 @@ class _DeliveryFeeManagementScreenState extends State<DeliveryFeeManagementScree
       ),
     );
   }
-  
+
   Widget _buildSearchAndFilterSection() {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: Colors.grey.shade50,
-        border: Border(
-          bottom: BorderSide(color: Colors.grey.shade200),
-        ),
+        border: Border(bottom: BorderSide(color: Colors.grey.shade200)),
       ),
       child: Column(
         children: [
@@ -121,17 +128,18 @@ class _DeliveryFeeManagementScreenState extends State<DeliveryFeeManagementScree
           TextField(
             controller: _searchController,
             decoration: InputDecoration(
-              hintText: 'Search menu items...',
+              hintText: _tr('Search menu items...'),
               prefixIcon: const Icon(Icons.search),
-              suffixIcon: _searchController.text.isNotEmpty
-                  ? IconButton(
-                      icon: const Icon(Icons.clear),
-                      onPressed: () {
-                        _searchController.clear();
-                        setState(() {});
-                      },
-                    )
-                  : null,
+              suffixIcon:
+                  _searchController.text.isNotEmpty
+                      ? IconButton(
+                        icon: const Icon(Icons.clear),
+                        onPressed: () {
+                          _searchController.clear();
+                          setState(() {});
+                        },
+                      )
+                      : null,
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(8),
               ),
@@ -141,7 +149,7 @@ class _DeliveryFeeManagementScreenState extends State<DeliveryFeeManagementScree
             },
           ),
           const SizedBox(height: 12),
-          
+
           // Filter and sort row
           Row(
             children: [
@@ -149,17 +157,29 @@ class _DeliveryFeeManagementScreenState extends State<DeliveryFeeManagementScree
               Expanded(
                 child: DropdownButtonFormField<String>(
                   value: _selectedCategory,
-                  decoration: const InputDecoration(
-                    labelText: 'Category',
+                  decoration: InputDecoration(
+                    labelText: _tr('Category'),
                     border: OutlineInputBorder(),
-                    contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                    contentPadding: EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 8,
+                    ),
                   ),
-                  items: ['All', 'Appetizers', 'Main Course', 'Desserts', 'Beverages']
-                      .map((category) => DropdownMenuItem(
-                            value: category,
-                            child: Text(category),
-                          ))
-                      .toList(),
+                  items:
+                      [
+                            'All',
+                            'Appetizers',
+                            'Main Course',
+                            'Desserts',
+                            'Beverages',
+                          ]
+                          .map(
+                            (category) => DropdownMenuItem(
+                              value: category,
+                              child: Text(_tr(category)),
+                            ),
+                          )
+                          .toList(),
                   onChanged: (value) {
                     setState(() {
                       _selectedCategory = value!;
@@ -168,20 +188,26 @@ class _DeliveryFeeManagementScreenState extends State<DeliveryFeeManagementScree
                 ),
               ),
               const SizedBox(width: 12),
-              
+
               // Sort dropdown
               Expanded(
                 child: DropdownButtonFormField<String>(
                   value: _sortBy,
-                  decoration: const InputDecoration(
-                    labelText: 'Sort by',
+                  decoration: InputDecoration(
+                    labelText: _tr('Sort by'),
                     border: OutlineInputBorder(),
-                    contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                    contentPadding: EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 8,
+                    ),
                   ),
                   items: [
-                    DropdownMenuItem(value: 'name', child: const Text('Name')),
-                    DropdownMenuItem(value: 'price', child: const Text('Price')),
-                    DropdownMenuItem(value: 'deliveryFee', child: const Text('Delivery Fee')),
+                    DropdownMenuItem(value: 'name', child: Text(_tr('Name'))),
+                    DropdownMenuItem(value: 'price', child: Text(_tr('Price'))),
+                    DropdownMenuItem(
+                      value: 'deliveryFee',
+                      child: Text(_tr('Delivery Fee')),
+                    ),
                   ],
                   onChanged: (value) {
                     setState(() {
@@ -191,10 +217,12 @@ class _DeliveryFeeManagementScreenState extends State<DeliveryFeeManagementScree
                 ),
               ),
               const SizedBox(width: 8),
-              
+
               // Sort direction
               IconButton(
-                icon: Icon(_sortAscending ? Icons.arrow_upward : Icons.arrow_downward),
+                icon: Icon(
+                  _sortAscending ? Icons.arrow_upward : Icons.arrow_downward,
+                ),
                 onPressed: () {
                   setState(() {
                     _sortAscending = !_sortAscending;
@@ -207,7 +235,7 @@ class _DeliveryFeeManagementScreenState extends State<DeliveryFeeManagementScree
       ),
     );
   }
-  
+
   Widget _buildMenuItemCard(MenuItem menuItem) {
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
@@ -227,21 +255,22 @@ class _DeliveryFeeManagementScreenState extends State<DeliveryFeeManagementScree
                     borderRadius: BorderRadius.circular(8),
                     color: Colors.grey.shade200,
                   ),
-                  child: menuItem.imageUrl != null
-                      ? ClipRRect(
-                          borderRadius: BorderRadius.circular(8),
-                          child: Image.network(
-                            menuItem.imageUrl!,
-                            fit: BoxFit.cover,
-                            errorBuilder: (context, error, stackTrace) {
-                              return const Icon(Icons.restaurant, size: 30);
-                            },
-                          ),
-                        )
-                      : const Icon(Icons.restaurant, size: 30),
+                  child:
+                      menuItem.imageUrl != null
+                          ? ClipRRect(
+                            borderRadius: BorderRadius.circular(8),
+                            child: Image.network(
+                              menuItem.imageUrl!,
+                              fit: BoxFit.cover,
+                              errorBuilder: (context, error, stackTrace) {
+                                return const Icon(Icons.restaurant, size: 30);
+                              },
+                            ),
+                          )
+                          : const Icon(Icons.restaurant, size: 30),
                 ),
                 const SizedBox(width: 12),
-                
+
                 // Menu item details
                 Expanded(
                   child: Column(
@@ -266,10 +295,16 @@ class _DeliveryFeeManagementScreenState extends State<DeliveryFeeManagementScree
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        'Price: ${Formatters.formatHungarianForint(menuItem.price)}',
-                        style: const TextStyle(
+                        AppStrings.format(
+                          context,
+                          'Price: {amount}',
+                          values: {
+                            'amount': Formatters.formatPrice(menuItem.price),
+                          },
+                        ),
+                        style: TextStyle(
                           fontWeight: FontWeight.w500,
-                          color: Colors.green,
+                          color: Theme.of(context).colorScheme.onSurface,
                         ),
                       ),
                     ],
@@ -278,27 +313,33 @@ class _DeliveryFeeManagementScreenState extends State<DeliveryFeeManagementScree
               ],
             ),
             const SizedBox(height: 16),
-            
+
             // Delivery fee section
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: Colors.blue.shade50,
+                color: SnakoColors.harissa.withValues(alpha: 0.08),
                 borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: Colors.blue.shade200),
+                border: Border.all(
+                  color: SnakoColors.harissa.withValues(alpha: 0.2),
+                ),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Row(
                     children: [
-                      Icon(Icons.local_shipping, color: Colors.blue.shade700, size: 20),
+                      Icon(
+                        Icons.local_shipping,
+                        color: SnakoColors.harissa,
+                        size: 20,
+                      ),
                       const SizedBox(width: 8),
                       Text(
-                        'Delivery Fee',
+                        _tr('Delivery Fee'),
                         style: TextStyle(
                           fontWeight: FontWeight.bold,
-                          color: Colors.blue.shade700,
+                          color: Theme.of(context).colorScheme.primary,
                         ),
                       ),
                     ],
@@ -308,18 +349,29 @@ class _DeliveryFeeManagementScreenState extends State<DeliveryFeeManagementScree
                     children: [
                       Expanded(
                         child: Text(
-                          'Current: ${Formatters.formatHungarianForint(menuItem.deliveryFee)}',
+                          AppStrings.format(
+                            context,
+                            'Current: {amount}',
+                            values: {
+                              'amount': Formatters.formatPrice(
+                                menuItem.deliveryFee,
+                              ),
+                            },
+                          ),
                           style: const TextStyle(fontSize: 16),
                         ),
                       ),
                       ElevatedButton.icon(
                         onPressed: () => _showDeliveryFeeDialog(menuItem),
                         icon: const Icon(Icons.edit, size: 16),
-                        label: const Text('Edit'),
+                        label: Text(_tr('Edit')),
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: Colors.blue,
+                          backgroundColor: SnakoColors.harissa,
                           foregroundColor: Colors.white,
-                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 8,
+                          ),
                         ),
                       ),
                     ],
@@ -327,7 +379,7 @@ class _DeliveryFeeManagementScreenState extends State<DeliveryFeeManagementScree
                 ],
               ),
             ),
-            
+
             // Categories and status
             const SizedBox(height: 12),
             Row(
@@ -336,37 +388,52 @@ class _DeliveryFeeManagementScreenState extends State<DeliveryFeeManagementScree
                 Expanded(
                   child: Wrap(
                     spacing: 4,
-                    children: menuItem.categories.take(3).map((category) {
-                      return Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                        decoration: BoxDecoration(
-                          color: Colors.orange.shade100,
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Text(
-                          category,
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: Colors.orange.shade700,
-                          ),
-                        ),
-                      );
-                    }).toList(),
+                    children:
+                        menuItem.categories.take(3).map((category) {
+                          return Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 4,
+                            ),
+                            decoration: BoxDecoration(
+                              color: SnakoColors.harissa.withValues(
+                                alpha: 0.12,
+                              ),
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Text(
+                              _tr(category),
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: Theme.of(context).colorScheme.primary,
+                              ),
+                            ),
+                          );
+                        }).toList(),
                   ),
                 ),
-                
+
                 // Availability status
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 4,
+                  ),
                   decoration: BoxDecoration(
-                    color: menuItem.isAvailable ? Colors.green.shade100 : Colors.red.shade100,
+                    color:
+                        menuItem.isAvailable
+                            ? SnakoColors.mintTea.withValues(alpha: 0.12)
+                            : SnakoColors.harissa.withValues(alpha: 0.12),
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Text(
-                    menuItem.isAvailable ? 'Available' : 'Unavailable',
+                    _tr(menuItem.isAvailable ? 'Available' : 'Unavailable'),
                     style: TextStyle(
                       fontSize: 12,
-                      color: menuItem.isAvailable ? Colors.green.shade700 : Colors.red.shade700,
+                      color:
+                          menuItem.isAvailable
+                              ? Theme.of(context).colorScheme.onSurface
+                              : Theme.of(context).colorScheme.primary,
                       fontWeight: FontWeight.w500,
                     ),
                   ),
@@ -378,113 +445,141 @@ class _DeliveryFeeManagementScreenState extends State<DeliveryFeeManagementScree
       ),
     );
   }
-  
+
   void _showDeliveryFeeDialog(MenuItem menuItem) {
-    final controller = TextEditingController(text: menuItem.deliveryFee.toString());
-    
+    final controller = TextEditingController(
+      text: menuItem.deliveryFee.toString(),
+    );
+
     showDialog(
       context: context,
-      builder: (context) => AlertDialog(
-        title: Text('Set Delivery Fee for ${menuItem.name}'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              'Current delivery fee: ${Formatters.formatHungarianForint(menuItem.deliveryFee)}',
-              style: const TextStyle(fontSize: 14, color: Colors.grey),
-            ),
-            const SizedBox(height: 16),
-            TextField(
-              controller: controller,
-              decoration: const InputDecoration(
-                labelText: 'New Delivery Fee (HUF)',
-                border: OutlineInputBorder(),
-                prefixText: 'Ft ',
+      builder:
+          (context) => AlertDialog(
+            title: Text(
+              AppStrings.format(
+                context,
+                'Set Delivery Fee for {name}',
+                values: {'name': menuItem.name},
               ),
-              keyboardType: TextInputType.number,
             ),
-            const SizedBox(height: 8),
-            Text(
-              'Enter 0 for free delivery, or set a custom fee',
-              style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Cancel'),
-          ),
-          ElevatedButton(
-            onPressed: () {
-              final newFee = double.tryParse(controller.text);
-              if (newFee != null && newFee >= 0) {
-                _updateDeliveryFee(menuItem, newFee);
-                Navigator.of(context).pop();
-              } else {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text('Please enter a valid delivery fee'),
-                    backgroundColor: Colors.red,
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  AppStrings.format(
+                    context,
+                    'Current delivery fee: {fee}',
+                    values: {
+                      'fee': Formatters.formatPrice(menuItem.deliveryFee),
+                    },
                   ),
-                );
-              }
-            },
-            child: const Text('Update'),
+                  style: const TextStyle(fontSize: 14, color: Colors.grey),
+                ),
+                const SizedBox(height: 16),
+                TextField(
+                  controller: controller,
+                  decoration: InputDecoration(
+                    labelText: _tr('New Delivery Fee (DZD)'),
+                    border: OutlineInputBorder(),
+                    prefixText: 'DZD ',
+                  ),
+                  keyboardType: TextInputType.number,
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  _tr('Enter 0 for free delivery, or set a custom fee'),
+                  style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+                ),
+              ],
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(context).pop(),
+                child: Text(_tr('Cancel')),
+              ),
+              ElevatedButton(
+                onPressed: () {
+                  final newFee = double.tryParse(controller.text);
+                  if (newFee != null && newFee >= 0) {
+                    _updateDeliveryFee(menuItem, newFee);
+                    Navigator.of(context).pop();
+                  } else {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text(_tr('Please enter a valid delivery fee')),
+                        backgroundColor: SnakoColors.harissa,
+                      ),
+                    );
+                  }
+                },
+                child: Text(_tr('Update')),
+              ),
+            ],
           ),
-        ],
-      ),
     );
   }
-  
+
   void _updateDeliveryFee(MenuItem menuItem, double newFee) {
     final menuProvider = context.read<MenuProvider>();
-    
+
     final updatedMenuItem = menuItem.copyWith(
       deliveryFee: newFee,
       updatedAt: DateTime.now(),
     );
-    
+
     menuProvider.updateMenuItem(updatedMenuItem).then((_) {
       if (menuProvider.error == null) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Delivery fee updated to ${Formatters.formatHungarianForint(newFee)}'),
-            backgroundColor: Colors.green,
+            content: Text(
+              AppStrings.format(
+                context,
+                'Delivery fee updated to {fee}',
+                values: {'fee': Formatters.formatPrice(newFee)},
+              ),
+            ),
+            backgroundColor: SnakoColors.mintTea,
           ),
         );
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Failed to update delivery fee: ${menuProvider.error}'),
-            backgroundColor: Colors.red,
+            content: Text(
+              AppStrings.format(
+                context,
+                'Failed to update delivery fee: {error}',
+                values: {'error': menuProvider.error ?? ''},
+              ),
+            ),
+            backgroundColor: SnakoColors.harissa,
           ),
         );
       }
     });
   }
-  
+
   List<MenuItem> _filterAndSortMenuItems(List<MenuItem> menuItems) {
-    var filtered = menuItems.where((item) {
-      // Search filter
-      final searchQuery = _searchController.text.toLowerCase();
-      if (searchQuery.isNotEmpty) {
-        if (!item.name.toLowerCase().contains(searchQuery) &&
-            !item.description.toLowerCase().contains(searchQuery)) {
-          return false;
-        }
-      }
-      
-      // Category filter
-      if (_selectedCategory != 'All') {
-        if (!item.categories.contains(_selectedCategory)) {
-          return false;
-        }
-      }
-      
-      return true;
-    }).toList();
-    
+    var filtered =
+        menuItems.where((item) {
+          // Search filter
+          final searchQuery = _searchController.text.toLowerCase();
+          if (searchQuery.isNotEmpty) {
+            if (!item.name.toLowerCase().contains(searchQuery) &&
+                !item.description.toLowerCase().contains(searchQuery)) {
+              return false;
+            }
+          }
+
+          // Category filter
+          if (_selectedCategory != 'All') {
+            if (!item.categories.contains(_selectedCategory)) {
+              return false;
+            }
+          }
+
+          return true;
+        }).toList();
+
     // Sort
     filtered.sort((a, b) {
       int comparison = 0;
@@ -501,15 +596,7 @@ class _DeliveryFeeManagementScreenState extends State<DeliveryFeeManagementScree
       }
       return _sortAscending ? comparison : -comparison;
     });
-    
+
     return filtered;
   }
 }
-
-
-
-
-
-
-
-

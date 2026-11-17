@@ -1,5 +1,5 @@
 name: shared_widgets
-description: "Shared widgets for the Food Delivery Application System"
+description: "Shared widgets for the snako food delivery platform"
 version: 0.0.1
 homepage:
 
@@ -10,6 +10,20 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  shared_utils:
+    path: ../shared_utils
+  shared_services:
+    path: ../shared_services
+  shared_models:
+    path: ../shared_models
+  image_picker: ^1.0.4
+  geolocator: ^10.1.0
+  firebase_auth: ^4.17.8
+  firebase_messaging: ^14.7.10
+  http: ^1.1.2
+  url_launcher: ^6.2.2
+  shared_preferences: ^2.2.2
+  package_info_plus: ^8.0.0
 
 dev_dependencies:
   flutter_test:
@@ -21,6 +35,28 @@ dev_dependencies:
 
 # The following section is specific to Flutter packages.
 flutter:
+  assets:
+    - assets/brand/
+
+  fonts:
+    - family: Cairo
+      fonts:
+        - asset: assets/fonts/Cairo.ttf
+    - family: Fraunces
+      fonts:
+        - asset: assets/fonts/Fraunces.ttf
+    - family: NotoNaskhArabic
+      fonts:
+        - asset: assets/fonts/NotoNaskhArabic.ttf
+          weight: 700
+    # Snako icons: the Algerian dinar symbol (SnakoIcons.dinar).
+    - family: SnakoIcons
+      fonts:
+        - asset: assets/fonts/SnakoIcons.ttf
+    # The dinar symbol sized for text, next to prices (Formatters.dinarSymbol).
+    - family: SnakoCurrency
+      fonts:
+        - asset: assets/fonts/SnakoCurrency.ttf
 
   # To add assets to your package, add an assets section, like this:
   # assets:

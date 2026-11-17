@@ -26,61 +26,69 @@ class OrderProvider extends ChangeNotifier {
   void loadRestaurantOrders(String restaurantId) {
     // Cancel existing subscription if any
     _ordersSubscription?.cancel();
-    
+
     // Fetch orders directly (more reliable than stream)
     _fetchOrdersDirectly(restaurantId);
-    
+
     // Also set up stream for real-time updates
-    _ordersSubscription = _firestoreService.getRestaurantOrders(restaurantId).listen(
-      (orders) {
-        _orders = orders;
-        _isLoading = false;
-        notifyListeners();
-      },
-      onError: (e, stackTrace) {
-        print('Stream error: $e');
-        _error = e.toString();
-        _isLoading = false;
-        notifyListeners();
-      },
-      cancelOnError: false,
-    );
+    _ordersSubscription = _firestoreService
+        .getRestaurantOrders(restaurantId)
+        .listen(
+          (orders) {
+            _orders = orders;
+            _isLoading = false;
+            notifyListeners();
+          },
+          onError: (e, stackTrace) {
+            print('Stream error: $e');
+            _error = e.toString();
+            _isLoading = false;
+            notifyListeners();
+          },
+          cancelOnError: false,
+        );
   }
-  
+
   Future<void> _fetchOrdersDirectly(String restaurantId) async {
     try {
       _isLoading = true;
       _error = null;
       notifyListeners();
-      
+
       print(' DIRECT FETCH: Getting orders for restaurant $restaurantId');
       final firestore = FirebaseFirestore.instance;
-      final snapshot = await firestore
-          .collection('orders')
-          .where('restaurantId', isEqualTo: restaurantId)
-          .get();
-      
-      print(' DIRECT FETCH: Found ${snapshot.docs.length} documents in Firestore');
-      
+      final snapshot =
+          await firestore
+              .collection('orders')
+              .where('restaurantId', isEqualTo: restaurantId)
+              .get();
+
+      print(
+        ' DIRECT FETCH: Found ${snapshot.docs.length} documents in Firestore',
+      );
+
       final orders = <models.Order>[];
       int unassignedCount = 0;
-      
+
       for (final doc in snapshot.docs) {
         try {
           final data = doc.data();
           final order = models.Order.fromFirestore(doc);
-          
+
           // Check if deleted
-          if (order.specialInstructions?.contains('[DELETED BY RESTAURANT]') ?? false) {
+          if (order.specialInstructions?.contains('[DELETED BY RESTAURANT]') ??
+              false) {
             continue;
           }
-          
+
           orders.add(order);
-          
+
           // Check if unassigned
           if (order.driverId == null) {
             unassignedCount++;
-            print(' WARNING: UNASSIGNED ORDER: ${doc.id.substring(0, 8)} status=${order.status.name}');
+            print(
+              ' WARNING: UNASSIGNED ORDER: ${doc.id.substring(0, 8)} status=${order.status.name}',
+            );
             print('   Raw data driverId: ${data['driverId']}');
             print('   Parsed driverId: ${order.driverId}');
           }
@@ -88,13 +96,15 @@ class OrderProvider extends ChangeNotifier {
           print(' Error parsing order ${doc.id}: $e');
         }
       }
-      
-      print(' DIRECT FETCH RESULT: ${orders.length} orders, ${unassignedCount} unassigned');
-      
+
+      print(
+        ' DIRECT FETCH RESULT: ${orders.length} orders, ${unassignedCount} unassigned',
+      );
+
       _orders = orders;
       _isLoading = false;
       notifyListeners();
-      
+
       print(' Orders list updated, UI should refresh');
     } catch (e, stackTrace) {
       print(' ERROR in direct fetch: $e');
@@ -104,7 +114,7 @@ class OrderProvider extends ChangeNotifier {
       notifyListeners();
     }
   }
-  
+
   /// Force refresh orders by reloading the stream
   void refreshOrders(String restaurantId) {
     print(' Force refreshing orders for restaurant: $restaurantId');
@@ -131,14 +141,14 @@ class OrderProvider extends ChangeNotifier {
 
       final index = _orders.indexWhere((order) => order.id == orderId);
       if (index != -1) {
-        // Update the order with the new status from the service
+        // The driver has only been offered the order (pendingDriverId);
+        // driverId is set when they accept, so do not fake it locally.
         _orders[index] = _orders[index].copyWith(
-          driverId: driverId,
-          status: models.OrderStatus.confirmed, // The service will set the appropriate status
+          status: models.OrderStatus.confirmed,
           updatedAt: DateTime.now(),
         );
       }
-      
+
       _isLoading = false;
       notifyListeners();
     } catch (e) {
@@ -149,13 +159,19 @@ class OrderProvider extends ChangeNotifier {
     }
   }
 
-  Future<void> updateOrderStatus(String orderId, models.OrderStatus status) async {
+  Future<void> updateOrderStatus(
+    String orderId,
+    models.OrderStatus status,
+  ) async {
     try {
       _isLoading = true;
       _error = null;
       notifyListeners();
 
-      await _firestoreService.updateOrderStatus(orderId, status.toString().split('.').last);
+      await _firestoreService.updateOrderStatus(
+        orderId,
+        status.toString().split('.').last,
+      );
 
       final index = _orders.indexWhere((order) => order.id == orderId);
       if (index != -1) {
@@ -164,7 +180,7 @@ class OrderProvider extends ChangeNotifier {
           updatedAt: DateTime.now(),
         );
       }
-      
+
       _isLoading = false;
       notifyListeners();
     } catch (e) {
@@ -197,10 +213,10 @@ class OrderProvider extends ChangeNotifier {
       notifyListeners();
 
       await _firestoreService.deleteOrder(orderId, 'restaurant');
-      
+
       // Remove from local list
       _orders.removeWhere((order) => order.id == orderId);
-      
+
       _isLoading = false;
       notifyListeners();
       return true;
@@ -221,10 +237,10 @@ class OrderProvider extends ChangeNotifier {
       for (String orderId in orderIds) {
         await _firestoreService.deleteOrder(orderId, 'restaurant');
       }
-      
+
       // Remove from local list
       _orders.removeWhere((order) => orderIds.contains(order.id));
-      
+
       _isLoading = false;
       notifyListeners();
       return true;
@@ -251,7 +267,7 @@ class OrderProvider extends ChangeNotifier {
 
       // Mark all current orders as hidden (only affects UI, not database)
       _hiddenOrderIds.addAll(_orders.map((order) => order.id));
-      
+
       _isLoading = false;
       notifyListeners();
       return true;
@@ -271,20 +287,30 @@ class OrderProvider extends ChangeNotifier {
 
   /// Get visible orders (excluding hidden ones)
   List<models.Order> get visibleOrders {
-    return _orders.where((order) => !_hiddenOrderIds.contains(order.id)).toList();
+    return _orders
+        .where((order) => !_hiddenOrderIds.contains(order.id))
+        .toList();
   }
 
-  List<models.Order> get pendingOrders => _orders.where((order) => order.status == models.OrderStatus.pending).toList();
-  List<models.Order> get confirmedOrders => _orders.where((order) => order.status == models.OrderStatus.confirmed).toList();
-  List<models.Order> get preparingOrders => _orders.where((order) => order.status == models.OrderStatus.preparing).toList();
-  List<models.Order> get readyOrders => _orders.where((order) => order.status == models.OrderStatus.ready).toList();
+  List<models.Order> get pendingOrders =>
+      _orders
+          .where((order) => order.status == models.OrderStatus.pending)
+          .toList();
+  List<models.Order> get confirmedOrders =>
+      _orders
+          .where((order) => order.status == models.OrderStatus.confirmed)
+          .toList();
+  List<models.Order> get preparingOrders =>
+      _orders
+          .where((order) => order.status == models.OrderStatus.preparing)
+          .toList();
+  List<models.Order> get readyOrders =>
+      _orders
+          .where((order) => order.status == models.OrderStatus.ready)
+          .toList();
 
   void clearError() {
     _error = null;
     notifyListeners();
   }
-
 }
-
-
-

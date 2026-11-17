@@ -6,6 +6,7 @@ import 'package:shared_models/shared_models.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../providers/order_provider.dart';
 import 'assign_driver_screen.dart';
+import '../../widgets/order_actions.dart';
 
 class OrderDetailScreen extends StatefulWidget {
   const OrderDetailScreen({super.key});
@@ -34,19 +35,25 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
   Widget build(BuildContext context) {
     if (_order == null) {
       return Scaffold(
-        appBar: AppBar(title: const Text('Order Details')),
-        body: const Center(
-          child: Text('Order not found'),
+        appBar: AppBar(
+          title: Text(AppStrings.translate(context, 'Order Details')),
+        ),
+        body: Center(
+          child: Text(AppStrings.translate(context, 'Order not found')),
         ),
       );
     }
 
     return Scaffold(
       appBar: AppBar(
-        title: Text('Order #${_order!.id.substring(0, 8)}'),
-        actions: [
-          _buildStatusActions(),
-        ],
+        title: Text(
+          AppStrings.format(
+            context,
+            'Order #{id}',
+            values: {'id': _order!.id.substring(0, 8)},
+          ),
+        ),
+        actions: [_buildStatusActions()],
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
@@ -70,14 +77,27 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            Formatters.formatOrderStatus(_order!.status.name),
-                            style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                            AppStrings.translate(
+                              context,
+                              Formatters.formatOrderStatus(_order!.status.name),
+                            ),
+                            style: Theme.of(
+                              context,
+                            ).textTheme.headlineSmall?.copyWith(
                               fontWeight: FontWeight.bold,
                               color: _getStatusColor(_order!.status),
                             ),
                           ),
                           Text(
-                            'Order placed ${Formatters.formatRelativeTime(_order!.createdAt)}',
+                            AppStrings.format(
+                              context,
+                              'Order placed {time}',
+                              values: {
+                                'time': Formatters.formatRelativeTime(
+                                  _order!.createdAt,
+                                ),
+                              },
+                            ),
                             style: TextStyle(color: Colors.grey[600]),
                           ),
                         ],
@@ -94,26 +114,24 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
               width: double.infinity,
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                color: Colors.blue.shade50,
+                color: SnakoColors.harissa.withValues(alpha: 0.08),
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: Colors.blue.shade200),
+                border: Border.all(
+                  color: SnakoColors.harissa.withValues(alpha: 0.2),
+                ),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Row(
                     children: [
-                      Icon(
-                        Icons.person,
-                        color: Colors.blue.shade700,
-                        size: 24,
-                      ),
+                      Icon(Icons.person, color: SnakoColors.harissa, size: 24),
                       const SizedBox(width: 8),
                       Text(
-                        'Customer Information',
+                        AppStrings.translate(context, 'Customer Information'),
                         style: Theme.of(context).textTheme.titleLarge?.copyWith(
                           fontWeight: FontWeight.bold,
-                          color: Colors.blue.shade700,
+                          color: SnakoColors.harissa,
                         ),
                       ),
                     ],
@@ -157,11 +175,14 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                       children: [
                         Expanded(
                           child: ElevatedButton.icon(
-                            onPressed: () => _callCustomer(_order!.customerPhone!),
+                            onPressed:
+                                () => _callCustomer(_order!.customerPhone!),
                             icon: const Icon(Icons.phone, size: 18),
-                            label: const Text('Call Customer'),
+                            label: Text(
+                              AppStrings.translate(context, 'Call Customer'),
+                            ),
                             style: ElevatedButton.styleFrom(
-                              backgroundColor: Colors.green,
+                              backgroundColor: SnakoColors.mintTea,
                               foregroundColor: Colors.white,
                               padding: const EdgeInsets.symmetric(vertical: 12),
                             ),
@@ -172,10 +193,14 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                           child: OutlinedButton.icon(
                             onPressed: () => _assignDriver(),
                             icon: const Icon(Icons.person_add, size: 18),
-                            label: const Text('Assign Driver'),
+                            label: Text(
+                              AppStrings.translate(context, 'Assign Driver'),
+                            ),
                             style: OutlinedButton.styleFrom(
-                              foregroundColor: Colors.blue,
-                              side: const BorderSide(color: Colors.blue),
+                              foregroundColor: SnakoColors.harissa,
+                              side: const BorderSide(
+                                color: SnakoColors.harissa,
+                              ),
                               padding: const EdgeInsets.symmetric(vertical: 12),
                             ),
                           ),
@@ -189,17 +214,20 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
 
             // Order Items
             Text(
-              'Order Items',
-              style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                fontWeight: FontWeight.bold,
-              ),
+              AppStrings.translate(context, 'Order Items'),
+              style: Theme.of(
+                context,
+              ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 8),
             Card(
               child: Padding(
                 padding: const EdgeInsets.all(16),
                 child: Column(
-                  children: _order!.items.map((item) => _buildOrderItem(item)).toList(),
+                  children:
+                      _order!.items
+                          .map((item) => _buildOrderItem(item))
+                          .toList(),
                 ),
               ),
             ),
@@ -207,10 +235,10 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
 
             // Order Summary
             Text(
-              'Order Summary',
-              style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                fontWeight: FontWeight.bold,
-              ),
+              AppStrings.translate(context, 'Order Summary'),
+              style: Theme.of(
+                context,
+              ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 8),
             Card(
@@ -236,10 +264,10 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
             // Special Instructions
             if (_order!.specialInstructions?.isNotEmpty == true) ...[
               Text(
-                'Special Instructions',
-                style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                  fontWeight: FontWeight.bold,
-                ),
+                AppStrings.translate(context, 'Special Instructions'),
+                style: Theme.of(
+                  context,
+                ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: 8),
               Card(
@@ -264,7 +292,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
           SizedBox(
             width: 80,
             child: Text(
-              '$label:',
+              '${AppStrings.translate(context, label)}:',
               style: const TextStyle(fontWeight: FontWeight.w500),
             ),
           ),
@@ -274,24 +302,25 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     );
   }
 
-  Widget _buildCustomerInfoRow(String label, String value, IconData icon, {bool isAddress = false}) {
+  Widget _buildCustomerInfoRow(
+    String label,
+    String value,
+    IconData icon, {
+    bool isAddress = false,
+  }) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 6),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(
-            icon,
-            size: 20,
-            color: Colors.blue.shade600,
-          ),
+          Icon(icon, size: 20, color: SnakoColors.harissa),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  label,
+                  AppStrings.translate(context, label),
                   style: TextStyle(
                     fontWeight: FontWeight.w600,
                     color: Colors.grey.shade700,
@@ -304,7 +333,10 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                   style: TextStyle(
                     fontSize: isAddress ? 14 : 16,
                     fontWeight: isAddress ? FontWeight.w500 : FontWeight.w600,
-                    color: isAddress ? Colors.blue.shade800 : Colors.black87,
+                    color:
+                        isAddress
+                            ? Theme.of(context).colorScheme.primary
+                            : Colors.black87,
                   ),
                 ),
               ],
@@ -331,10 +363,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                 if (item.specialInstructions?.isNotEmpty == true)
                   Text(
                     item.specialInstructions ?? '',
-                    style: TextStyle(
-                      color: Colors.grey[600],
-                      fontSize: 12,
-                    ),
+                    style: TextStyle(color: Colors.grey[600], fontSize: 12),
                   ),
               ],
             ),
@@ -342,7 +371,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
           Text('${item.quantity}x'),
           const SizedBox(width: 16),
           Text(
-            Formatters.formatHungarianForint(item.price * item.quantity),
+            Formatters.formatPrice(item.price * item.quantity),
             style: const TextStyle(fontWeight: FontWeight.bold),
           ),
         ],
@@ -357,18 +386,18 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           Text(
-            label,
+            AppStrings.translate(context, label),
             style: TextStyle(
               fontWeight: isTotal ? FontWeight.bold : FontWeight.w500,
               fontSize: isTotal ? 16 : 14,
             ),
           ),
           Text(
-            Formatters.formatHungarianForint(amount),
+            Formatters.formatPrice(amount),
             style: TextStyle(
               fontWeight: FontWeight.bold,
               fontSize: isTotal ? 16 : 14,
-              color: isTotal ? Colors.green : null,
+              color: isTotal ? Theme.of(context).colorScheme.onSurface : null,
             ),
           ),
         ],
@@ -383,14 +412,20 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
           mainAxisSize: MainAxisSize.min,
           children: [
             IconButton(
-              icon: const Icon(Icons.check, color: Colors.green),
+              icon: const Icon(Icons.check, color: SnakoColors.mintTea),
               onPressed: () => _acceptOrder(),
-              tooltip: 'Accept Order',
+              tooltip: AppStrings.translate(context, 'Accept Order'),
             ),
             IconButton(
-              icon: const Icon(Icons.cancel, color: Colors.red),
-              onPressed: () => _cancelOrder(),
-              tooltip: 'Cancel Order',
+              icon: const Icon(Icons.cancel, color: SnakoColors.harissa),
+              onPressed:
+                  () => cancelOrderWithReason(
+                    context,
+                    orderId: _order!.id,
+                    cancel:
+                        () => context.read<OrderProvider>().cancelOrder(_order!.id),
+                  ),
+              tooltip: AppStrings.translate(context, 'Cancel Order'),
             ),
           ],
         );
@@ -400,22 +435,22 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
           children: [
             if (_order!.driverId == null)
               IconButton(
-                icon: const Icon(Icons.person_add, color: Colors.orange),
+                icon: const Icon(Icons.person_add, color: SnakoColors.harissa),
                 onPressed: () => _assignDriver(),
-                tooltip: 'Assign Driver',
+                tooltip: AppStrings.translate(context, 'Assign Driver'),
               ),
             IconButton(
-              icon: const Icon(Icons.restaurant, color: Colors.blue),
+              icon: const Icon(Icons.restaurant, color: SnakoColors.harissa),
               onPressed: () => _startPreparing(),
-              tooltip: 'Start Preparing',
+              tooltip: AppStrings.translate(context, 'Start Preparing'),
             ),
           ],
         );
       case OrderStatus.preparing:
         return IconButton(
-          icon: const Icon(Icons.check_circle, color: Colors.green),
+          icon: const Icon(Icons.check_circle, color: SnakoColors.mintTea),
           onPressed: () => _markReady(),
-          tooltip: 'Mark Ready',
+          tooltip: AppStrings.translate(context, 'Mark Ready'),
         );
       default:
         return const SizedBox.shrink();
@@ -426,12 +461,14 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     final orderProvider = context.read<OrderProvider>();
     orderProvider.acceptOrder(_order!.id);
     setState(() {
-      _order = orderProvider.orders.firstWhere((order) => order.id == _order!.id);
+      _order = orderProvider.orders.firstWhere(
+        (order) => order.id == _order!.id,
+      );
     });
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Order accepted'),
-        backgroundColor: Colors.green,
+      SnackBar(
+        content: Text(AppStrings.translate(context, 'Order accepted')),
+        backgroundColor: SnakoColors.mintTea,
       ),
     );
   }
@@ -440,12 +477,16 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     final orderProvider = context.read<OrderProvider>();
     orderProvider.startPreparing(_order!.id);
     setState(() {
-      _order = orderProvider.orders.firstWhere((order) => order.id == _order!.id);
+      _order = orderProvider.orders.firstWhere(
+        (order) => order.id == _order!.id,
+      );
     });
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Order preparation started'),
-        backgroundColor: Colors.blue,
+      SnackBar(
+        content: Text(
+          AppStrings.translate(context, 'Order preparation started'),
+        ),
+        backgroundColor: SnakoColors.harissa,
       ),
     );
   }
@@ -454,12 +495,14 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     final orderProvider = context.read<OrderProvider>();
     orderProvider.markReady(_order!.id);
     setState(() {
-      _order = orderProvider.orders.firstWhere((order) => order.id == _order!.id);
+      _order = orderProvider.orders.firstWhere(
+        (order) => order.id == _order!.id,
+      );
     });
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Order marked as ready'),
-        backgroundColor: Colors.green,
+      SnackBar(
+        content: Text(AppStrings.translate(context, 'Order marked as ready')),
+        backgroundColor: SnakoColors.mintTea,
       ),
     );
   }
@@ -467,39 +510,50 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
   void _cancelOrder() {
     showDialog(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Cancel Order'),
-        content: const Text('Are you sure you want to cancel this order?'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text('No'),
-          ),
-          TextButton(
-            onPressed: () {
-              Navigator.of(context).pop();
-              final orderProvider = context.read<OrderProvider>();
-              orderProvider.cancelOrder(_order!.id);
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text('Order cancelled'),
-                  backgroundColor: Colors.red,
+      builder:
+          (context) => AlertDialog(
+            title: Text(AppStrings.translate(context, 'Cancel Order')),
+            content: Text(
+              AppStrings.translate(
+                context,
+                'Are you sure you want to cancel this order?',
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(context).pop(),
+                child: Text(AppStrings.translate(context, 'No')),
+              ),
+              TextButton(
+                onPressed: () {
+                  Navigator.of(context).pop();
+                  final orderProvider = context.read<OrderProvider>();
+                  orderProvider.cancelOrder(_order!.id);
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(
+                        AppStrings.translate(context, 'Order cancelled'),
+                      ),
+                      backgroundColor: SnakoColors.harissa,
+                    ),
+                  );
+                },
+                child: Text(
+                  AppStrings.translate(context, 'Yes'),
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.primary,
+                  ),
                 ),
-              );
-            },
-            child: const Text('Yes', style: TextStyle(color: Colors.red)),
+              ),
+            ],
           ),
-        ],
-      ),
     );
   }
 
   void _assignDriver() {
     Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (context) => AssignDriverScreen(
-          orderId: _order!.id,
-        ),
+        builder: (context) => AssignDriverScreen(orderId: _order!.id),
       ),
     );
   }
@@ -509,15 +563,21 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
       // Remove any non-digit characters except + for international numbers
       final cleanNumber = phoneNumber.replaceAll(RegExp(r'[^\d+]'), '');
       final Uri phoneUri = Uri(scheme: 'tel', path: cleanNumber);
-      
+
       if (await canLaunchUrl(phoneUri)) {
         await launchUrl(phoneUri);
       } else {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text('Cannot make phone call to $phoneNumber'),
-              backgroundColor: Colors.red,
+              content: Text(
+                AppStrings.format(
+                  context,
+                  'Cannot make phone call to {phone}',
+                  values: {'phone': phoneNumber},
+                ),
+              ),
+              backgroundColor: SnakoColors.harissa,
             ),
           );
         }
@@ -526,8 +586,14 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Error calling customer: $e'),
-            backgroundColor: Colors.red,
+            content: Text(
+              AppStrings.format(
+                context,
+                'Error calling customer: {error}',
+                values: {'error': '$e'},
+              ),
+            ),
+            backgroundColor: SnakoColors.harissa,
           ),
         );
       }
@@ -537,21 +603,21 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
   Color _getStatusColor(OrderStatus status) {
     switch (status) {
       case OrderStatus.pending:
-        return Colors.orange;
+        return SnakoColors.harissa;
       case OrderStatus.confirmed:
-        return Colors.blue;
+        return SnakoColors.harissa;
       case OrderStatus.preparing:
-        return Colors.purple;
+        return SnakoColors.harissa;
       case OrderStatus.ready:
-        return Colors.green;
+        return SnakoColors.mintTea;
       case OrderStatus.pickedup:
-        return Colors.teal;
+        return SnakoColors.mintTea;
       case OrderStatus.pickedUp:
-        return Colors.teal;
+        return SnakoColors.mintTea;
       case OrderStatus.delivered:
-        return Colors.green;
+        return SnakoColors.mintTea;
       case OrderStatus.cancelled:
-        return Colors.red;
+        return SnakoColors.harissa;
     }
   }
 
@@ -576,6 +642,3 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     }
   }
 }
-
-
-

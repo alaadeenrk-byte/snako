@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_widgets/shared_widgets.dart';
+import 'package:shared_utils/shared_utils.dart';
 import 'package:shared_models/shared_models.dart';
 import 'package:shared_services/shared_services.dart';
+import 'package:flutter/foundation.dart';
 import 'package:image_picker/image_picker.dart';
-import 'dart:io';
 import '../../providers/auth_provider.dart';
 import '../../providers/driver_provider.dart';
 
@@ -22,7 +23,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   final _vehicleTypeController = TextEditingController();
   final _licenseNumberController = TextEditingController();
   final ImagePicker _imagePicker = ImagePicker();
-  File? _selectedImage;
+  XFile? _selectedImage;
+  Uint8List? _selectedImageBytes; // preview that also works on the web
   bool _isUploadingImage = false;
   bool _isLoading = false;
 
@@ -52,18 +54,26 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         maxHeight: 512,
         imageQuality: 80,
       );
-      
+
       if (image != null) {
+        final bytes = await image.readAsBytes();
         setState(() {
-          _selectedImage = File(image.path);
+          _selectedImage = image;
+          _selectedImageBytes = bytes;
         });
       }
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Error picking image: ${e.toString()}'),
-            backgroundColor: Colors.red,
+            content: Text(
+              AppStrings.format(
+                context,
+                'Error picking image: {error}',
+                values: {'error': e.toString()},
+              ),
+            ),
+            backgroundColor: SnakoColors.harissa,
           ),
         );
       }
@@ -80,7 +90,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     try {
       final driverProvider = context.read<DriverProvider>();
       final driver = driverProvider.driver;
-      
+
       if (driver != null) {
         final storageService = StorageService();
         final imageUrl = await storageService.uploadProfileImage(
@@ -101,11 +111,16 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
             _selectedImage = null;
             _isUploadingImage = false;
           });
-          
+
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Profile picture updated successfully!'),
-              backgroundColor: Colors.green,
+            SnackBar(
+              content: Text(
+                AppStrings.translate(
+                  context,
+                  'Profile picture updated successfully!',
+                ),
+              ),
+              backgroundColor: SnakoColors.mintTea,
             ),
           );
         }
@@ -115,11 +130,17 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         setState(() {
           _isUploadingImage = false;
         });
-        
+
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Error uploading image: ${e.toString()}'),
-            backgroundColor: Colors.red,
+            content: Text(
+              AppStrings.format(
+                context,
+                'Error uploading image: {error}',
+                values: {'error': e.toString()},
+              ),
+            ),
+            backgroundColor: SnakoColors.harissa,
           ),
         );
       }
@@ -139,17 +160,18 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Edit Profile'),
+        title: Text(AppStrings.translate(context, 'Edit Profile')),
         actions: [
           TextButton(
             onPressed: _isLoading ? null : _saveProfile,
-            child: _isLoading 
-              ? const SizedBox(
-                  width: 20,
-                  height: 20,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                )
-              : const Text('Save'),
+            child:
+                _isLoading
+                    ? const SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                    : Text(AppStrings.translate(context, 'Save')),
           ),
         ],
       ),
@@ -168,15 +190,30 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                       children: [
                         CircleAvatar(
                           radius: 60,
-                          backgroundImage: _selectedImage != null
-                              ? FileImage(_selectedImage!)
-                              : (context.read<DriverProvider>().driver?.profileImageUrl != null
-                                  ? NetworkImage(context.read<DriverProvider>().driver!.profileImageUrl!)
-                                  : null),
-                          child: _selectedImage == null && 
-                                 context.read<DriverProvider>().driver?.profileImageUrl == null
-                              ? const Icon(Icons.person, size: 60)
-                              : null,
+                          backgroundImage:
+                              _selectedImageBytes != null
+                                  ? MemoryImage(_selectedImageBytes!)
+                                  : (context
+                                              .read<DriverProvider>()
+                                              .driver
+                                              ?.profileImageUrl !=
+                                          null
+                                      ? NetworkImage(
+                                        context
+                                            .read<DriverProvider>()
+                                            .driver!
+                                            .profileImageUrl!,
+                                      )
+                                      : null),
+                          child:
+                              _selectedImage == null &&
+                                      context
+                                              .read<DriverProvider>()
+                                              .driver
+                                              ?.profileImageUrl ==
+                                          null
+                                  ? const Icon(Icons.person, size: 60)
+                                  : null,
                         ),
                         if (_isUploadingImage)
                           Positioned.fill(
@@ -196,55 +233,69 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                     ),
                     const SizedBox(height: 16),
                     TextButton.icon(
-                      onPressed: _isUploadingImage ? null : () {
-                        _pickImage().then((_) {
-                          if (_selectedImage != null) {
-                            _uploadProfileImage();
-                          }
-                        });
-                      },
+                      onPressed:
+                          _isUploadingImage
+                              ? null
+                              : () {
+                                _pickImage().then((_) {
+                                  if (_selectedImage != null) {
+                                    _uploadProfileImage();
+                                  }
+                                });
+                              },
                       icon: const Icon(Icons.camera_alt),
-                      label: Text(_isUploadingImage ? 'Uploading...' : 'Change Photo'),
+                      label: Text(
+                        AppStrings.translate(
+                          context,
+                          _isUploadingImage ? 'Uploading...' : 'Change Photo',
+                        ),
+                      ),
                     ),
                   ],
                 ),
               ),
               const SizedBox(height: 32),
-              
+
               // Personal Information
               Text(
-                'Personal Information',
-                style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                  fontWeight: FontWeight.bold,
-                ),
+                AppStrings.translate(context, 'Personal Information'),
+                style: Theme.of(
+                  context,
+                ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: 16),
-              
+
               TextFormField(
                 controller: _nameController,
-                decoration: const InputDecoration(
-                  labelText: 'Full Name',
+                decoration: InputDecoration(
+                  labelText: AppStrings.translate(context, 'Full Name'),
                   border: OutlineInputBorder(),
                 ),
                 validator: (value) {
                   if (value == null || value.isEmpty) {
-                    return 'Please enter your name';
+                    return AppStrings.translateValidation(
+                      context,
+                      'Please enter your name',
+                    );
                   }
                   return null;
                 },
               ),
               const SizedBox(height: 16),
-              
+
               TextFormField(
                 controller: _phoneController,
                 keyboardType: TextInputType.phone,
-                decoration: const InputDecoration(
-                  labelText: 'Phone Number',
+                decoration: InputDecoration(
+                  labelText: AppStrings.translate(context, 'Phone Number'),
                   border: OutlineInputBorder(),
                 ),
                 validator: (value) {
                   if (value == null || value.isEmpty) {
-                    return 'Please enter your phone number';
+                    return AppStrings.translateValidation(
+                      context,
+                      'Please enter your phone number',
+                    );
                   }
                   return null;
                 },
@@ -253,37 +304,46 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
 
               // Vehicle Information
               Text(
-                'Vehicle Information',
-                style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                  fontWeight: FontWeight.bold,
-                ),
+                AppStrings.translate(context, 'Vehicle Information'),
+                style: Theme.of(
+                  context,
+                ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: 16),
-              
+
               TextFormField(
                 controller: _vehicleTypeController,
-                decoration: const InputDecoration(
-                  labelText: 'Vehicle Type (e.g., Car, Motorcycle, Bicycle)',
+                decoration: InputDecoration(
+                  labelText: AppStrings.translate(
+                    context,
+                    'Vehicle Type (e.g., Car, Motorcycle, Bicycle)',
+                  ),
                   border: OutlineInputBorder(),
                 ),
                 validator: (value) {
                   if (value == null || value.isEmpty) {
-                    return 'Please enter your vehicle type';
+                    return AppStrings.translateValidation(
+                      context,
+                      'Please enter your vehicle type',
+                    );
                   }
                   return null;
                 },
               ),
               const SizedBox(height: 16),
-              
+
               TextFormField(
                 controller: _licenseNumberController,
-                decoration: const InputDecoration(
-                  labelText: 'License Number',
+                decoration: InputDecoration(
+                  labelText: AppStrings.translate(context, 'License Number'),
                   border: OutlineInputBorder(),
                 ),
                 validator: (value) {
                   if (value == null || value.isEmpty) {
-                    return 'Please enter your license number';
+                    return AppStrings.translateValidation(
+                      context,
+                      'Please enter your license number',
+                    );
                   }
                   return null;
                 },
@@ -292,7 +352,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
 
               // Save Button
               CustomButton(
-                text: 'Save Changes',
+                text: AppStrings.translate(context, 'Save Changes'),
                 onPressed: _isLoading ? null : _saveProfile,
                 isFullWidth: true,
               ),
@@ -313,7 +373,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     try {
       final driverProvider = context.read<DriverProvider>();
       final driver = driverProvider.driver;
-      
+
       if (driver != null) {
         final updatedDriver = driver.copyWith(
           name: _nameController.text.trim(),
@@ -327,9 +387,11 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
 
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Profile updated successfully!'),
-              backgroundColor: Colors.green,
+            SnackBar(
+              content: Text(
+                AppStrings.translate(context, 'Profile updated successfully!'),
+              ),
+              backgroundColor: SnakoColors.mintTea,
             ),
           );
           Navigator.of(context).pop();
@@ -339,8 +401,14 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Failed to update profile: $e'),
-            backgroundColor: Colors.red,
+            content: Text(
+              AppStrings.format(
+                context,
+                'Failed to update profile: {error}',
+                values: {'error': '$e'},
+              ),
+            ),
+            backgroundColor: SnakoColors.harissa,
           ),
         );
       }

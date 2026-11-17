@@ -50,7 +50,7 @@ class MenuProvider extends ChangeNotifier {
     }
   }
 
-  Future<void> updateMenuItem(MenuItem menuItem) async {
+  Future<bool> updateMenuItem(MenuItem menuItem) async {
     try {
       _isLoading = true;
       _error = null;
@@ -63,10 +63,12 @@ class MenuProvider extends ChangeNotifier {
       }
       _isLoading = false;
       notifyListeners();
+      return true;
     } catch (e) {
       _error = e.toString();
       _isLoading = false;
       notifyListeners();
+      return false;
     }
   }
 
@@ -101,7 +103,3 @@ class MenuProvider extends ChangeNotifier {
     notifyListeners();
   }
 }
-
-
-
-

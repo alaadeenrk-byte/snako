@@ -36,7 +36,7 @@ keytool -genkey -v -keystore "$KEYSTORE_DIR/customer-app-key.jks" \
     -alias customer-app \
     -storepass "$CUSTOMER_PASS" \
     -keypass "$CUSTOMER_PASS" \
-    -dname "CN=Food Delivery Customer, OU=Mobile, O=Food Delivery, L=City, ST=State, C=US"
+    -dname "CN=snako Customer, OU=Mobile, O=snako, L=City, ST=State, C=US"
 
 echo "  Customer App keystore created!"
 echo ""
@@ -58,7 +58,7 @@ keytool -genkey -v -keystore "$KEYSTORE_DIR/driver-app-key.jks" \
     -alias driver-app \
     -storepass "$DRIVER_PASS" \
     -keypass "$DRIVER_PASS" \
-    -dname "CN=Food Delivery Driver, OU=Mobile, O=Food Delivery, L=City, ST=State, C=US"
+    -dname "CN=snako Driver, OU=Mobile, O=snako, L=City, ST=State, C=US"
 
 echo "  Driver App keystore created!"
 echo ""
@@ -80,7 +80,7 @@ keytool -genkey -v -keystore "$KEYSTORE_DIR/restaurant-app-key.jks" \
     -alias restaurant-app \
     -storepass "$RESTAURANT_PASS" \
     -keypass "$RESTAURANT_PASS" \
-    -dname "CN=Food Delivery Restaurant, OU=Mobile, O=Food Delivery, L=City, ST=State, C=US"
+    -dname "CN=snako Restaurant, OU=Mobile, O=snako, L=City, ST=State, C=US"
 
 echo "  Restaurant App keystore created!"
 echo ""
@@ -134,7 +134,6 @@ echo "  2. Store passwords securely (password manager)"
 echo "  3. Never commit keystores or key.properties to git"
 echo "  4. Next: Update build.gradle.kts files (see DEPLOYMENT_GUIDE.md)"
 echo ""
-
 
 
 

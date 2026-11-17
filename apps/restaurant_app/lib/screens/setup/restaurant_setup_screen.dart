@@ -4,7 +4,7 @@ import 'package:shared_widgets/shared_widgets.dart';
 import 'package:shared_utils/shared_utils.dart';
 import 'package:shared_models/shared_models.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:geocoding/geocoding.dart';
+import 'package:shared_services/shared_services.dart';
 import '../../providers/restaurant_provider.dart';
 
 class RestaurantSetupScreen extends StatefulWidget {
@@ -23,12 +23,33 @@ class _RestaurantSetupScreenState extends State<RestaurantSetupScreen> {
   final _deliveryFeeController = TextEditingController();
   final _deliveryTimeController = TextEditingController();
 
+  /// Map position chosen with the Google Maps picker.
+  GeoPoint? _pickedLocation;
+
+  Future<void> _pickAddressOnMap() async {
+    final picked = await AddressPickerScreen.open(
+      context,
+      initialAddress: _addressController.text,
+      initialLatitude: _pickedLocation?.latitude,
+      initialLongitude: _pickedLocation?.longitude,
+    );
+    if (picked == null || !mounted) return;
+    setState(() {
+      _addressController.text = picked.address;
+      _pickedLocation = GeoPoint(picked.latitude, picked.longitude);
+    });
+  }
+
   @override
   void initState() {
     super.initState();
     // Set default values
     _deliveryFeeController.text = '500';
     _deliveryTimeController.text = '30';
+    // Name and phone were already given at sign-up.
+    final restaurant = context.read<RestaurantProvider>().restaurant;
+    _nameController.text = restaurant?.name ?? '';
+    _phoneController.text = restaurant?.phone ?? '';
   }
 
   @override
@@ -45,31 +66,43 @@ class _RestaurantSetupScreenState extends State<RestaurantSetupScreen> {
   Future<void> _handleSetup() async {
     if (!_formKey.currentState!.validate()) return;
 
-    final restaurantProvider = Provider.of<RestaurantProvider>(context, listen: false);
+    final restaurantProvider = Provider.of<RestaurantProvider>(
+      context,
+      listen: false,
+    );
 
     try {
       // Geocode the address to get coordinates
       GeoPoint restaurantLocation;
       final address = _addressController.text.trim();
-      
-      try {
-        print('[RestaurantSetup] Geocoding address: $address');
-        final locations = await locationFromAddress(address);
-        
-        if (locations.isNotEmpty) {
-          final location = locations.first;
-          restaurantLocation = GeoPoint(location.latitude, location.longitude);
-          print('[RestaurantSetup]  Address geocoded successfully: ${location.latitude}, ${location.longitude}');
-        } else {
-          print('[RestaurantSetup] WARNING: Could not geocode address, using default location (Pécs)');
-          // Default to Pécs, Hungary if geocoding fails
-          restaurantLocation = const GeoPoint(46.0725, 18.2308);
-        }
-      } catch (e) {
-        print('[RestaurantSetup] ERROR: Error geocoding address: $e');
-        // Default to Pécs, Hungary if geocoding fails
-        restaurantLocation = const GeoPoint(46.0725, 18.2308);
+
+      final picked = _pickedLocation;
+      final position =
+          picked != null
+              ? PlaceLocation(
+                address: address,
+                latitude: picked.latitude,
+                longitude: picked.longitude,
+              )
+              : await PlacesService.findAddress(
+                address,
+              ).catchError((_) => null);
+      if (position == null) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              AppStrings.translate(
+                context,
+                'We could not find this address on the map. Add the street and city, e.g. "12 Rue Larbi Ben M\'hidi, Algiers".',
+              ),
+            ),
+            backgroundColor: SnakoColors.harissa,
+          ),
+        );
+        return;
       }
+      restaurantLocation = GeoPoint(position.latitude, position.longitude);
 
       final restaurant = Restaurant(
         id: restaurantProvider.restaurant?.id ?? '',
@@ -91,9 +124,14 @@ class _RestaurantSetupScreenState extends State<RestaurantSetupScreen> {
 
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Restaurant setup completed successfully!'),
-            backgroundColor: Colors.green,
+          SnackBar(
+            content: Text(
+              AppStrings.translate(
+                context,
+                'Restaurant setup completed successfully!',
+              ),
+            ),
+            backgroundColor: SnakoColors.mintTea,
           ),
         );
         Navigator.of(context).pushReplacementNamed('/home');
@@ -102,8 +140,14 @@ class _RestaurantSetupScreenState extends State<RestaurantSetupScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Error: ${e.toString()}'),
-            backgroundColor: Colors.red,
+            content: Text(
+              AppStrings.format(
+                context,
+                'Error: {error}',
+                values: {'error': e.toString()},
+              ),
+            ),
+            backgroundColor: SnakoColors.harissa,
           ),
         );
       }
@@ -114,7 +158,7 @@ class _RestaurantSetupScreenState extends State<RestaurantSetupScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Restaurant Setup'),
+        title: Text(AppStrings.translate(context, 'Restaurant Setup')),
         centerTitle: true,
         automaticallyImplyLeading: false, // Prevent going back
       ),
@@ -129,11 +173,11 @@ class _RestaurantSetupScreenState extends State<RestaurantSetupScreen> {
               const Icon(
                 Icons.restaurant,
                 size: 80,
-                color: Colors.blue,
+                color: SnakoColors.harissa,
               ),
               const SizedBox(height: 16),
               Text(
-                'Complete Your Restaurant Setup',
+                AppStrings.translate(context, 'Complete Your Restaurant Setup'),
                 style: Theme.of(context).textTheme.headlineMedium?.copyWith(
                   fontWeight: FontWeight.bold,
                 ),
@@ -141,10 +185,13 @@ class _RestaurantSetupScreenState extends State<RestaurantSetupScreen> {
               ),
               const SizedBox(height: 8),
               Text(
-                'Please provide your restaurant information to start accepting orders',
-                style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                  color: Colors.grey[600],
+                AppStrings.translate(
+                  context,
+                  'Please provide your restaurant information to start accepting orders',
                 ),
+                style: Theme.of(
+                  context,
+                ).textTheme.bodyLarge?.copyWith(color: Colors.grey[600]),
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 32),
@@ -152,14 +199,17 @@ class _RestaurantSetupScreenState extends State<RestaurantSetupScreen> {
               // Restaurant Name
               TextFormField(
                 controller: _nameController,
-                decoration: const InputDecoration(
-                  labelText: 'Restaurant Name',
+                decoration: InputDecoration(
+                  labelText: AppStrings.translate(context, 'Restaurant Name'),
                   prefixIcon: Icon(Icons.restaurant),
                   border: OutlineInputBorder(),
                 ),
                 validator: (value) {
                   if (value == null || value.trim().isEmpty) {
-                    return 'Please enter restaurant name';
+                    return AppStrings.translateValidation(
+                      context,
+                      'Please enter restaurant name',
+                    );
                   }
                   return null;
                 },
@@ -169,15 +219,18 @@ class _RestaurantSetupScreenState extends State<RestaurantSetupScreen> {
               // Description
               TextFormField(
                 controller: _descriptionController,
-                decoration: const InputDecoration(
-                  labelText: 'Description',
+                decoration: InputDecoration(
+                  labelText: AppStrings.translate(context, 'Description'),
                   prefixIcon: Icon(Icons.description),
                   border: OutlineInputBorder(),
                 ),
                 maxLines: 3,
                 validator: (value) {
                   if (value == null || value.trim().isEmpty) {
-                    return 'Please enter description';
+                    return AppStrings.translateValidation(
+                      context,
+                      'Please enter description',
+                    );
                   }
                   return null;
                 },
@@ -187,14 +240,24 @@ class _RestaurantSetupScreenState extends State<RestaurantSetupScreen> {
               // Address
               TextFormField(
                 controller: _addressController,
-                decoration: const InputDecoration(
-                  labelText: 'Address',
+                readOnly: true,
+                onTap: _pickAddressOnMap,
+                decoration: InputDecoration(
+                  labelText: AppStrings.translate(context, 'Address'),
+                  helperText: AppStrings.translate(
+                    context,
+                    'Tap to choose on Google Maps',
+                  ),
                   prefixIcon: Icon(Icons.location_on),
+                  suffixIcon: const Icon(Icons.map_outlined),
                   border: OutlineInputBorder(),
                 ),
                 validator: (value) {
                   if (value == null || value.trim().isEmpty) {
-                    return 'Please enter address';
+                    return AppStrings.translateValidation(
+                      context,
+                      'Please enter address',
+                    );
                   }
                   return null;
                 },
@@ -204,15 +267,18 @@ class _RestaurantSetupScreenState extends State<RestaurantSetupScreen> {
               // Phone
               TextFormField(
                 controller: _phoneController,
-                decoration: const InputDecoration(
-                  labelText: 'Phone Number',
+                decoration: InputDecoration(
+                  labelText: AppStrings.translate(context, 'Phone Number'),
                   prefixIcon: Icon(Icons.phone),
                   border: OutlineInputBorder(),
                 ),
                 keyboardType: TextInputType.phone,
                 validator: (value) {
                   if (value == null || value.trim().isEmpty) {
-                    return 'Please enter phone number';
+                    return AppStrings.translateValidation(
+                      context,
+                      'Please enter phone number',
+                    );
                   }
                   return null;
                 },
@@ -225,21 +291,33 @@ class _RestaurantSetupScreenState extends State<RestaurantSetupScreen> {
                   Expanded(
                     child: TextFormField(
                       controller: _deliveryFeeController,
-                      decoration: const InputDecoration(
-                        labelText: 'Delivery Fee (Ft)',
+                      decoration: InputDecoration(
+                        labelText: AppStrings.translate(
+                          context,
+                          'Delivery Fee (DZD)',
+                        ),
                         prefixIcon: Icon(Icons.local_shipping),
                         border: OutlineInputBorder(),
                       ),
                       keyboardType: TextInputType.number,
                       validator: (value) {
                         if (value == null || value.trim().isEmpty) {
-                          return 'Required';
+                          return AppStrings.translateValidation(
+                            context,
+                            'Required',
+                          );
                         }
                         if (double.tryParse(value) == null) {
-                          return 'Invalid';
+                          return AppStrings.translateValidation(
+                            context,
+                            'Invalid',
+                          );
                         }
                         if (double.parse(value) <= 0) {
-                          return 'Must be > 0';
+                          return AppStrings.translateValidation(
+                            context,
+                            'Must be > 0',
+                          );
                         }
                         return null;
                       },
@@ -249,21 +327,33 @@ class _RestaurantSetupScreenState extends State<RestaurantSetupScreen> {
                   Expanded(
                     child: TextFormField(
                       controller: _deliveryTimeController,
-                      decoration: const InputDecoration(
-                        labelText: 'Delivery Time (min)',
+                      decoration: InputDecoration(
+                        labelText: AppStrings.translate(
+                          context,
+                          'Delivery Time (min)',
+                        ),
                         prefixIcon: Icon(Icons.access_time),
                         border: OutlineInputBorder(),
                       ),
                       keyboardType: TextInputType.number,
                       validator: (value) {
                         if (value == null || value.trim().isEmpty) {
-                          return 'Required';
+                          return AppStrings.translateValidation(
+                            context,
+                            'Required',
+                          );
                         }
                         if (int.tryParse(value) == null) {
-                          return 'Invalid';
+                          return AppStrings.translateValidation(
+                            context,
+                            'Invalid',
+                          );
                         }
                         if (int.parse(value) <= 0) {
-                          return 'Must be > 0';
+                          return AppStrings.translateValidation(
+                            context,
+                            'Must be > 0',
+                          );
                         }
                         return null;
                       },
@@ -277,8 +367,9 @@ class _RestaurantSetupScreenState extends State<RestaurantSetupScreen> {
               Consumer<RestaurantProvider>(
                 builder: (context, restaurantProvider, child) {
                   return CustomButton(
-                    text: 'Complete Setup',
-                    onPressed: restaurantProvider.isLoading ? null : _handleSetup,
+                    text: AppStrings.translate(context, 'Complete Setup'),
+                    onPressed:
+                        restaurantProvider.isLoading ? null : _handleSetup,
                     isLoading: restaurantProvider.isLoading,
                     isFullWidth: true,
                   );

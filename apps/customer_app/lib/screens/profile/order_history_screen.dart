@@ -33,15 +33,19 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Order History'),
+        title: Text(AppStrings.translate(context, 'Order History')),
         centerTitle: true,
         actions: [
           Consumer<OrderProvider>(
             builder: (context, orderProvider, child) {
               // Filter out deleted orders
-              final orders = orderProvider.customerOrders.where((order) {
-                return !(order.specialInstructions?.contains('[DELETED BY CUSTOMER]') ?? false);
-              }).toList();
+              final orders =
+                  orderProvider.customerOrders.where((order) {
+                    return !(order.specialInstructions?.contains(
+                          '[DELETED BY CUSTOMER]',
+                        ) ??
+                        false);
+                  }).toList();
 
               // Only show delete all button if there are orders to delete
               if (orders.isEmpty) {
@@ -50,7 +54,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
 
               return IconButton(
                 icon: const Icon(Icons.delete_sweep),
-                tooltip: 'Delete All Orders',
+                tooltip: AppStrings.translate(context, 'Delete All Orders'),
                 onPressed: () {
                   _showDeleteAllConfirmation(context, orders.length);
                 },
@@ -62,7 +66,12 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
       body: Consumer<OrderProvider>(
         builder: (context, orderProvider, child) {
           if (orderProvider.isLoading) {
-            return const LoadingWidget(message: 'Loading order history...');
+            return LoadingWidget(
+              message: AppStrings.translate(
+                context,
+                'Loading order history...',
+              ),
+            );
           }
 
           if (orderProvider.error != null) {
@@ -78,14 +87,21 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
           }
 
           // Filter out deleted orders (orders with [DELETED BY CUSTOMER] in special instructions)
-          final orders = orderProvider.customerOrders.where((order) {
-            return !(order.specialInstructions?.contains('[DELETED BY CUSTOMER]') ?? false);
-          }).toList();
+          final orders =
+              orderProvider.customerOrders.where((order) {
+                return !(order.specialInstructions?.contains(
+                      '[DELETED BY CUSTOMER]',
+                    ) ??
+                    false);
+              }).toList();
 
           if (orders.isEmpty) {
-            return const EmptyStateWidget(
-              title: 'No orders yet',
-              message: 'Your order history will appear here',
+            return EmptyStateWidget(
+              title: AppStrings.translate(context, 'No orders yet'),
+              message: AppStrings.translate(
+                context,
+                'Your order history will appear here',
+              ),
               icon: Icons.receipt_long,
             );
           }
@@ -118,20 +134,30 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(
-                  'Order #${order.id.substring(0, 8)}',
+                  AppStrings.format(
+                    context,
+                    'Order #{id}',
+                    values: {'id': order.id.substring(0, 8)},
+                  ),
                   style: const TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.bold,
                   ),
                 ),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 4,
+                  ),
                   decoration: BoxDecoration(
                     color: _getStatusColor(order.status).withOpacity(0.1),
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Text(
-                    Formatters.formatOrderStatus(order.status.name),
+                    AppStrings.translate(
+                      context,
+                      Formatters.formatOrderStatus(order.status.name),
+                    ),
                     style: TextStyle(
                       color: _getStatusColor(order.status),
                       fontSize: 12,
@@ -146,61 +172,77 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
             // Order Details
             // Brief item summary (fetch name if missing)
             Text(
-              '${order.items.length} items',
-              style: TextStyle(
-                color: Colors.grey[600],
-                fontSize: 14,
+              AppStrings.format(
+                context,
+                '{count} items',
+                values: {'count': '${order.items.length}'},
               ),
+              style: TextStyle(color: Colors.grey[600], fontSize: 14),
             ),
             const SizedBox(height: 4),
-            ...order.items.take(3).map((item) => Padding(
-              padding: const EdgeInsets.only(bottom: 2),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Expanded(
-                    child: _ItemName(quantity: item.quantity, fallbackName: item.name, menuItemId: item.menuItemId),
+            ...order.items
+                .take(3)
+                .map(
+                  (item) => Padding(
+                    padding: const EdgeInsets.only(bottom: 2),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Expanded(
+                          child: _ItemName(
+                            quantity: item.quantity,
+                            fallbackName: item.name,
+                            menuItemId: item.menuItemId,
+                          ),
+                        ),
+                        Text(
+                          Formatters.formatPrice(item.totalPrice),
+                          style: TextStyle(color: Colors.grey[700]),
+                        ),
+                      ],
+                    ),
                   ),
-                  Text(
-                    Formatters.formatHungarianForint(item.totalPrice),
-                    style: TextStyle(color: Colors.grey[700]),
-                  ),
-                ],
-              ),
-            )),
+                ),
             if (order.items.length > 3)
               Text(
-                '+ ${order.items.length - 3} more',
+                AppStrings.format(
+                  context,
+                  '+ {count} more',
+                  values: {'count': '${order.items.length - 3}'},
+                ),
                 style: TextStyle(color: Colors.grey[600], fontSize: 12),
               ),
             const SizedBox(height: 4),
             Text(
-              'Total: ${Formatters.formatHungarianForint(order.totalAmount)}',
-              style: const TextStyle(
+              AppStrings.format(
+                context,
+                'Total: {amount}',
+                values: {'amount': Formatters.formatPrice(order.totalAmount)},
+              ),
+              style: TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.bold,
-                color: Colors.green,
+                color: Theme.of(context).colorScheme.onSurface,
               ),
             ),
             const SizedBox(height: 8),
 
             // Order Date
             Text(
-              'Ordered on ${Formatters.formatDateTime(order.createdAt)}',
-              style: TextStyle(
-                color: Colors.grey[600],
-                fontSize: 12,
+              AppStrings.format(
+                context,
+                'Ordered on {date}',
+                values: {'date': Formatters.formatDateTime(order.createdAt)},
               ),
+              style: TextStyle(color: Colors.grey[600], fontSize: 12),
             ),
             const SizedBox(height: 12),
 
             // Live Tracking Map (for active orders with driver)
-            if (order.driverId != null && 
-                order.status != OrderStatus.delivered && 
+            if (order.driverId != null &&
+                order.status != OrderStatus.delivered &&
                 order.status != OrderStatus.cancelled)
-              _LiveTrackingMapPreview(
-                order: order,
-              ),
+              _LiveTrackingMapPreview(order: order),
 
             const SizedBox(height: 12),
 
@@ -213,7 +255,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
                     _showOrderDetails(order);
                   },
                   icon: const Icon(Icons.visibility, size: 22),
-                  tooltip: 'View Details',
+                  tooltip: AppStrings.translate(context, 'View Details'),
                   padding: const EdgeInsets.all(8),
                   constraints: const BoxConstraints(
                     minWidth: 36,
@@ -222,21 +264,27 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
                 ),
                 const SizedBox(width: 8),
                 // Track Live button (if driver assigned and order not delivered)
-                if (order.driverId != null && order.status != OrderStatus.delivered) ...[
+                if (order.driverId != null &&
+                    order.status != OrderStatus.delivered) ...[
                   Flexible(
                     child: ElevatedButton.icon(
                       onPressed: () {
-                        Navigator.of(context).pushNamed(
-                          '/live-tracking',
-                          arguments: order.id,
-                        );
+                        Navigator.of(
+                          context,
+                        ).pushNamed('/live-tracking', arguments: order.id);
                       },
                       icon: const Icon(Icons.navigation, size: 18),
-                      label: const Text('Track', style: TextStyle(fontSize: 13)),
+                      label: Text(
+                        AppStrings.translate(context, 'Track'),
+                        style: const TextStyle(fontSize: 13),
+                      ),
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.green,
+                        backgroundColor: SnakoColors.mintTea,
                         foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 8,
+                        ),
                         minimumSize: const Size(0, 36),
                       ),
                     ),
@@ -251,9 +299,15 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
                         _reorderItems(order);
                       },
                       icon: const Icon(Icons.replay, size: 18),
-                      label: const Text('Reorder', style: TextStyle(fontSize: 13)),
+                      label: Text(
+                        AppStrings.translate(context, 'Reorder'),
+                        style: const TextStyle(fontSize: 13),
+                      ),
                       style: ElevatedButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 8,
+                        ),
                         minimumSize: const Size(0, 36),
                       ),
                     ),
@@ -261,13 +315,18 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
                   const SizedBox(width: 8),
                 ],
                 // Delete button (if delivered or cancelled)
-                if (order.status == OrderStatus.delivered || order.status == OrderStatus.cancelled)
+                if (order.status == OrderStatus.delivered ||
+                    order.status == OrderStatus.cancelled)
                   IconButton(
                     onPressed: () {
                       _showDeleteConfirmation(order);
                     },
-                    icon: const Icon(Icons.delete_outline, color: Colors.red, size: 22),
-                    tooltip: 'Delete Order',
+                    icon: const Icon(
+                      Icons.delete_outline,
+                      color: SnakoColors.harissa,
+                      size: 22,
+                    ),
+                    tooltip: AppStrings.translate(context, 'Delete Order'),
                     padding: const EdgeInsets.all(8),
                     constraints: const BoxConstraints(
                       minWidth: 36,
@@ -285,71 +344,139 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
   void _showOrderDetails(Order order) {
     showDialog(
       context: context,
-      builder: (context) => AlertDialog(
-        title: Text('Order #${order.id.substring(0, 8)}'),
-        content: SingleChildScrollView(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text('Status: ${Formatters.formatOrderStatus(order.status.name)}'),
-              const SizedBox(height: 8),
-              const Text('Items:'),
-              const SizedBox(height: 4),
-              ...order.items.map((item) => Padding(
-                padding: const EdgeInsets.only(bottom: 4),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Expanded(
-                      child: _ItemName(quantity: item.quantity, fallbackName: item.name, menuItemId: item.menuItemId),
+      builder:
+          (context) => AlertDialog(
+            title: Text(
+              AppStrings.format(
+                context,
+                'Order #{id}',
+                values: {'id': order.id.substring(0, 8)},
+              ),
+            ),
+            content: SingleChildScrollView(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    AppStrings.format(
+                      context,
+                      'Status: {status}',
+                      values: {
+                        'status': AppStrings.translate(
+                          context,
+                          Formatters.formatOrderStatus(order.status.name),
+                        ),
+                      },
                     ),
-                    Text(Formatters.formatHungarianForint(item.totalPrice)),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(AppStrings.translate(context, 'Items:')),
+                  const SizedBox(height: 4),
+                  ...order.items.map(
+                    (item) => Padding(
+                      padding: const EdgeInsets.only(bottom: 4),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Expanded(
+                            child: _ItemName(
+                              quantity: item.quantity,
+                              fallbackName: item.name,
+                              menuItemId: item.menuItemId,
+                            ),
+                          ),
+                          Text(Formatters.formatPrice(item.totalPrice)),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    AppStrings.format(
+                      context,
+                      'Subtotal: {amount}',
+                      values: {
+                        'amount': Formatters.formatPrice(order.subtotal),
+                      },
+                    ),
+                  ),
+                  Text(
+                    AppStrings.format(
+                      context,
+                      'Delivery Fee: {amount}',
+                      values: {
+                        'amount': Formatters.formatPrice(order.deliveryFee),
+                      },
+                    ),
+                  ),
+                  Text(
+                    AppStrings.format(
+                      context,
+                      'Tax: {amount}',
+                      values: {'amount': Formatters.formatPrice(order.tax)},
+                    ),
+                  ),
+                  Text(
+                    AppStrings.format(
+                      context,
+                      'Total: {amount}',
+                      values: {
+                        'amount': Formatters.formatPrice(order.totalAmount),
+                      },
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    AppStrings.format(
+                      context,
+                      'Ordered: {date}',
+                      values: {
+                        'date': Formatters.formatDateTime(order.createdAt),
+                      },
+                    ),
+                  ),
+                  if (order.specialInstructions?.isNotEmpty == true) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      AppStrings.format(
+                        context,
+                        'Special Instructions: {instructions}',
+                        values: {'instructions': order.specialInstructions!},
+                      ),
+                    ),
                   ],
-                ),
-              )),
-              const SizedBox(height: 8),
-              Text('Subtotal: ${Formatters.formatHungarianForint(order.subtotal)}'),
-              Text('Delivery Fee: ${Formatters.formatHungarianForint(order.deliveryFee)}'),
-              Text('Tax: ${Formatters.formatHungarianForint(order.tax)}'),
-              Text('Total: ${Formatters.formatHungarianForint(order.totalAmount)}'),
-              const SizedBox(height: 8),
-              Text('Ordered: ${Formatters.formatDateTime(order.createdAt)}'),
-              if (order.specialInstructions?.isNotEmpty == true) ...[
-                const SizedBox(height: 8),
-                Text('Special Instructions: ${order.specialInstructions}'),
-              ],
+                ],
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(context).pop(),
+                child: Text(AppStrings.translate(context, 'Close')),
+              ),
             ],
           ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Close'),
-          ),
-        ],
-      ),
     );
   }
 
   void _reorderItems(Order order) {
     final orderProvider = context.read<OrderProvider>();
-    
+
     // Clear current cart
     orderProvider.clearCart();
-    
+
     // Add items from the order back to cart
     for (final item in order.items) {
       orderProvider.addToCart(item);
     }
-    
+
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Items added to cart!'),
-        backgroundColor: Colors.green,
+      SnackBar(
+        content: Text(AppStrings.translate(context, 'Items added to cart!')),
+        backgroundColor: SnakoColors.mintTea,
       ),
     );
-    
+
     Navigator.of(context).pop();
     Navigator.of(context).pushNamed('/cart');
   }
@@ -357,86 +484,110 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
   void _showDeleteConfirmation(Order order) {
     showDialog(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Delete Order'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text('Are you sure you want to delete this order?'),
-            const SizedBox(height: 8),
-            Text(
-              'Order #${order.id.substring(0, 8)}',
-              style: const TextStyle(fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 12),
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: Colors.blue.withOpacity(0.1),
-                borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: Colors.blue.withOpacity(0.3)),
-              ),
-              child: const Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
+      builder:
+          (context) => AlertDialog(
+            title: Text(AppStrings.translate(context, 'Delete Order')),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  AppStrings.translate(
+                    context,
+                    'Are you sure you want to delete this order?',
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  'Order #${order.id.substring(0, 8)}',
+                  style: const TextStyle(fontWeight: FontWeight.bold),
+                ),
+                const SizedBox(height: 12),
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: SnakoColors.harissa.withOpacity(0.1),
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(
+                      color: SnakoColors.harissa.withOpacity(0.3),
+                    ),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Icon(Icons.info_outline, color: Colors.blue, size: 16),
-                      SizedBox(width: 8),
+                      Row(
+                        children: [
+                          Icon(
+                            Icons.info_outline,
+                            color: SnakoColors.harissa,
+                            size: 16,
+                          ),
+                          SizedBox(width: 8),
+                          Text(
+                            AppStrings.translate(context, 'Important:'),
+                            style: TextStyle(
+                              fontWeight: FontWeight.bold,
+                              color: Theme.of(context).colorScheme.primary,
+                            ),
+                          ),
+                        ],
+                      ),
+                      SizedBox(height: 4),
                       Text(
-                        'Important:',
+                        AppStrings.translate(
+                          context,
+                          '• This order will be removed from your order history\n'
+                          '• Analytics and business data will be preserved\n'
+                          '• This action cannot be undone',
+                        ),
                         style: TextStyle(
-                          fontWeight: FontWeight.bold,
-                          color: Colors.blue,
+                          fontSize: 12,
+                          color: Theme.of(context).colorScheme.primary,
                         ),
                       ),
                     ],
                   ),
-                  SizedBox(height: 4),
-                  Text(
-                    '• This order will be removed from your order history\n'
-                    '• Analytics and business data will be preserved\n'
-                    '• This action cannot be undone',
-                    style: TextStyle(fontSize: 12, color: Colors.blue),
-                  ),
-                ],
+                ),
+              ],
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(context).pop(),
+                child: Text(AppStrings.translate(context, 'Cancel')),
               ),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Cancel'),
+              ElevatedButton(
+                onPressed: () {
+                  Navigator.of(context).pop();
+                  _deleteOrder(order);
+                },
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: SnakoColors.harissa,
+                  foregroundColor: Colors.white,
+                ),
+                child: Text(AppStrings.translate(context, 'Delete')),
+              ),
+            ],
           ),
-          ElevatedButton(
-            onPressed: () {
-              Navigator.of(context).pop();
-              _deleteOrder(order);
-            },
-            style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.red,
-              foregroundColor: Colors.white,
-            ),
-            child: const Text('Delete'),
-          ),
-        ],
-      ),
     );
   }
 
   void _deleteOrder(Order order) async {
     final orderProvider = context.read<OrderProvider>();
-    
+
     try {
       await orderProvider.deleteOrder(order.id);
-      
+
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Order #${order.id.substring(0, 8)} deleted successfully'),
-            backgroundColor: Colors.green,
+            content: Text(
+              AppStrings.format(
+                context,
+                'Order #{id} deleted successfully',
+                values: {'id': order.id.substring(0, 8)},
+              ),
+            ),
+            backgroundColor: SnakoColors.mintTea,
           ),
         );
       }
@@ -444,8 +595,14 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Failed to delete order: $e'),
-            backgroundColor: Colors.red,
+            content: Text(
+              AppStrings.format(
+                context,
+                'Failed to delete order: {error}',
+                values: {'error': '$e'},
+              ),
+            ),
+            backgroundColor: SnakoColors.harissa,
           ),
         );
       }
@@ -455,92 +612,115 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
   void _showDeleteAllConfirmation(BuildContext context, int orderCount) {
     showDialog(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Delete All Orders'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('Are you sure you want to delete all $orderCount order(s)?'),
-            const SizedBox(height: 12),
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: Colors.red.withOpacity(0.1),
-                borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: Colors.red.withOpacity(0.3)),
-              ),
-              child: const Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
+      builder:
+          (context) => AlertDialog(
+            title: Text(AppStrings.translate(context, 'Delete All Orders')),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  AppStrings.format(
+                    context,
+                    'Are you sure you want to delete all {count} order(s)?',
+                    values: {'count': '$orderCount'},
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: SnakoColors.harissa.withOpacity(0.1),
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(
+                      color: SnakoColors.harissa.withOpacity(0.3),
+                    ),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Icon(Icons.warning_amber_rounded, color: Colors.red, size: 16),
-                      SizedBox(width: 8),
+                      Row(
+                        children: [
+                          Icon(
+                            Icons.warning_amber_rounded,
+                            color: SnakoColors.harissa,
+                            size: 16,
+                          ),
+                          SizedBox(width: 8),
+                          Text(
+                            AppStrings.translate(context, 'Warning:'),
+                            style: TextStyle(
+                              fontWeight: FontWeight.bold,
+                              color: Theme.of(context).colorScheme.primary,
+                            ),
+                          ),
+                        ],
+                      ),
+                      SizedBox(height: 4),
                       Text(
-                        'Warning:',
+                        AppStrings.translate(
+                          context,
+                          '• All orders will be removed from your order history\n'
+                          '• Analytics and business data will be preserved\n'
+                          '• This action cannot be undone',
+                        ),
                         style: TextStyle(
-                          fontWeight: FontWeight.bold,
-                          color: Colors.red,
+                          fontSize: 12,
+                          color: Theme.of(context).colorScheme.primary,
                         ),
                       ),
                     ],
                   ),
-                  SizedBox(height: 4),
-                  Text(
-                    '• All orders will be removed from your order history\n'
-                    '• Analytics and business data will be preserved\n'
-                    '• This action cannot be undone',
-                    style: TextStyle(fontSize: 12, color: Colors.red),
-                  ),
-                ],
+                ),
+              ],
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(context).pop(),
+                child: Text(AppStrings.translate(context, 'Cancel')),
               ),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Cancel'),
+              ElevatedButton(
+                onPressed: () {
+                  Navigator.of(context).pop();
+                  _deleteAllOrders(context);
+                },
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: SnakoColors.harissa,
+                  foregroundColor: Colors.white,
+                ),
+                child: Text(AppStrings.translate(context, 'Delete All')),
+              ),
+            ],
           ),
-          ElevatedButton(
-            onPressed: () {
-              Navigator.of(context).pop();
-              _deleteAllOrders(context);
-            },
-            style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.red,
-              foregroundColor: Colors.white,
-            ),
-            child: const Text('Delete All'),
-          ),
-        ],
-      ),
     );
   }
 
   void _deleteAllOrders(BuildContext context) async {
     final orderProvider = context.read<OrderProvider>();
     final authProvider = context.read<AuthProvider>();
-    
+
     if (authProvider.user == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('User not authenticated'),
-          backgroundColor: Colors.red,
+        SnackBar(
+          content: Text(
+            AppStrings.translate(context, 'User not authenticated'),
+          ),
+          backgroundColor: SnakoColors.harissa,
         ),
       );
       return;
     }
-    
+
     try {
       await orderProvider.deleteAllOrders(authProvider.user!.id);
-      
+
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('All orders deleted successfully'),
-            backgroundColor: Colors.green,
+          SnackBar(
+            content: Text(
+              AppStrings.translate(context, 'All orders deleted successfully'),
+            ),
+            backgroundColor: SnakoColors.mintTea,
           ),
         );
       }
@@ -548,8 +728,14 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Failed to delete all orders: $e'),
-            backgroundColor: Colors.red,
+            content: Text(
+              AppStrings.format(
+                context,
+                'Failed to delete all orders: {error}',
+                values: {'error': '$e'},
+              ),
+            ),
+            backgroundColor: SnakoColors.harissa,
           ),
         );
       }
@@ -559,20 +745,20 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
   Color _getStatusColor(OrderStatus status) {
     switch (status) {
       case OrderStatus.pending:
-        return Colors.orange;
+        return SnakoColors.harissa;
       case OrderStatus.confirmed:
-        return Colors.blue;
+        return SnakoColors.harissa;
       case OrderStatus.preparing:
-        return Colors.purple;
+        return SnakoColors.harissa;
       case OrderStatus.ready:
-        return Colors.green;
+        return SnakoColors.mintTea;
       case OrderStatus.pickedup:
       case OrderStatus.pickedUp:
-        return Colors.teal;
+        return SnakoColors.mintTea;
       case OrderStatus.delivered:
-        return Colors.green;
+        return SnakoColors.mintTea;
       case OrderStatus.cancelled:
-        return Colors.red;
+        return SnakoColors.harissa;
     }
   }
 }
@@ -610,10 +796,20 @@ class _ItemNameState extends State<_ItemName> {
     if (_loading) return;
     setState(() => _loading = true);
     try {
-      final snap = await FirebaseFirestore.instance.collection('menuItems').doc(widget.menuItemId).get();
+      final snap =
+          await FirebaseFirestore.instance
+              .collection('menuItems')
+              .doc(widget.menuItemId)
+              .get();
       if (snap.exists) {
         final data = snap.data() as Map<String, dynamic>;
-        setState(() => _name = (data['name'] as String?)?.trim().isNotEmpty == true ? data['name'] as String : widget.fallbackName);
+        setState(
+          () =>
+              _name =
+                  (data['name'] as String?)?.trim().isNotEmpty == true
+                      ? data['name'] as String
+                      : widget.fallbackName,
+        );
       } else {
         setState(() => _name = widget.fallbackName);
       }
@@ -639,12 +835,11 @@ class _ItemNameState extends State<_ItemName> {
 class _LiveTrackingMapPreview extends StatefulWidget {
   final Order order;
 
-  const _LiveTrackingMapPreview({
-    required this.order,
-  });
+  const _LiveTrackingMapPreview({required this.order});
 
   @override
-  State<_LiveTrackingMapPreview> createState() => _LiveTrackingMapPreviewState();
+  State<_LiveTrackingMapPreview> createState() =>
+      _LiveTrackingMapPreviewState();
 }
 
 class _LiveTrackingMapPreviewState extends State<_LiveTrackingMapPreview> {
@@ -684,11 +879,12 @@ class _LiveTrackingMapPreviewState extends State<_LiveTrackingMapPreview> {
 
       // Get restaurant location
       try {
-        final restaurantDoc = await FirebaseFirestore.instance
-            .collection('restaurants')
-            .doc(widget.order.restaurantId)
-            .get();
-        
+        final restaurantDoc =
+            await FirebaseFirestore.instance
+                .collection('restaurants')
+                .doc(widget.order.restaurantId)
+                .get();
+
         if (restaurantDoc.exists) {
           final restaurantData = restaurantDoc.data();
           final location = restaurantData?['location'] as GeoPoint?;
@@ -716,13 +912,14 @@ class _LiveTrackingMapPreviewState extends State<_LiveTrackingMapPreview> {
           .doc(widget.order.id)
           .snapshots()
           .listen((snapshot) {
-        if (snapshot.exists) {
-          final updatedOrder = Order.fromFirestore(snapshot);
-          if (updatedOrder.driverId != null && _locationSubscription == null) {
-            _startDriverLocationTracking(updatedOrder.driverId!);
-          }
-        }
-      });
+            if (snapshot.exists) {
+              final updatedOrder = Order.fromFirestore(snapshot);
+              if (updatedOrder.driverId != null &&
+                  _locationSubscription == null) {
+                _startDriverLocationTracking(updatedOrder.driverId!);
+              }
+            }
+          });
 
       await _updateMarkers();
       setState(() {
@@ -738,8 +935,10 @@ class _LiveTrackingMapPreviewState extends State<_LiveTrackingMapPreview> {
 
   void _startDriverLocationTracking(String driverId) {
     _locationSubscription?.cancel();
-    
-    _locationSubscription = LocationTrackingService.streamDriverLocation(driverId).listen(
+
+    _locationSubscription = LocationTrackingService.streamDriverLocation(
+      driverId,
+    ).listen(
       (locationData) {
         if (locationData != null && mounted) {
           final lat = (locationData['latitude'] as num?)?.toDouble();
@@ -761,49 +960,53 @@ class _LiveTrackingMapPreviewState extends State<_LiveTrackingMapPreview> {
 
   Future<void> _updateMarkers() async {
     final markers = <Marker>{};
-    
+
     if (_customerLocation != null) {
       markers.add(
         Marker(
           markerId: const MarkerId('customer'),
           position: _customerLocation!,
-          infoWindow: const InfoWindow(
-            title: 'Your Location',
-            snippet: 'Delivery address',
+          infoWindow: InfoWindow(
+            title: AppStrings.translate(context, 'Your Location'),
+            snippet: AppStrings.translate(context, 'Delivery address'),
           ),
-          icon: BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueGreen),
+          icon: BitmapDescriptor.defaultMarkerWithHue(
+            BitmapDescriptor.hueGreen,
+          ),
         ),
       );
     }
-    
+
     if (_restaurantLocation != null) {
       markers.add(
         Marker(
           markerId: const MarkerId('restaurant'),
           position: _restaurantLocation!,
           infoWindow: InfoWindow(
-            title: 'Restaurant',
-            snippet: widget.order.restaurantName ?? 'Pickup location',
+            title: AppStrings.translate(context, 'Restaurant'),
+            snippet:
+                widget.order.restaurantName ??
+                AppStrings.translate(context, 'Pickup location'),
           ),
           icon: BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueRed),
         ),
       );
     }
-    
+
     if (_driverLocation != null) {
       markers.add(
         Marker(
           markerId: const MarkerId('driver'),
           position: _driverLocation!,
-          infoWindow: const InfoWindow(
-            title: 'Driver',
-            snippet: 'On the way',
+          infoWindow: InfoWindow(
+            title: AppStrings.translate(context, 'Driver'),
+            snippet: AppStrings.translate(context, 'On the way'),
           ),
           icon: BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueBlue),
         ),
       );
     }
-    
+
     setState(() {
       _markers = markers;
     });
@@ -811,38 +1014,40 @@ class _LiveTrackingMapPreviewState extends State<_LiveTrackingMapPreview> {
 
   Future<void> _updateRoute() async {
     if (_driverLocation == null) return;
-    
+
     final polylines = <Polyline>{};
     final orderStatus = widget.order.status;
-    
+
     // Show route to restaurant if order is ready/preparing
-    if ((orderStatus == OrderStatus.ready || orderStatus == OrderStatus.preparing) &&
+    if ((orderStatus == OrderStatus.ready ||
+            orderStatus == OrderStatus.preparing) &&
         _restaurantLocation != null) {
       polylines.add(
         Polyline(
           polylineId: const PolylineId('route_to_restaurant'),
           points: [_driverLocation!, _restaurantLocation!],
-          color: Colors.orange,
+          color: SnakoColors.harissa,
           width: 4,
           patterns: [PatternItem.dash(20), PatternItem.gap(10)],
         ),
       );
     }
-    
+
     // Show route to customer if order is picked up
-    if ((orderStatus == OrderStatus.pickedUp || orderStatus == OrderStatus.pickedup) &&
+    if ((orderStatus == OrderStatus.pickedUp ||
+            orderStatus == OrderStatus.pickedup) &&
         _customerLocation != null) {
       polylines.add(
         Polyline(
           polylineId: const PolylineId('route_to_customer'),
           points: [_driverLocation!, _customerLocation!],
-          color: Colors.green,
+          color: SnakoColors.mintTea,
           width: 4,
           patterns: [PatternItem.dash(20), PatternItem.gap(10)],
         ),
       );
     }
-    
+
     // Show reference route from restaurant to customer
     if (_restaurantLocation != null && _customerLocation != null) {
       polylines.add(
@@ -855,7 +1060,7 @@ class _LiveTrackingMapPreviewState extends State<_LiveTrackingMapPreview> {
         ),
       );
     }
-    
+
     setState(() {
       _polylines = polylines;
     });
@@ -870,12 +1075,12 @@ class _LiveTrackingMapPreviewState extends State<_LiveTrackingMapPreview> {
 
   void _fitBounds() {
     if (_mapController == null) return;
-    
+
     final locations = <LatLng>[];
     if (_customerLocation != null) locations.add(_customerLocation!);
     if (_restaurantLocation != null) locations.add(_restaurantLocation!);
     if (_driverLocation != null) locations.add(_driverLocation!);
-    
+
     if (locations.isEmpty) {
       if (_customerLocation != null) {
         _mapController!.animateCamera(
@@ -884,21 +1089,29 @@ class _LiveTrackingMapPreviewState extends State<_LiveTrackingMapPreview> {
       }
       return;
     }
-    
+
     if (locations.length > 1) {
-      double minLat = locations.map((l) => l.latitude).reduce((a, b) => a < b ? a : b);
-      double maxLat = locations.map((l) => l.latitude).reduce((a, b) => a > b ? a : b);
-      double minLng = locations.map((l) => l.longitude).reduce((a, b) => a < b ? a : b);
-      double maxLng = locations.map((l) => l.longitude).reduce((a, b) => a > b ? a : b);
-      
+      double minLat = locations
+          .map((l) => l.latitude)
+          .reduce((a, b) => a < b ? a : b);
+      double maxLat = locations
+          .map((l) => l.latitude)
+          .reduce((a, b) => a > b ? a : b);
+      double minLng = locations
+          .map((l) => l.longitude)
+          .reduce((a, b) => a < b ? a : b);
+      double maxLng = locations
+          .map((l) => l.longitude)
+          .reduce((a, b) => a > b ? a : b);
+
       final latPadding = (maxLat - minLat) * 0.2;
       final lngPadding = (maxLng - minLng) * 0.2;
-      
+
       final bounds = LatLngBounds(
         southwest: LatLng(minLat - latPadding, minLng - lngPadding),
         northeast: LatLng(maxLat + latPadding, maxLng + lngPadding),
       );
-      
+
       _mapController!.animateCamera(CameraUpdate.newLatLngBounds(bounds, 80));
     } else {
       _mapController!.animateCamera(
@@ -949,10 +1162,9 @@ class _LiveTrackingMapPreviewState extends State<_LiveTrackingMapPreview> {
                 color: Colors.transparent,
                 child: InkWell(
                   onTap: () {
-                    Navigator.of(context).pushNamed(
-                      '/live-tracking',
-                      arguments: widget.order.id,
-                    );
+                    Navigator.of(
+                      context,
+                    ).pushNamed('/live-tracking', arguments: widget.order.id);
                   },
                   child: Container(
                     decoration: BoxDecoration(
@@ -965,17 +1177,24 @@ class _LiveTrackingMapPreviewState extends State<_LiveTrackingMapPreview> {
                         ],
                       ),
                     ),
-                    child: const Align(
+                    child: Align(
                       alignment: Alignment.bottomCenter,
                       child: Padding(
                         padding: EdgeInsets.all(8.0),
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            Icon(Icons.fullscreen, color: Colors.white, size: 16),
+                            Icon(
+                              Icons.fullscreen,
+                              color: Colors.white,
+                              size: 16,
+                            ),
                             SizedBox(width: 4),
                             Text(
-                              'Tap to view full map',
+                              AppStrings.translate(
+                                context,
+                                'Tap to view full map',
+                              ),
                               style: TextStyle(
                                 color: Colors.white,
                                 fontSize: 12,

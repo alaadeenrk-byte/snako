@@ -9,6 +9,8 @@ class LocationTrackingService {
 
   /// Start tracking driver location
   static Future<void> startTracking(String driverId) async {
+    // A retry must not leave a second stream and timer running.
+    await stopTracking();
     try {
       // Request location permissions
       bool serviceEnabled = await Geolocator.isLocationServiceEnabled();

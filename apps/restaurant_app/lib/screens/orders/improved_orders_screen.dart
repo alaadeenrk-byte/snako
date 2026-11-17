@@ -14,6 +14,8 @@ class ImprovedOrdersScreen extends StatefulWidget {
 }
 
 class _ImprovedOrdersScreenState extends State<ImprovedOrdersScreen> {
+  String _tr(String text) => AppStrings.translate(context, text);
+
   @override
   void initState() {
     super.initState();
@@ -31,21 +33,16 @@ class _ImprovedOrdersScreenState extends State<ImprovedOrdersScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Order Management'),
+        title: Text(_tr('Order Management')),
         centerTitle: true,
         actions: [
-          IconButton(
-            icon: const Icon(Icons.refresh),
-            onPressed: _loadOrders,
-          ),
+          IconButton(icon: const Icon(Icons.refresh), onPressed: _loadOrders),
         ],
       ),
       body: Consumer2<OrderProvider, AuthProvider>(
         builder: (context, orderProvider, authProvider, child) {
           if (orderProvider.isLoading) {
-            return const Center(
-              child: CircularProgressIndicator(),
-            );
+            return const Center(child: CircularProgressIndicator());
           }
 
           if (orderProvider.error != null) {
@@ -56,11 +53,11 @@ class _ImprovedOrdersScreenState extends State<ImprovedOrdersScreen> {
                   const Icon(
                     Icons.error_outline,
                     size: 64,
-                    color: Colors.red,
+                    color: SnakoColors.harissa,
                   ),
                   const SizedBox(height: 16),
                   Text(
-                    'Error loading orders',
+                    _tr('Error loading orders'),
                     style: Theme.of(context).textTheme.headlineSmall,
                   ),
                   const SizedBox(height: 8),
@@ -70,20 +67,19 @@ class _ImprovedOrdersScreenState extends State<ImprovedOrdersScreen> {
                     style: TextStyle(color: Colors.grey[600]),
                   ),
                   const SizedBox(height: 16),
-                  CustomButton(
-                    text: 'Retry',
-                    onPressed: _loadOrders,
-                  ),
+                  CustomButton(text: _tr('Retry'), onPressed: _loadOrders),
                 ],
               ),
             );
           }
 
           if (orderProvider.orders.isEmpty) {
-            return const Center(
+            return Center(
               child: EmptyStateWidget(
-                title: 'No Orders Yet',
-                message: 'Customer orders will appear here when they place orders',
+                title: _tr('No Orders Yet'),
+                message: _tr(
+                  'Customer orders will appear here when they place orders',
+                ),
                 icon: Icons.shopping_bag_outlined,
               ),
             );
@@ -122,7 +118,11 @@ class _ImprovedOrdersScreenState extends State<ImprovedOrdersScreen> {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(
-                  'Order #${order.id.substring(0, 8)}',
+                  AppStrings.format(
+                    context,
+                    'Order #{id}',
+                    values: {'id': order.id.substring(0, 8)},
+                  ),
                   style: const TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.bold,
@@ -132,31 +132,38 @@ class _ImprovedOrdersScreenState extends State<ImprovedOrdersScreen> {
               ],
             ),
             const SizedBox(height: 12),
-            
+
             // Customer Info
             Row(
               children: [
                 const Icon(Icons.person, size: 16, color: Colors.grey),
                 const SizedBox(width: 8),
                 Text(
-                  order.customerName ?? 'Unknown',
+                  order.customerName ?? _tr('Unknown Customer'),
                   style: const TextStyle(fontWeight: FontWeight.w500),
                 ),
                 const SizedBox(width: 16),
                 const Icon(Icons.phone, size: 16, color: Colors.grey),
                 const SizedBox(width: 8),
-                Text(order.customerPhone ?? 'N/A'),
+                Text(order.customerPhone ?? _tr('N/A')),
               ],
             ),
             const SizedBox(height: 8),
-            
+
             // Order Items
             Text(
-              '${order.items.length} item(s) - ${Formatters.formatHungarianForint(order.total)}',
+              AppStrings.format(
+                context,
+                '{count} item(s) - {amount}',
+                values: {
+                  'count': order.items.length.toString(),
+                  'amount': Formatters.formatPrice(order.total),
+                },
+              ),
               style: TextStyle(color: Colors.grey[600]),
             ),
             const SizedBox(height: 8),
-            
+
             // Delivery Address
             Row(
               children: [
@@ -171,46 +178,46 @@ class _ImprovedOrdersScreenState extends State<ImprovedOrdersScreen> {
               ],
             ),
             const SizedBox(height: 16),
-            
+
             // Action Buttons
             Row(
               children: [
                 Expanded(
                   child: CustomButton(
-                    text: 'View Details',
+                    text: _tr('View Details'),
                     onPressed: () {
                       _showOrderDetails(order);
                     },
-                    backgroundColor: Colors.blue,
+                    backgroundColor: SnakoColors.harissa,
                   ),
                 ),
                 const SizedBox(width: 8),
                 if (order.status == OrderStatus.pending)
                   Expanded(
                     child: CustomButton(
-                      text: 'Assign Driver',
+                      text: _tr('Assign Driver'),
                       onPressed: () {
                         _assignDriverToOrder(order);
                       },
-                      backgroundColor: Colors.green,
+                      backgroundColor: SnakoColors.mintTea,
                     ),
                   ),
                 if (order.status == OrderStatus.confirmed)
                   Expanded(
                     child: CustomButton(
-                      text: 'Driver Assigned',
+                      text: _tr('Driver Assigned'),
                       onPressed: null,
-                      backgroundColor: Colors.orange,
+                      backgroundColor: SnakoColors.harissa,
                     ),
                   ),
                 if (order.status == OrderStatus.ready)
                   Expanded(
                     child: CustomButton(
-                      text: 'Mark Picked Up',
+                      text: _tr('Mark Picked Up'),
                       onPressed: () {
                         _markOrderPickedUp(order);
                       },
-                      backgroundColor: Colors.orange,
+                      backgroundColor: SnakoColors.harissa,
                     ),
                   ),
               ],
@@ -224,45 +231,39 @@ class _ImprovedOrdersScreenState extends State<ImprovedOrdersScreen> {
   Widget _buildStatusChip(OrderStatus status) {
     Color color;
     String label;
-    
+
     switch (status) {
       case OrderStatus.pending:
-        color = Colors.orange;
+        color = SnakoColors.harissa;
         label = 'Pending';
         break;
       case OrderStatus.confirmed:
-        color = Colors.blue;
+        color = SnakoColors.harissa;
         label = 'Confirmed';
         break;
-      case OrderStatus.confirmed:
-        color = Colors.deepOrange;
-        label = 'Assigned';
-        break;
       case OrderStatus.preparing:
-        color = Colors.purple;
+        color = SnakoColors.harissa;
         label = 'Preparing';
         break;
       case OrderStatus.ready:
-        color = Colors.amber;
+        color = SnakoColors.semoule;
         label = 'Ready';
         break;
       case OrderStatus.pickedUp:
-        color = Colors.indigo;
+      case OrderStatus.pickedup:
+        color = Theme.of(context).colorScheme.onSurface;
         label = 'Picked Up';
         break;
       case OrderStatus.delivered:
-        color = Colors.green;
+        color = SnakoColors.mintTea;
         label = 'Delivered';
         break;
       case OrderStatus.cancelled:
-        color = Colors.red;
+        color = SnakoColors.harissa;
         label = 'Cancelled';
         break;
-      default:
-        color = Colors.grey;
-        label = status.toString().split('.').last;
     }
-    
+
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
       decoration: BoxDecoration(
@@ -271,7 +272,7 @@ class _ImprovedOrdersScreenState extends State<ImprovedOrdersScreen> {
         border: Border.all(color: color),
       ),
       child: Text(
-        label,
+        _tr(label),
         style: TextStyle(
           color: color,
           fontWeight: FontWeight.bold,
@@ -284,54 +285,79 @@ class _ImprovedOrdersScreenState extends State<ImprovedOrdersScreen> {
   void _showOrderDetails(Order order) {
     showDialog(
       context: context,
-      builder: (context) => AlertDialog(
-        title: Text('Order #${order.id.substring(0, 8)}'),
-        content: SingleChildScrollView(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              _buildDetailRow('Customer', order.customerName ?? 'Unknown'),
-              _buildDetailRow('Phone', order.customerPhone ?? 'N/A'),
-              _buildDetailRow('Email', order.customerEmail ?? 'N/A'),
-              _buildDetailRow('Address', order.deliveryAddress),
-              _buildDetailRow('Status', order.status.toString().split('.').last),
-              _buildDetailRow('Total', Formatters.formatHungarianForint(order.total)),
-              const SizedBox(height: 16),
-              const Text(
-                'Order Items:',
-                style: TextStyle(fontWeight: FontWeight.bold),
+      builder:
+          (context) => AlertDialog(
+            title: Text(
+              AppStrings.format(
+                context,
+                'Order #{id}',
+                values: {'id': order.id.substring(0, 8)},
               ),
-              const SizedBox(height: 8),
-              ...order.items.map((item) => Padding(
-                padding: const EdgeInsets.symmetric(vertical: 2),
-                child: Text('• ${item.name} x${item.quantity} - ${Formatters.formatHungarianForint(item.price)}'),
-              )),
+            ),
+            content: SingleChildScrollView(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  _buildDetailRow(
+                    'Customer',
+                    order.customerName ?? _tr('Unknown Customer'),
+                  ),
+                  _buildDetailRow('Phone', order.customerPhone ?? _tr('N/A')),
+                  _buildDetailRow('Email', order.customerEmail ?? _tr('N/A')),
+                  _buildDetailRow('Address', order.deliveryAddress),
+                  _buildDetailRow(
+                    'Status',
+                    _tr(Formatters.formatOrderStatus(order.status.name)),
+                  ),
+                  _buildDetailRow('Total', Formatters.formatPrice(order.total)),
+                  const SizedBox(height: 16),
+                  Text(
+                    _tr('Order Items:'),
+                    style: TextStyle(fontWeight: FontWeight.bold),
+                  ),
+                  const SizedBox(height: 8),
+                  ...order.items.map(
+                    (item) => Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 2),
+                      child: Text(
+                        AppStrings.format(
+                          context,
+                          '• {name} x{quantity} - {price}',
+                          values: {
+                            'name': item.name,
+                            'quantity': item.quantity.toString(),
+                            'price': Formatters.formatPrice(item.price),
+                          },
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(context).pop(),
+                child: Text(_tr('Close')),
+              ),
+              if (order.status == OrderStatus.pending)
+                CustomButton(
+                  text: _tr('Assign Driver'),
+                  onPressed: () {
+                    Navigator.of(context).pop();
+                    _assignDriverToOrder(order);
+                  },
+                  backgroundColor: SnakoColors.mintTea,
+                ),
+              if (order.status == OrderStatus.confirmed)
+                CustomButton(
+                  text: _tr('Driver Assigned'),
+                  onPressed: null,
+                  backgroundColor: SnakoColors.harissa,
+                ),
             ],
           ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Close'),
-          ),
-          if (order.status == OrderStatus.pending)
-            CustomButton(
-              text: 'Assign Driver',
-              onPressed: () {
-                Navigator.of(context).pop();
-                _assignDriverToOrder(order);
-              },
-              backgroundColor: Colors.green,
-            ),
-          if (order.status == OrderStatus.confirmed)
-            CustomButton(
-              text: 'Driver Assigned',
-              onPressed: null,
-              backgroundColor: Colors.orange,
-            ),
-        ],
-      ),
     );
   }
 
@@ -344,13 +370,11 @@ class _ImprovedOrdersScreenState extends State<ImprovedOrdersScreen> {
           SizedBox(
             width: 80,
             child: Text(
-              '$label:',
+              '${_tr(label)}:',
               style: const TextStyle(fontWeight: FontWeight.w500),
             ),
           ),
-          Expanded(
-            child: Text(value),
-          ),
+          Expanded(child: Text(value)),
         ],
       ),
     );
@@ -361,38 +385,44 @@ class _ImprovedOrdersScreenState extends State<ImprovedOrdersScreen> {
     showDialog(
       context: context,
       barrierDismissible: false,
-      builder: (context) => const AlertDialog(
-        content: Row(
-          children: [
-            CircularProgressIndicator(),
-            SizedBox(width: 16),
-            Text('Finding available drivers...'),
-          ],
-        ),
-      ),
+      builder:
+          (context) => AlertDialog(
+            content: Row(
+              children: [
+                CircularProgressIndicator(),
+                SizedBox(width: 16),
+                Text(_tr('Finding available drivers...')),
+              ],
+            ),
+          ),
     );
 
     try {
       // Find available drivers
       final orderProvider = context.read<OrderProvider>();
       final drivers = await orderProvider.getAvailableDrivers();
-      
+
       Navigator.of(context).pop(); // Close loading dialog
-      
+
       if (drivers.isEmpty) {
         _showNoDriversDialog();
         return;
       }
-      
+
       // Show driver selection dialog
       _showDriverSelectionDialog(order, drivers);
-      
     } catch (e) {
       Navigator.of(context).pop(); // Close loading dialog
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Error finding drivers: $e'),
-          backgroundColor: Colors.red,
+          content: Text(
+            AppStrings.format(
+              context,
+              'Error finding drivers: {error}',
+              values: {'error': e.toString()},
+            ),
+          ),
+          backgroundColor: SnakoColors.harissa,
         ),
       );
     }
@@ -401,16 +431,21 @@ class _ImprovedOrdersScreenState extends State<ImprovedOrdersScreen> {
   void _showNoDriversDialog() {
     showDialog(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('No Available Drivers'),
-        content: const Text('There are currently no available drivers. Please try again later.'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text('OK'),
+      builder:
+          (context) => AlertDialog(
+            title: Text(_tr('No Available Drivers')),
+            content: Text(
+              _tr(
+                'There are currently no available drivers. Please try again later.',
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(context).pop(),
+                child: Text(_tr('OK')),
+              ),
+            ],
           ),
-        ],
-      ),
     );
   }
 
@@ -419,206 +454,252 @@ class _ImprovedOrdersScreenState extends State<ImprovedOrdersScreen> {
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (context) => DraggableScrollableSheet(
-        initialChildSize: 0.8,
-        minChildSize: 0.5,
-        maxChildSize: 0.95,
-        builder: (context, scrollController) => Container(
-          decoration: const BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.only(
-              topLeft: Radius.circular(20),
-              topRight: Radius.circular(20),
-            ),
-          ),
-          child: Column(
-            children: [
-              // Handle bar
-              Container(
-                width: 40,
-                height: 4,
-                margin: const EdgeInsets.symmetric(vertical: 12),
-                decoration: BoxDecoration(
-                  color: Colors.grey[300],
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
-              // Header
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
-                child: Row(
-                  children: [
-                    const Icon(Icons.local_shipping, color: Colors.blue, size: 28),
-                    const SizedBox(width: 12),
-                    const Text(
-                      'Available Drivers',
-                      style: TextStyle(
-                        fontSize: 20,
-                        fontWeight: FontWeight.bold,
+      builder:
+          (context) => DraggableScrollableSheet(
+            initialChildSize: 0.8,
+            minChildSize: 0.5,
+            maxChildSize: 0.95,
+            builder:
+                (context, scrollController) => Container(
+                  decoration: BoxDecoration(
+                    color: Theme.of(context).colorScheme.surface,
+                    borderRadius: BorderRadius.only(
+                      topLeft: Radius.circular(20),
+                      topRight: Radius.circular(20),
+                    ),
+                  ),
+                  child: Column(
+                    children: [
+                      // Handle bar
+                      Container(
+                        width: 40,
+                        height: 4,
+                        margin: const EdgeInsets.symmetric(vertical: 12),
+                        decoration: BoxDecoration(
+                          color: Colors.grey[300],
+                          borderRadius: BorderRadius.circular(2),
+                        ),
                       ),
-                    ),
-                    const Spacer(),
-                    IconButton(
-                      onPressed: () => Navigator.of(context).pop(),
-                      icon: const Icon(Icons.close),
-                    ),
-                  ],
-                ),
-              ),
-              const Divider(height: 1),
-              // Driver list with proper constraints
-              Flexible(
-                child: drivers.isEmpty
-                    ? const Center(
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-                            Icon(Icons.person_off, size: 64, color: Colors.grey),
-                            SizedBox(height: 16),
+                      // Header
+                      Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 20,
+                          vertical: 10,
+                        ),
+                        child: Row(
+                          children: [
+                            const Icon(
+                              Icons.local_shipping,
+                              color: SnakoColors.harissa,
+                              size: 28,
+                            ),
+                            const SizedBox(width: 12),
                             Text(
-                              'No drivers available',
+                              _tr('Available Drivers'),
                               style: TextStyle(
-                                fontSize: 18,
-                                fontWeight: FontWeight.w500,
-                                color: Colors.grey,
+                                fontSize: 20,
+                                fontWeight: FontWeight.bold,
                               ),
                             ),
-                            SizedBox(height: 8),
-                            Text(
-                              'All drivers are currently busy or offline',
-                              style: TextStyle(color: Colors.grey),
-                              textAlign: TextAlign.center,
+                            const Spacer(),
+                            IconButton(
+                              onPressed: () => Navigator.of(context).pop(),
+                              icon: const Icon(Icons.close),
                             ),
                           ],
                         ),
-                      )
-                    : ListView.builder(
-                        controller: scrollController,
-                        padding: const EdgeInsets.all(16),
-            itemCount: drivers.length,
-            itemBuilder: (context, index) {
-              final driver = drivers[index];
-                          return Container(
-                            margin: const EdgeInsets.only(bottom: 12),
-                            decoration: BoxDecoration(
-                              color: Colors.white,
-                              borderRadius: BorderRadius.circular(12),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: Colors.grey.withOpacity(0.1),
-                                  spreadRadius: 1,
-                                  blurRadius: 4,
-                                  offset: const Offset(0, 2),
-                                ),
-                              ],
-                            ),
-                child: ListTile(
-                              contentPadding: const EdgeInsets.all(16),
-                  leading: CircleAvatar(
-                                radius: 24,
-                    backgroundColor: Colors.green.withOpacity(0.1),
-                    child: driver.profileImageUrl != null
-                        ? ClipOval(
-                            child: Image.network(
-                              driver.profileImageUrl!,
-                                          width: 48,
-                                          height: 48,
-                              fit: BoxFit.cover,
-                            ),
-                          )
-                                    : const Icon(Icons.person, color: Colors.green, size: 24),
-                  ),
-                  title: Text(
-                    driver.name,
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 16,
-                                ),
-                  ),
-                  subtitle: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const SizedBox(height: 4),
-                                  Text(
-                                    driver.phone,
-                                    style: TextStyle(
-                                      color: Colors.grey[600],
-                                      fontSize: 14,
-                                    ),
+                      ),
+                      const Divider(height: 1),
+                      // Driver list with proper constraints
+                      Flexible(
+                        child:
+                            drivers.isEmpty
+                                ? Center(
+                                  child: Column(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: [
+                                      Icon(
+                                        Icons.person_off,
+                                        size: 64,
+                                        color: Colors.grey,
+                                      ),
+                                      SizedBox(height: 16),
+                                      Text(
+                                        _tr('No drivers available'),
+                                        style: TextStyle(
+                                          fontSize: 18,
+                                          fontWeight: FontWeight.w500,
+                                          color: Colors.grey,
+                                        ),
+                                      ),
+                                      SizedBox(height: 8),
+                                      Text(
+                                        _tr(
+                                          'All drivers are currently busy or offline',
+                                        ),
+                                        style: TextStyle(color: Colors.grey),
+                                        textAlign: TextAlign.center,
+                                      ),
+                                    ],
                                   ),
-                                  const SizedBox(height: 8),
-                      Row(
-                        children: [
-                          Icon(
-                            Icons.location_on,
-                                        size: 16,
-                                        color: Colors.green[600],
-                          ),
-                                      const SizedBox(width: 6),
-                          Text(
-                            'Available for delivery',
-                            style: TextStyle(
-                              color: Colors.green[600],
-                                          fontSize: 13,
-                              fontWeight: FontWeight.w500,
-                            ),
-                          ),
-                        ],
+                                )
+                                : ListView.builder(
+                                  controller: scrollController,
+                                  padding: const EdgeInsets.all(16),
+                                  itemCount: drivers.length,
+                                  itemBuilder: (context, index) {
+                                    final driver = drivers[index];
+                                    return Container(
+                                      margin: const EdgeInsets.only(bottom: 12),
+                                      decoration: BoxDecoration(
+                                        color:
+                                            Theme.of(
+                                              context,
+                                            ).colorScheme.surface,
+                                        borderRadius: BorderRadius.circular(12),
+                                        boxShadow: [
+                                          BoxShadow(
+                                            color: Colors.grey.withOpacity(0.1),
+                                            spreadRadius: 1,
+                                            blurRadius: 4,
+                                            offset: const Offset(0, 2),
+                                          ),
+                                        ],
+                                      ),
+                                      child: ListTile(
+                                        contentPadding: const EdgeInsets.all(
+                                          16,
+                                        ),
+                                        leading: CircleAvatar(
+                                          radius: 24,
+                                          backgroundColor: SnakoColors.mintTea
+                                              .withOpacity(0.1),
+                                          child:
+                                              driver.profileImageUrl != null
+                                                  ? ClipOval(
+                                                    child: Image.network(
+                                                      driver.profileImageUrl!,
+                                                      width: 48,
+                                                      height: 48,
+                                                      fit: BoxFit.cover,
+                                                    ),
+                                                  )
+                                                  : const Icon(
+                                                    Icons.person,
+                                                    color: SnakoColors.mintTea,
+                                                    size: 24,
+                                                  ),
+                                        ),
+                                        title: Text(
+                                          driver.name,
+                                          style: const TextStyle(
+                                            fontWeight: FontWeight.bold,
+                                            fontSize: 16,
+                                          ),
+                                        ),
+                                        subtitle: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            const SizedBox(height: 4),
+                                            Text(
+                                              driver.phone,
+                                              style: TextStyle(
+                                                color: Colors.grey[600],
+                                                fontSize: 14,
+                                              ),
+                                            ),
+                                            const SizedBox(height: 8),
+                                            Row(
+                                              children: [
+                                                Icon(
+                                                  Icons.location_on,
+                                                  size: 16,
+                                                  color: SnakoColors.mintTea,
+                                                ),
+                                                const SizedBox(width: 6),
+                                                Text(
+                                                  _tr('Available for delivery'),
+                                                  style: TextStyle(
+                                                    color:
+                                                        Theme.of(
+                                                          context,
+                                                        ).colorScheme.onSurface,
+                                                    fontSize: 13,
+                                                    fontWeight: FontWeight.w500,
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                          ],
+                                        ),
+                                        trailing: Container(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 16,
+                                            vertical: 8,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            color: SnakoColors.mintTea,
+                                            borderRadius: BorderRadius.circular(
+                                              20,
+                                            ),
+                                          ),
+                                          child: Text(
+                                            _tr('ASSIGN'),
+                                            style: TextStyle(
+                                              color: Colors.white,
+                                              fontSize: 12,
+                                              fontWeight: FontWeight.bold,
+                                            ),
+                                          ),
+                                        ),
+                                        onTap: () {
+                                          Navigator.of(context).pop();
+                                          _confirmDriverAssignment(
+                                            order,
+                                            driver,
+                                          );
+                                        },
+                                      ),
+                                    );
+                                  },
+                                ),
                       ),
                     ],
                   ),
-                  trailing: Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                    decoration: BoxDecoration(
-                                  color: Colors.green,
-                                  borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: const Text(
-                      'ASSIGN',
-                      style: TextStyle(
-                                    color: Colors.white,
-                        fontSize: 12,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ),
-                  onTap: () {
-                    Navigator.of(context).pop();
-                    _confirmDriverAssignment(order, driver);
-                  },
                 ),
-              );
-            },
           ),
-        ),
-            ],
-          ),
-        ),
-      ),
     );
   }
 
   void _confirmDriverAssignment(Order order, Driver driver) {
     showDialog(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Assign Driver'),
-        content: Text('Assign ${driver.name} to Order #${order.id.substring(0, 8)}?'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Cancel'),
+      builder:
+          (context) => AlertDialog(
+            title: Text(_tr('Assign Driver')),
+            content: Text(
+              AppStrings.format(
+                context,
+                'Assign {name} to Order #{id}?',
+                values: {'name': driver.name, 'id': order.id.substring(0, 8)},
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(context).pop(),
+                child: Text(_tr('Cancel')),
+              ),
+              CustomButton(
+                text: _tr('Assign'),
+                onPressed: () {
+                  Navigator.of(context).pop();
+                  _executeDriverAssignment(order, driver);
+                },
+                backgroundColor: SnakoColors.mintTea,
+              ),
+            ],
           ),
-          CustomButton(
-            text: 'Assign',
-            onPressed: () {
-              Navigator.of(context).pop();
-              _executeDriverAssignment(order, driver);
-            },
-            backgroundColor: Colors.green,
-          ),
-        ],
-      ),
     );
   }
 
@@ -626,22 +707,33 @@ class _ImprovedOrdersScreenState extends State<ImprovedOrdersScreen> {
     try {
       final orderProvider = context.read<OrderProvider>();
       await orderProvider.assignDriverToOrder(order.id, driver.id);
-      
+
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Driver ${driver.name} assigned to order'),
-          backgroundColor: Colors.green,
+          content: Text(
+            AppStrings.format(
+              context,
+              'Driver {name} assigned to order',
+              values: {'name': driver.name},
+            ),
+          ),
+          backgroundColor: SnakoColors.mintTea,
         ),
       );
-      
+
       // Refresh orders
       _loadOrders();
-      
     } catch (e) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Error assigning driver: $e'),
-          backgroundColor: Colors.red,
+          content: Text(
+            AppStrings.format(
+              context,
+              'Error assigning driver: {error}',
+              values: {'error': e.toString()},
+            ),
+          ),
+          backgroundColor: SnakoColors.harissa,
         ),
       );
     }
@@ -650,24 +742,31 @@ class _ImprovedOrdersScreenState extends State<ImprovedOrdersScreen> {
   void _markOrderPickedUp(Order order) {
     showDialog(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Mark Order Picked Up'),
-        content: Text('Mark Order #${order.id.substring(0, 8)} as picked up?'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Cancel'),
+      builder:
+          (context) => AlertDialog(
+            title: Text(_tr('Mark Order Picked Up')),
+            content: Text(
+              AppStrings.format(
+                context,
+                'Mark Order #{id} as picked up?',
+                values: {'id': order.id.substring(0, 8)},
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(context).pop(),
+                child: Text(_tr('Cancel')),
+              ),
+              CustomButton(
+                text: _tr('Mark Picked Up'),
+                onPressed: () {
+                  Navigator.of(context).pop();
+                  _executeMarkPickedUp(order);
+                },
+                backgroundColor: SnakoColors.harissa,
+              ),
+            ],
           ),
-          CustomButton(
-            text: 'Mark Picked Up',
-            onPressed: () {
-              Navigator.of(context).pop();
-              _executeMarkPickedUp(order);
-            },
-            backgroundColor: Colors.orange,
-          ),
-        ],
-      ),
     );
   }
 
@@ -675,22 +774,27 @@ class _ImprovedOrdersScreenState extends State<ImprovedOrdersScreen> {
     try {
       final orderProvider = context.read<OrderProvider>();
       await orderProvider.updateOrderStatus(order.id, OrderStatus.pickedUp);
-      
+
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Order marked as picked up'),
-          backgroundColor: Colors.green,
+        SnackBar(
+          content: Text(_tr('Order marked as picked up')),
+          backgroundColor: SnakoColors.mintTea,
         ),
       );
-      
+
       // Refresh orders
       _loadOrders();
-      
     } catch (e) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Error updating order: $e'),
-          backgroundColor: Colors.red,
+          content: Text(
+            AppStrings.format(
+              context,
+              'Error updating order: {error}',
+              values: {'error': e.toString()},
+            ),
+          ),
+          backgroundColor: SnakoColors.harissa,
         ),
       );
     }

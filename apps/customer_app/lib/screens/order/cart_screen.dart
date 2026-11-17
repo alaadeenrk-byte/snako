@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:provider/provider.dart';
 import 'package:cloud_firestore/cloud_firestore.dart' as firestore;
-import 'package:firebase_core/firebase_core.dart';
 import 'package:shared_widgets/shared_widgets.dart';
 import 'package:shared_utils/shared_utils.dart';
 import 'package:shared_models/shared_models.dart';
@@ -12,6 +12,7 @@ import '../../providers/auth_provider.dart';
 import '../../providers/addresses_provider.dart';
 import '../../providers/restaurant_provider.dart';
 import '../payment/enhanced_payment_screen.dart';
+import '../../services/guest_checkout.dart';
 
 class CartScreen extends StatelessWidget {
   const CartScreen({super.key});
@@ -20,15 +21,18 @@ class CartScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Shopping Cart'),
+        title: Text(AppStrings.translate(context, 'Shopping Cart')),
         centerTitle: true,
       ),
       body: Consumer2<OrderProvider, AuthProvider>(
         builder: (context, orderProvider, authProvider, child) {
           if (orderProvider.cartItems.isEmpty) {
-            return const EmptyStateWidget(
-              title: 'Your cart is empty',
-              message: 'Add some delicious food to get started',
+            return EmptyStateWidget(
+              title: AppStrings.translate(context, 'Your cart is empty'),
+              message: AppStrings.translate(
+                context,
+                'Add some delicious food to get started',
+              ),
               icon: Icons.shopping_cart,
             );
           }
@@ -54,7 +58,8 @@ class CartScreen extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
-                  color: Colors.grey[100],
+                  // Theme surface keeps the totals readable in dark mode.
+                  color: Theme.of(context).colorScheme.surfaceContainerHigh,
                   border: const Border(
                     top: BorderSide(color: Colors.grey, width: 0.5),
                   ),
@@ -64,44 +69,39 @@ class CartScreen extends StatelessWidget {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        const Text('Subtotal:'),
-                        Text(Formatters.formatHungarianForint(orderProvider.cartTotal)),
+                        Text(AppStrings.translate(context, 'Subtotal:')),
+                        Text(Formatters.formatPrice(orderProvider.cartTotal)),
                       ],
                     ),
                     const SizedBox(height: 8),
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        const Text('Delivery Fee:'),
-                        Text(Formatters.formatHungarianForint(AppConstants.defaultDeliveryFee)),
-                      ],
-                    ),
-                    const SizedBox(height: 8),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        const Text('Tax:'),
-                        Text(Formatters.formatHungarianForint(
-                          orderProvider.cartTotal * AppConstants.defaultTaxRate,
-                        )),
+                        Text(AppStrings.translate(context, 'Delivery Fee:')),
+                        Text(
+                          Formatters.formatPrice(
+                            AppConstants.defaultDeliveryFee,
+                          ),
+                        ),
                       ],
                     ),
                     const Divider(),
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        const Text(
-                          'Total:',
+                        Text(
+                          AppStrings.translate(context, 'Total:'),
                           style: TextStyle(
                             fontSize: 18,
                             fontWeight: FontWeight.bold,
                           ),
                         ),
                         Text(
-                          Formatters.formatHungarianForint(
+                          Formatters.formatPrice(
                             orderProvider.cartTotal +
                                 AppConstants.defaultDeliveryFee +
-                                (orderProvider.cartTotal * AppConstants.defaultTaxRate),
+                                (orderProvider.cartTotal *
+                                    AppConstants.defaultTaxRate),
                           ),
                           style: const TextStyle(
                             fontSize: 18,
@@ -112,9 +112,21 @@ class CartScreen extends StatelessWidget {
                     ),
                     const SizedBox(height: 16),
                     CustomButton(
-                      text: 'Proceed to Checkout',
+                      text: AppStrings.translate(
+                        context,
+                        'Proceed to Checkout',
+                      ),
                       onPressed: () {
-                        _showCheckoutDialog(context, orderProvider, authProvider);
+                        // Ordering needs an account: guests sign in first.
+                        if (authProvider.user == null) {
+                          GuestCheckout.requireSignIn(context);
+                          return;
+                        }
+                        _showCheckoutDialog(
+                          context,
+                          orderProvider,
+                          authProvider,
+                        );
                       },
                       isFullWidth: true,
                     ),
@@ -128,163 +140,313 @@ class CartScreen extends StatelessWidget {
     );
   }
 
+  /// Review step: where to deliver (a saved address or another place, for
+  /// the customer or someone else) and each store's running offer.
   void _showCheckoutDialog(
     BuildContext context,
     OrderProvider orderProvider,
     AuthProvider authProvider,
   ) async {
-    final totalAmount = orderProvider.cartTotal + 
-        AppConstants.defaultDeliveryFee + 
-        (orderProvider.cartTotal * AppConstants.defaultTaxRate);
-
-    // Load addresses if needed
+    final user = authProvider.user!;
     final addressesProvider = context.read<AddressesProvider>();
     if (addressesProvider.addresses.isEmpty) {
-      await addressesProvider.loadAddresses(authProvider.user!.id);
+      await addressesProvider.loadAddresses(user.id);
     }
-    final defaultAddress = addressesProvider.defaultAddress;
 
-    showDialog(
+    // Food price per store, and the best running offer of each store.
+    final subtotals = <String, double>{};
+    for (final item in orderProvider.cartItems) {
+      subtotals[item.restaurantId] =
+          (subtotals[item.restaurantId] ?? 0) + item.totalPrice;
+    }
+    Map<String, List<StoreOffer>> running = {};
+    try {
+      running = await OfferService.runningForStores(subtotals.keys);
+    } catch (_) {}
+    final offers = <String, StoreOffer>{};
+    for (final entry in subtotals.entries) {
+      final best = OfferService.best(running[entry.key] ?? [], entry.value);
+      if (best != null) offers[entry.key] = best;
+    }
+    double discountOf(String id) =>
+        offers[id]?.discountFor(subtotals[id] ?? 0) ?? 0;
+    final totalDiscount = subtotals.keys.fold(
+      0.0,
+      (s, id) => s + discountOf(id),
+    );
+    final foodAfter = orderProvider.cartTotal - totalDiscount;
+    final deliveryFees = AppConstants.defaultDeliveryFee * subtotals.length;
+    final tax = foodAfter * AppConstants.defaultTaxRate;
+    final totalAmount = foodAfter + deliveryFees + tax;
+
+    if (!context.mounted) return;
+    // Where to deliver: a saved address, or another place picked on the map.
+    String? selectedId = addressesProvider.defaultAddress?.id;
+    PickedAddress? otherPlace;
+    bool forSomeoneElse = false;
+    final recipientName = TextEditingController();
+    final recipientPhone = TextEditingController();
+
+    final choice = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Review Order'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text('Please review your order details:'),
-            const SizedBox(height: 12),
-            _buildOrderSummaryRow('Items', '${orderProvider.cartItemCount}'),
-            _buildOrderSummaryRow('Subtotal', Formatters.formatHungarianForint(orderProvider.cartTotal)),
-            _buildOrderSummaryRow('Delivery Fee', Formatters.formatHungarianForint(AppConstants.defaultDeliveryFee)),
-            _buildOrderSummaryRow('Tax', Formatters.formatHungarianForint(orderProvider.cartTotal * AppConstants.defaultTaxRate)),
-            const Divider(),
-            _buildOrderSummaryRow(
-              'Total', 
-              Formatters.formatHungarianForint(totalAmount),
-              isTotal: true,
-            ),
-            const SizedBox(height: 12),
-            Text(
-              'Delivery Address: ${defaultAddress?.address ?? 'No address set'}',
-              style: const TextStyle(fontSize: 12, color: Colors.grey),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Cancel'),
+      builder:
+          (dialogContext) => StatefulBuilder(
+            builder: (dialogContext, setState) {
+              String tr(String t) => AppStrings.translate(dialogContext, t);
+              final addresses = addressesProvider.addresses;
+              return AlertDialog(
+                title: Text(tr('Review Order')),
+                content: SingleChildScrollView(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      _buildOrderSummaryRow(
+                        dialogContext,
+                        'Items',
+                        '${orderProvider.cartItemCount}',
+                      ),
+                      _buildOrderSummaryRow(
+                        dialogContext,
+                        'Subtotal',
+                        Formatters.formatPrice(orderProvider.cartTotal),
+                      ),
+                      for (final entry in offers.entries)
+                        _buildOrderSummaryRow(
+                          dialogContext,
+                          '🔥 ${entry.value.title} (${entry.value.badge})',
+                          '-${Formatters.formatPrice(discountOf(entry.key))}',
+                        ),
+                      _buildOrderSummaryRow(
+                        dialogContext,
+                        'Delivery Fee',
+                        Formatters.formatPrice(deliveryFees),
+                      ),
+                      const Divider(),
+                      _buildOrderSummaryRow(
+                        dialogContext,
+                        'Total',
+                        Formatters.formatPrice(totalAmount),
+                        isTotal: true,
+                      ),
+                      const SizedBox(height: 16),
+                      Text(
+                        tr('Deliver to'),
+                        style: Theme.of(dialogContext).textTheme.titleSmall,
+                      ),
+                      for (final a in addresses)
+                        RadioListTile<String>(
+                          contentPadding: EdgeInsets.zero,
+                          dense: true,
+                          value: a.id,
+                          groupValue: otherPlace == null ? selectedId : null,
+                          onChanged:
+                              (v) => setState(() {
+                                selectedId = v;
+                                otherPlace = null;
+                              }),
+                          title: Text(a.title),
+                          subtitle: Text(
+                            a.address,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      if (otherPlace != null)
+                        RadioListTile<String>(
+                          contentPadding: EdgeInsets.zero,
+                          dense: true,
+                          value: 'other',
+                          groupValue: 'other',
+                          onChanged: (_) {},
+                          title: Text(tr('Another location')),
+                          subtitle: Text(
+                            otherPlace!.address,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      TextButton.icon(
+                        onPressed: () async {
+                          final picked = await AddressPickerScreen.open(
+                            dialogContext,
+                          );
+                          if (picked != null) {
+                            setState(() => otherPlace = picked);
+                          }
+                        },
+                        icon: const Icon(Icons.add_location_alt_outlined),
+                        label: Text(tr('Deliver to another location')),
+                      ),
+                      CheckboxListTile(
+                        contentPadding: EdgeInsets.zero,
+                        dense: true,
+                        value: forSomeoneElse,
+                        onChanged:
+                            (v) => setState(() => forSomeoneElse = v ?? false),
+                        title: Text(tr('Someone else receives the order')),
+                      ),
+                      if (forSomeoneElse) ...[
+                        TextField(
+                          controller: recipientName,
+                          decoration: InputDecoration(
+                            labelText: tr('Their name'),
+                            border: const OutlineInputBorder(),
+                            isDense: true,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        TextField(
+                          controller: recipientPhone,
+                          keyboardType: TextInputType.phone,
+                          decoration: InputDecoration(
+                            labelText: tr('Their phone'),
+                            border: const OutlineInputBorder(),
+                            isDense: true,
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+                actions: [
+                  TextButton(
+                    onPressed: () => Navigator.of(dialogContext).pop(false),
+                    child: Text(tr('Cancel')),
+                  ),
+                  CustomButton(
+                    text: tr('Proceed to Payment'),
+                    onPressed: () => Navigator.of(dialogContext).pop(true),
+                  ),
+                ],
+              );
+            },
           ),
-          CustomButton(
-            text: 'Proceed to Payment',
-            onPressed: () async {
-              Navigator.of(context).pop();
-              
-              try {
-                // Get customer's default address
-                final addressesProvider = context.read<AddressesProvider>();
-                
-                // Ensure addresses are loaded
-                if (addressesProvider.addresses.isEmpty) {
-                  await addressesProvider.loadAddresses(authProvider.user!.id);
-                }
-                
-                final defaultAddress = addressesProvider.defaultAddress;
-                
-                if (defaultAddress == null) {
+    );
+    if (choice != true || !context.mounted) return;
+
+    // The chosen place.
+    String? deliveryAddress;
+    double? lat;
+    double? lng;
+    if (otherPlace != null) {
+      deliveryAddress = otherPlace!.address;
+      lat = otherPlace!.latitude;
+      lng = otherPlace!.longitude;
+    } else {
+      final matches = addressesProvider.addresses.where(
+        (a) => a.id == selectedId,
+      );
+      final address =
+          matches.isNotEmpty ? matches.first : addressesProvider.defaultAddress;
+      if (address != null) {
+        deliveryAddress = address.address;
+        lat = address.latitude;
+        lng = address.longitude;
+      }
+    }
+    if (deliveryAddress == null || lat == null || lng == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            AppStrings.translate(context, 'Please add a delivery address first'),
+          ),
+          backgroundColor: SnakoColors.harissa,
+        ),
+      );
+      return;
+    }
+    final name = forSomeoneElse ? recipientName.text.trim() : '';
+    final phone = forSomeoneElse ? recipientPhone.text.trim() : '';
+    final location = firestore.GeoPoint(lat, lng);
+    final address = deliveryAddress;
+
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder:
+            (context) => EnhancedPaymentScreen(
+              totalAmount: totalAmount,
+              orderId: '', // Created after payment.
+              deliveryAddress: address,
+              deliveryLocation: location,
+              customerName: user.name,
+              customerPhone: user.phone,
+              customerEmail: user.email,
+              onPaymentSuccess: (paymentMethod) async {
+                try {
+                  final orderIds = await orderProvider
+                      .createOrdersForMultipleRestaurants(
+                        customerId: user.id,
+                        deliveryAddress: address,
+                        deliveryLocation: location,
+                        customerName: user.name,
+                        customerPhone: user.phone,
+                        customerEmail: user.email,
+                        paymentMethod: paymentMethod,
+                        offers: offers,
+                        recipientName: name.isEmpty ? null : name,
+                        recipientPhone: phone.isEmpty ? null : phone,
+                      );
+                  if (orderIds.isEmpty) {
+                    throw Exception('Failed to create order');
+                  }
+                  if (!context.mounted) return;
+                  Navigator.of(context).pushReplacementNamed(
+                    '/order-success',
+                    arguments: {
+                      'orderIds': orderIds,
+                      'totalAmount': totalAmount,
+                    },
+                  );
+                } catch (e) {
+                  if (!context.mounted) return;
                   ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('Please add a delivery address first'),
-                      backgroundColor: Colors.red,
+                    SnackBar(
+                      content: Text(
+                        AppStrings.format(
+                          context,
+                          'Payment succeeded but order creation failed: {error}',
+                          values: {'error': e.toString()},
+                        ),
+                      ),
+                      backgroundColor: SnakoColors.harissa,
+                      duration: const Duration(seconds: 4),
                     ),
                   );
-                  return;
                 }
-                
-                // Navigate to payment screen FIRST - order will be created AFTER payment succeeds
-                Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: (context) => EnhancedPaymentScreen(
-                      totalAmount: totalAmount,
-                      orderId: '', // Will be created after payment
-                      deliveryAddress: defaultAddress.address,
-                      deliveryLocation: firestore.GeoPoint(defaultAddress.latitude, defaultAddress.longitude),
-                      customerName: authProvider.user!.name,
-                      customerPhone: authProvider.user!.phone,
-                      customerEmail: authProvider.user!.email,
-                      onPaymentSuccess: () async {
-                        // Create order only after payment is successful
-                        try {
-                          final orderIds = await orderProvider.createOrdersForMultipleRestaurants(
-                            customerId: authProvider.user!.id,
-                            deliveryAddress: defaultAddress.address,
-                            deliveryLocation: firestore.GeoPoint(defaultAddress.latitude, defaultAddress.longitude),
-                            specialInstructions: 'Please deliver to front door',
-                            customerName: authProvider.user!.name,
-                            customerPhone: authProvider.user!.phone,
-                            customerEmail: authProvider.user!.email,
-                          );
-                          
-                          if (orderIds.isNotEmpty) {
-                            // Navigate to order success screen
-                            Navigator.of(context).pushReplacementNamed(
-                              '/order-success',
-                              arguments: {
-                                'orderIds': orderIds,
-                                'totalAmount': totalAmount,
-                              },
-                            );
-                          } else {
-                            throw Exception('Failed to create order');
-                          }
-                        } catch (e) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              content: Text('Payment succeeded but order creation failed: $e'),
-                              backgroundColor: Colors.orange,
-                              duration: const Duration(seconds: 4),
-                            ),
-                          );
-                        }
-                      },
-                      onPaymentFailure: () {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text('Payment failed. Please try again.'),
-                            backgroundColor: Colors.red,
-                            duration: Duration(seconds: 4),
-                          ),
-                        );
-                      },
-                    ),
-                  ),
-                );
-              } catch (e) {
-                print('Error in checkout: $e');
+              },
+              onPaymentFailure: () {
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(
-                    content: Text('Error: ${e.toString()}'),
-                    backgroundColor: Colors.red,
+                    content: Text(
+                      AppStrings.translate(
+                        context,
+                        'Payment failed. Please try again.',
+                      ),
+                    ),
+                    backgroundColor: SnakoColors.harissa,
                     duration: const Duration(seconds: 4),
                   ),
                 );
-              }
-            },
-          ),
-        ],
+              },
+            ),
       ),
     );
   }
 
-  Widget _buildOrderSummaryRow(String label, String value, {bool isTotal = false}) {
+  Widget _buildOrderSummaryRow(
+    BuildContext context,
+    String label,
+    String value, {
+    bool isTotal = false,
+  }) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 2),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           Text(
-            label,
+            AppStrings.translate(context, label),
             style: TextStyle(
               fontWeight: isTotal ? FontWeight.bold : FontWeight.normal,
               fontSize: isTotal ? 16 : 14,
@@ -295,7 +457,7 @@ class CartScreen extends StatelessWidget {
             style: TextStyle(
               fontWeight: isTotal ? FontWeight.bold : FontWeight.normal,
               fontSize: isTotal ? 16 : 14,
-              color: isTotal ? Colors.green : null,
+              color: isTotal ? Theme.of(context).colorScheme.onSurface : null,
             ),
           ),
         ],
@@ -309,10 +471,7 @@ class _CartItemCard extends StatefulWidget {
   final OrderItem item;
   final OrderProvider orderProvider;
 
-  const _CartItemCard({
-    required this.item,
-    required this.orderProvider,
-  });
+  const _CartItemCard({required this.item, required this.orderProvider});
 
   @override
   State<_CartItemCard> createState() => _CartItemCardState();
@@ -330,11 +489,12 @@ class _CartItemCardState extends State<_CartItemCard> {
 
   Future<void> _loadMenuItem() async {
     try {
-      final doc = await firestore.FirebaseFirestore.instance
-          .collection('menuItems')
-          .doc(widget.item.menuItemId)
-          .get();
-      
+      final doc =
+          await firestore.FirebaseFirestore.instance
+              .collection('menuItems')
+              .doc(widget.item.menuItemId)
+              .get();
+
       if (doc.exists && mounted) {
         setState(() {
           _menuItem = MenuItem.fromFirestore(doc);
@@ -377,27 +537,36 @@ class _CartItemCardState extends State<_CartItemCard> {
                 borderRadius: BorderRadius.circular(10),
                 color: Colors.grey[200],
               ),
-              child: imageUrl != null && imageUrl.isNotEmpty
-                  ? ClipRRect(
-                      borderRadius: BorderRadius.circular(10),
-                      child: CachedNetworkImage(
-                        imageUrl: imageUrl,
-                        fit: BoxFit.cover,
-                        errorWidget: (context, url, error) => const Icon(
-                          Icons.fastfood,
-                          color: Colors.grey,
-                          size: 35,
+              child:
+                  imageUrl != null && imageUrl.isNotEmpty
+                      ? ClipRRect(
+                        borderRadius: BorderRadius.circular(10),
+                        child: CachedNetworkImage(
+                          imageUrl: imageUrl,
+                          fit: BoxFit.cover,
+                          errorWidget:
+                              (context, url, error) => const Icon(
+                                Icons.fastfood,
+                                color: Colors.grey,
+                                size: 35,
+                              ),
+                          placeholder:
+                              (context, url) => const Center(
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
+                              ),
                         ),
-                        placeholder: (context, url) => const Center(
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        ),
+                      )
+                      : const Icon(
+                        Icons.fastfood,
+                        color: Colors.grey,
+                        size: 35,
                       ),
-                    )
-                  : const Icon(Icons.fastfood, color: Colors.grey, size: 35),
             ),
-            
+
             const SizedBox(width: 12),
-            
+
             // Item Details
             Expanded(
               child: Column(
@@ -413,14 +582,24 @@ class _CartItemCardState extends State<_CartItemCard> {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
+                  if ((widget.item.specialInstructions ?? '').isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 2),
+                      child: Text(
+                        '📝 ${widget.item.specialInstructions}',
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 13,
+                          color: Theme.of(context).colorScheme.primary,
+                        ),
+                      ),
+                    ),
                   if (description.isNotEmpty) ...[
                     const SizedBox(height: 4),
                     Text(
                       description,
-                      style: TextStyle(
-                        color: Colors.grey[600],
-                        fontSize: 12,
-                      ),
+                      style: TextStyle(color: Colors.grey[600], fontSize: 12),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                     ),
@@ -432,11 +611,11 @@ class _CartItemCardState extends State<_CartItemCard> {
                     children: [
                       Flexible(
                         child: Text(
-                          Formatters.formatHungarianForint(widget.item.totalPrice),
-                          style: const TextStyle(
+                          Formatters.formatPrice(widget.item.totalPrice),
+                          style: TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.bold,
-                            color: Colors.green,
+                            color: Theme.of(context).colorScheme.onSurface,
                           ),
                           overflow: TextOverflow.ellipsis,
                         ),
@@ -455,14 +634,19 @@ class _CartItemCardState extends State<_CartItemCard> {
                             child: const Icon(
                               Icons.remove_circle_outline,
                               size: 22,
-                              color: Colors.orange,
+                              color: SnakoColors.harissa,
                             ),
                           ),
                           const SizedBox(width: 6),
                           Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 4,
+                            ),
                             decoration: BoxDecoration(
-                              color: Colors.orange[50],
+                              color: SnakoColors.harissa.withValues(
+                                alpha: 0.08,
+                              ),
                               borderRadius: BorderRadius.circular(8),
                             ),
                             child: Text(
@@ -484,18 +668,20 @@ class _CartItemCardState extends State<_CartItemCard> {
                             child: const Icon(
                               Icons.add_circle_outline,
                               size: 22,
-                              color: Colors.orange,
+                              color: SnakoColors.harissa,
                             ),
                           ),
                           const SizedBox(width: 4),
                           InkWell(
                             onTap: () {
-                              widget.orderProvider.removeFromCart(widget.item.menuItemId);
+                              widget.orderProvider.removeFromCart(
+                                widget.item.menuItemId,
+                              );
                             },
                             child: const Icon(
                               Icons.delete_outline,
                               size: 22,
-                              color: Colors.red,
+                              color: SnakoColors.harissa,
                             ),
                           ),
                         ],
@@ -511,4 +697,3 @@ class _CartItemCardState extends State<_CartItemCard> {
     );
   }
 }
-
