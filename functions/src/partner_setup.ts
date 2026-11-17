@@ -22,6 +22,39 @@ export function isAdminSession(auth: {token: Record<string, unknown>} | undefine
   return auth?.token?.snakoAdminSession === true;
 }
 
+/**
+ * Admin panel: turns the cashier mode (Mode Caisse, in pilot) on or off for
+ * one store. Stores cannot set `posEnabled` themselves (Firestore rules);
+ * `cashierMode` on the user is a copy the admin panel shows.
+ */
+export const adminSetCashierMode = onCall({region: REGION}, async (request) => {
+  await requireAdmin(request.auth);
+  const adminEmail = String(request.auth?.token.email ?? '');
+  const userId = String(request.data?.userId ?? '').trim();
+  const enabled = request.data?.enabled === true;
+  if (!userId) throw new HttpsError('invalid-argument', 'Choose a partner.');
+  const user = await db.collection('users').doc(userId).get();
+  if (!user.exists || user.get('userType') !== 'restaurant') {
+    throw new HttpsError('failed-precondition', 'Only partner (restaurant) accounts have a cashier mode.');
+  }
+  const storeRef = db.collection('restaurants').doc(userId);
+  if (!(await storeRef.get()).exists) {
+    throw new HttpsError('failed-precondition', 'This partner has not set up the store yet.');
+  }
+  const batch = db.batch();
+  batch.update(storeRef, {posEnabled: enabled});
+  batch.update(user.ref, {cashierMode: enabled});
+  batch.create(db.collection('adminLog').doc(), {
+    action: enabled ? 'cashier_mode_on' : 'cashier_mode_off',
+    uid: userId,
+    name: user.get('name') ?? null,
+    by: adminEmail,
+    at: FieldValue.serverTimestamp(),
+  });
+  await batch.commit();
+  return {enabled};
+});
+
 /** Admin panel: opens a partner's account for the admin, in a new tab. */
 export const adminOpenPartnerAccount = onCall({region: REGION}, async (request) => {
   await requireAdmin(request.auth);

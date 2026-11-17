@@ -1574,7 +1574,12 @@ export {
 } from './account_review';
 
 export {recordDevice} from './devices';
-export {adminOpenPartnerAccount, confirmPartnerSetup, finishPartnerSetup} from './partner_setup';
+export {
+  adminOpenPartnerAccount,
+  adminSetCashierMode,
+  confirmPartnerSetup,
+  finishPartnerSetup,
+} from './partner_setup';
 
 export {
   getGuestDevicesSummary,

@@ -557,6 +557,7 @@
     const affiliateOverview = httpsCallable(functions, 'getAffiliateOverview');
     const updateFeedback = httpsCallable(functions, 'updateFeedback');
     const openPartner = httpsCallable(functions, 'adminOpenPartnerAccount');
+    const setCashierMode = httpsCallable(functions, 'adminSetCashierMode');
 
     // ── Small helpers ──
     const fmt = (n) => Number(n || 0).toLocaleString();
@@ -1507,6 +1508,9 @@
         const label = { in_progress: 'setup in progress', waiting: 'waiting for partner', confirmed: 'confirmed by partner' }[setup] || setup;
         badges.push(el('span', { className: 'badge ' + (setup === 'confirmed' ? 'approved' : setup === 'waiting' ? 'tocheck' : 'pending'), textContent: '🛠 ' + label }));
       }
+      if (u.cashierMode) {
+        badges.push(el('span', { className: 'badge approved', textContent: '🧾 cashier mode' }));
+      }
       if (incomplete && state === 'pending') {
         badges.push(el('span', { className: 'badge incomplete', textContent: 'details missing' }));
       }
@@ -1598,6 +1602,22 @@
       }));
       // Work in the partner's own app, as the partner, to add their store
       // details, photos, hours and menu (from what they sent on WhatsApp).
+      // Cashier mode (Mode Caisse) is in pilot: only stores switched on here
+      // see the "Cashier mode" button in their partner app.
+      if (u.userType === 'restaurant' && !u.banned) {
+        const on = u.cashierMode === true;
+        actions.append(el('button', {
+          className: 'btn ' + (on ? 'ghost' : 'approve'),
+          textContent: on ? '🧾 Turn cashier mode off' : '🧾 Turn cashier mode on',
+          onclick: async (event) => {
+            if (!confirm(`${on ? 'Turn off' : 'Turn on'} the cashier mode (pilot) for ${who}?`)) return;
+            event.target.disabled = true;
+            try { await setCashierMode({ userId: u.id, enabled: !on }); }
+            catch (error) { alert('Could not change the cashier mode: ' + error.message); }
+            finally { event.target.disabled = false; }
+          },
+        }));
+      }
       if (u.userType === 'restaurant' && !u.banned) {
         actions.append(el('button', {
           className: 'btn approve', textContent: '🛠 Set up store',
