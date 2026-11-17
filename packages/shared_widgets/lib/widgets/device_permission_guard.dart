@@ -11,6 +11,8 @@ import 'required_permissions_setup_screen.dart';
 /// Checks both every time the app opens or comes back to the foreground, and
 /// shows the setup screen instead of [child] while either is off, including
 /// for accounts that finished setup on another phone or browser.
+const bool _emulatorBuild = bool.fromEnvironment('USE_FIREBASE_EMULATOR');
+
 class DevicePermissionGuard extends StatefulWidget {
   final String userId;
   final Widget child;
@@ -74,8 +76,10 @@ class _DevicePermissionGuardState extends State<DevicePermissionGuard>
 
   @override
   Widget build(BuildContext context) {
-    // An admin setting up the store needs no permissions on this device.
-    if (AdminSession.active) return widget.child;
+    // An admin setting up the store needs no permissions on this device, and
+    // neither do local test builds against the Firebase emulators (production
+    // builds never set USE_FIREBASE_EMULATOR).
+    if (AdminSession.active || _emulatorBuild) return widget.child;
     final allowed = _allowed;
     if (allowed == null) {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));

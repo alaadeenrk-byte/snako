@@ -11,6 +11,10 @@ import 'package:shared_widgets/shared_widgets.dart';
 /// the Snako sound rings now and every 30 seconds, and the store must accept
 /// or decline. Snako cancels the order itself after five minutes and counts
 /// a missed order (three in one day close the store for 24 hours).
+/// True while the cashier mode is open: it shows new Snako orders in its own
+/// bottom bar and rings for them, so this (hidden) panel stays quiet.
+final orderAlarmMuted = ValueNotifier<bool>(false);
+
 class OrderAlarmPanel extends StatefulWidget {
   final String restaurantId;
 
@@ -74,7 +78,7 @@ class _OrderAlarmPanelState extends State<OrderAlarmPanel> {
   }
 
   Future<void> _ring() async {
-    if (_pending.isEmpty) return;
+    if (_pending.isEmpty || orderAlarmMuted.value) return;
     _ringedFor.addAll(_pending.map((doc) => doc.id));
     final first = _pending.first;
     if (kIsWeb) {

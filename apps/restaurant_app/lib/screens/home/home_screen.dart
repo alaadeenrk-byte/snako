@@ -16,6 +16,7 @@ import '../../widgets/admin_setup.dart';
 import '../../widgets/order_alarm_panel.dart';
 import '../../widgets/order_actions.dart';
 import '../offers/offers_screen.dart';
+import '../../pos/pos_entry_button.dart';
 import 'simplified_dashboard.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -155,6 +156,7 @@ class _HomeTabState extends State<HomeTab> {
       appBar: AppBar(
         title: Text(AppStrings.translate(context, 'Restaurant Dashboard')),
         actions: [
+          const PosEntryButton(),
           Consumer<RestaurantProvider>(
             builder: (context, restaurantProvider, child) {
               if (restaurantProvider.restaurant != null) {

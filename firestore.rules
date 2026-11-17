@@ -106,7 +106,11 @@ service cloud.firestore {
     match /restaurants/{restaurantId} {
       // Public: guests browse stores before signing in.
       allow read: if true;
-      allow create, delete: if isOwner(restaurantId)
+      // posEnabled (cashier mode pilot) is switched on by the Snako team only.
+      allow create: if isOwner(restaurantId)
+        && isApprovedType(restaurantId, 'restaurant')
+        && request.resource.data.get('posEnabled', false) == false;
+      allow delete: if isOwner(restaurantId)
         && isApprovedType(restaurantId, 'restaurant');
       // Ratings come from customers, not from the store itself.
       allow update: if isOwner(restaurantId)
@@ -115,11 +119,34 @@ service cloud.firestore {
           .hasAny([
             'rating', 'reviewCount', 'ownerId', 'missedOrderDay',
             'missedOrderCount', 'temporaryClosureUntil',
-            'temporaryClosureReason', 'openBeforeTimeoutClosure'
+            'temporaryClosureReason', 'openBeforeTimeoutClosure',
+            'posEnabled'
           ])
         && (resource.data.get('temporaryClosureUntil', null) == null
             || resource.data.temporaryClosureUntil <= request.time
             || request.resource.data.get('isOpen', false) == false);
+    }
+
+    // ─── posOrders (cashier mode) ──────────────────────────────────────
+    // Counter orders of a store, kept apart from delivery `orders` so no
+    // delivery logic runs on them. Only the store itself (in the pilot)
+    // writes them; never deleted (a cancelled order stays, for the owner).
+    function posStore(restaurantId) {
+      return isApprovedType(restaurantId, 'restaurant')
+        && get(/databases/$(database)/documents/restaurants/$(restaurantId))
+          .data.get('posEnabled', false) == true;
+    }
+    match /posOrders/{orderId} {
+      allow read: if isAdmin()
+        || isApprovedType(resource.data.restaurantId, 'restaurant');
+      allow create: if posStore(request.resource.data.restaurantId)
+        && request.resource.data.number is int
+        && request.resource.data.lines is list;
+      allow update: if posStore(resource.data.restaurantId)
+        && request.resource.data.restaurantId == resource.data.restaurantId
+        && request.resource.data.number == resource.data.number
+        && request.resource.data.dayKey == resource.data.dayKey;
+      allow delete: if false;
     }
 
     // ─── menuItems ─────────────────────────────────────────────────────
