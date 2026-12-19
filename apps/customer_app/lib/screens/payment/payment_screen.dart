@@ -114,7 +114,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            _tr('Order confirmed! Payment will be collected on delivery.'),
+            _tr('Order sent to the store. You pay cash on delivery.'),
           ),
           backgroundColor: SnakoColors.mintTea,
         ),

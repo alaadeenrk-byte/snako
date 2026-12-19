@@ -1,6 +1,7 @@
 export 'services/auth_service.dart';
 export 'services/firebase_emulator.dart';
 export 'services/firestore_service.dart';
+export 'services/delivery_quote_service.dart';
 export 'services/notification_service.dart';
 export 'services/location_service.dart';
 export 'services/storage_service.dart';
@@ -36,6 +37,7 @@ export 'widgets/address_picker_screen.dart';
 export 'services/places_service.dart';
 export 'services/handover_service.dart';
 export 'widgets/handover_code_sheet.dart';
+export 'widgets/ratings.dart';
 export 'widgets/driver_tracking_screen.dart';
 
 // export 'package:shared_models/shared_models.dart'; // Temporarily disabled to avoid conflicts

@@ -418,8 +418,11 @@ class DriverProvider extends ChangeNotifier {
               order.actualDeliveryTime!.day == today.day;
         }).toList();
 
-    const double deliveryFee = 500.0; // 500 DZD per delivery
-    return todayOrders.length * deliveryFee;
+    // The driver earns the whole delivery fee set by Snako (road distance).
+    return todayOrders.fold(
+      0.0,
+      (total, o) => total + (o.driverEarning ?? o.deliveryFee),
+    );
   }
 
   /// Get today's completed orders count
@@ -443,8 +446,11 @@ class DriverProvider extends ChangeNotifier {
               order.actualDeliveryTime!.month == now.month;
         }).toList();
 
-    const double deliveryFee = 500.0; // 500 DZD per delivery
-    return thisMonthOrders.length * deliveryFee;
+    // The driver earns the whole delivery fee set by Snako (road distance).
+    return thisMonthOrders.fold(
+      0.0,
+      (total, o) => total + (o.driverEarning ?? o.deliveryFee),
+    );
   }
 
   /// Get this month's completed orders count
@@ -459,7 +465,10 @@ class DriverProvider extends ChangeNotifier {
 
   /// Get total earnings (all time)
   double getTotalEarnings(List<models.Order> completedOrders) {
-    const double deliveryFee = 500.0; // 500 DZD per delivery
-    return completedOrders.length * deliveryFee;
+    // The driver earns the whole delivery fee set by Snako (road distance).
+    return completedOrders.fold(
+      0.0,
+      (total, o) => total + (o.driverEarning ?? o.deliveryFee),
+    );
   }
 }

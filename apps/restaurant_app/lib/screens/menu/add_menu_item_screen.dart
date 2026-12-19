@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../widgets/drink_choices_editor.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_widgets/shared_widgets.dart';
 import 'package:shared_utils/shared_utils.dart';
@@ -43,6 +44,9 @@ class _AddMenuItemScreenState extends State<AddMenuItemScreen> {
   ];
 
   bool _isAvailable = true;
+
+  /// Drinks the store has, ticked for a dish in the Beverages category.
+  final Set<String> _drinks = {};
   bool _isEditMode = false;
   bool _routeArgumentsInitialized = false;
   MenuItem? _editingMenuItem;
@@ -87,6 +91,7 @@ class _AddMenuItemScreenState extends State<AddMenuItemScreen> {
             ? menuItem.categories.first
             : 'Main Course';
     _isAvailable = menuItem.isAvailable;
+    _drinks.addAll(menuItem.drinkOptions);
   }
 
   @override
@@ -151,6 +156,10 @@ class _AddMenuItemScreenState extends State<AddMenuItemScreen> {
         imageUrl: imageUrl,
         imageUrls: imageUrls,
         isAvailable: _isAvailable,
+        drinkOptions:
+            _selectedCategory == 'Beverages'
+                ? drinkChoiceOrder(_drinks)
+                : const [],
         restaurantId: authProvider.user!.id,
         createdAt: _isEditMode ? _editingMenuItem!.createdAt : DateTime.now(),
         updatedAt: DateTime.now(),
@@ -324,7 +333,10 @@ class _AddMenuItemScreenState extends State<AddMenuItemScreen> {
                                 child: Column(
                                   mainAxisAlignment: MainAxisAlignment.center,
                                   children: [
-                                    const Icon(Icons.add_photo_alternate, size: 30),
+                                    const Icon(
+                                      Icons.add_photo_alternate,
+                                      size: 30,
+                                    ),
                                     const SizedBox(height: 4),
                                     Text(
                                       '${_photos.length}/$_maxPhotos',
@@ -447,6 +459,15 @@ class _AddMenuItemScreenState extends State<AddMenuItemScreen> {
                           return null;
                         },
                       ),
+                      // Drinks: tick the ones the store has; the customer
+                      // ticks the ones they want.
+                      if (_selectedCategory == 'Beverages') ...[
+                        const SizedBox(height: 16),
+                        DrinkChoicesEditor(
+                          selected: _drinks,
+                          onChanged: () => setState(() {}),
+                        ),
+                      ],
                     ],
                   ),
                 ),

@@ -83,25 +83,12 @@ class _VehicleSettingsScreenState extends State<VehicleSettingsScreen> {
               ),
               const SizedBox(height: 16),
 
-              TextFormField(
+              VehicleTypeField(
                 controller: _vehicleTypeController,
                 decoration: InputDecoration(
                   labelText: AppStrings.translate(context, 'Vehicle Type'),
-                  hintText: AppStrings.translate(
-                    context,
-                    'e.g., Car, Motorcycle, Bicycle',
-                  ),
-                  border: OutlineInputBorder(),
+                  border: const OutlineInputBorder(),
                 ),
-                validator: (value) {
-                  if (value == null || value.isEmpty) {
-                    return AppStrings.translateValidation(
-                      context,
-                      'Please enter your vehicle type',
-                    );
-                  }
-                  return null;
-                },
               ),
               const SizedBox(height: 16),
 

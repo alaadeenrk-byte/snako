@@ -2,7 +2,7 @@ name: restaurant_app
 description: "Restaurant management application for the snako food delivery platform"
 publish_to: 'none'
 
-version: 1.0.22+23
+version: 1.0.30+31
 
 environment:
   sdk: ^3.7.2
@@ -34,6 +34,7 @@ dependencies:
   image_picker: ^1.0.4
   cached_network_image: ^3.3.0
   url_launcher: ^6.2.2
+  cloud_functions: ^4.6.8
   
   # Local packages
   shared_models:

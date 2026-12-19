@@ -241,6 +241,7 @@
         <a href="#cancellations" data-page="cancellations">🚫 Cancellations</a>
         <a href="#offers" data-page="offers">🔥 Offers</a>
         <a href="#affiliates" data-page="affiliates">🤝 Affiliates</a>
+        <a href="#ratings" data-page="ratings">⭐ Ratings <span class="pill" id="nav-ratings" hidden></span></a>
         <a href="#reports" data-page="reports">🐞 Reports &amp; feedback <span class="pill" id="nav-reports" hidden></span></a>
       </nav>
       <div class="pages">
@@ -487,6 +488,12 @@
         </section>
       </section>
 
+      <section class="page" id="page-ratings" hidden>
+        <div class="page-head"><h1>Ratings</h1><p class="hint">Reviews people reported as abusive (hide them to remove them from the score and the profile), and stores, drivers and customers whose last 20 ratings average below 3.</p></div>
+        <section class="box"><h2>Reported reviews</h2><div class="scroll"><table class="table" id="rat-reported"></table></div></section>
+        <section class="box" style="margin-top:16px"><h2>Low scores</h2><div class="scroll"><table class="table" id="rat-low"></table></div></section>
+      </section>
+
       <section class="page" id="page-affiliates" hidden>
         <div class="page-head">
           <h1>Affiliates</h1>
@@ -533,7 +540,7 @@
     } from 'https://www.gstatic.com/firebasejs/10.11.1/firebase-auth.js';
     import {
       getFirestore, collection, onSnapshot, doc, getDoc, updateDoc, serverTimestamp,
-      query, orderBy, limit, deleteDoc,
+      query, orderBy, limit, deleteDoc, where,
     } from 'https://www.gstatic.com/firebasejs/10.11.1/firebase-firestore.js';
     import { getFunctions, httpsCallable } from 'https://www.gstatic.com/firebasejs/10.11.1/firebase-functions.js';
 
@@ -558,6 +565,9 @@
     const updateFeedback = httpsCallable(functions, 'updateFeedback');
     const openPartner = httpsCallable(functions, 'adminOpenPartnerAccount');
     const setCashierMode = httpsCallable(functions, 'adminSetCashierMode');
+    const setOwnerMode = httpsCallable(functions, 'adminSetOwnerMode');
+    const resetOwnerPin = httpsCallable(functions, 'adminResetOwnerPin');
+    const hideRating = httpsCallable(functions, 'adminHideRating');
 
     // ── Small helpers ──
     const fmt = (n) => Number(n || 0).toLocaleString();
@@ -946,6 +956,46 @@
     // ── Offers ──
     let offersList = [];
     let unsubscribeOffers = null;
+    // Ratings: reported reviews and low scores.
+    let ratingsWatched = false;
+    function watchRatings() {
+      if (ratingsWatched) return;
+      ratingsWatched = true;
+      const roleName = { store: 'Store', driver: 'Driver', customer: 'Customer' };
+      // "Driver Karim (OhKfOi)": the name from the accounts list when loaded.
+      const who = (role, id) => {
+        const u = (typeof users !== 'undefined' ? users : []).find((x) => x.id === id);
+        const short = String(id).slice(0, 6);
+        return roleName[role] + ' ' + (u && u.name ? u.name + ' (' + short + ')' : short);
+      };
+      onSnapshot(query(collection(db, 'ratings'), where('reported', '==', true), limit(200)), (snap) => {
+        const rows = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+        const pill = $('nav-ratings');
+        pill.hidden = rows.length === 0;
+        pill.textContent = rows.length;
+        const table = $('rat-reported');
+        tableOf(table, ['About', 'Stars', 'Comment', 'Tags', 'Report reason', 'Order', ''],
+          rows.map((r) => [who(r.targetRole, r.targetId), '★'.repeat(r.stars || 0),
+            r.comment || '—', (r.tags || []).join(', ') || '—', r.reportReason || '—', String(r.orderId).slice(0, 8), '']));
+        [...table.querySelectorAll('tbody tr')].forEach((row, i) => {
+          const r = rows[i];
+          if (!r) return;
+          const act = (hidden) => async (event) => {
+            event.target.disabled = true;
+            try { await hideRating({ ratingId: r.id, hidden }); } catch (e) { alert('Could not change the review: ' + e.message); }
+          };
+          row.lastElementChild.replaceChildren(
+            el('button', { className: 'btn danger', type: 'button', textContent: 'Hide', onclick: act(true) }),
+            el('button', { className: 'btn ghost', type: 'button', textContent: 'Keep', onclick: act(false) }));
+        });
+      }, (err) => { $('rat-reported').textContent = 'Could not load: ' + err.message; });
+      onSnapshot(query(collection(db, 'ratingSummaries'), where('flagged', '==', true), limit(200)), (snap) => {
+        const rows = snap.docs.map((d) => d.data()).sort((a, b) => (a.recentAverage || 0) - (b.recentAverage || 0));
+        tableOf($('rat-low'), ['Who', 'Last 20 average', 'Score', 'Ratings', 'Most common tags'],
+          rows.map((r) => [who(r.role, r.targetId), String(r.recentAverage), String(r.score), String(r.count),
+            Object.entries(r.tags || {}).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([t, n]) => t + ' ×' + n).join(', ') || '—']));
+      }, (err) => { $('rat-low').textContent = 'Could not load: ' + err.message; });
+    }
     const offerState = (o) => {
       const now = Date.now();
       const st = o.startsAt?.toMillis?.() ?? 0;
@@ -991,7 +1041,7 @@
     }
 
     // ── Pages ──
-    const PAGES = ['dashboard', 'users', 'notifications', 'guests', 'unfinished', 'cancellations', 'offers', 'affiliates', 'reports'];
+    const PAGES = ['dashboard', 'users', 'notifications', 'guests', 'unfinished', 'cancellations', 'offers', 'affiliates', 'ratings', 'reports'];
     const loaded = new Set();
     function showPage() {
       const page = PAGES.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'dashboard';
@@ -1007,6 +1057,7 @@
       if (page === 'affiliates') loadAffiliates();
       if (page === 'cancellations') watchCancellations();
       if (page === 'offers') watchOffers();
+      if (page === 'ratings') watchRatings();
     }
     window.addEventListener('hashchange', showPage);
     const guestSummary = httpsCallable(functions, 'getGuestDevicesSummary');
@@ -1511,6 +1562,9 @@
       if (u.cashierMode) {
         badges.push(el('span', { className: 'badge approved', textContent: '🧾 cashier mode' }));
       }
+      if (u.ownerMode) {
+        badges.push(el('span', { className: 'badge approved', textContent: '📒 owner mode' }));
+      }
       if (incomplete && state === 'pending') {
         badges.push(el('span', { className: 'badge incomplete', textContent: 'details missing' }));
       }
@@ -1617,6 +1671,34 @@
             finally { event.target.disabled = false; }
           },
         }));
+        // Owner mode (purchases, daily money, workers, reports, zakat), in
+        // pilot like the cashier mode; the owner opens it with their own PIN.
+        const ownerOn = u.ownerMode === true;
+        actions.append(el('button', {
+          className: 'btn ' + (ownerOn ? 'ghost' : 'approve'),
+          textContent: ownerOn ? '📒 Turn owner mode off' : '📒 Turn owner mode on',
+          onclick: async (event) => {
+            if (!confirm(`${ownerOn ? 'Turn off' : 'Turn on'} the owner mode (pilot) for ${who}?`)) return;
+            event.target.disabled = true;
+            try { await setOwnerMode({ userId: u.id, enabled: !ownerOn }); }
+            catch (error) { alert('Could not change the owner mode: ' + error.message); }
+            finally { event.target.disabled = false; }
+          },
+        }));
+        // A forgotten owner PIN: only the Snako team can remove it, because
+        // the cashier often knows the store password.
+        if (ownerOn) {
+          actions.append(el('button', {
+            className: 'btn ghost', textContent: '🔑 Reset owner PIN',
+            onclick: async (event) => {
+              if (!confirm(`Reset the owner PIN of ${who}?\n\nOnly do this after checking that you are talking to the OWNER (not a cashier). Their books are kept; they create a new PIN in the app. This is logged.`)) return;
+              event.target.disabled = true;
+              try { await resetOwnerPin({ userId: u.id }); alert('Owner PIN removed. The owner can now create a new one in the app.'); }
+              catch (error) { alert('Could not reset the owner PIN: ' + error.message); }
+              finally { event.target.disabled = false; }
+            },
+          }));
+        }
       }
       if (u.userType === 'restaurant' && !u.banned) {
         actions.append(el('button', {

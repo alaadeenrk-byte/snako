@@ -1574,6 +1574,14 @@ export {
 } from './account_review';
 
 export {recordDevice} from './devices';
+export {broadcastOrderToDrivers} from './driver_broadcast';
+export {
+  adminResetOwnerPin,
+  adminSetOwnerMode,
+  closeOwnerSession,
+  openOwnerSession,
+  setOwnerPin,
+} from './owner_mode';
 export {
   adminOpenPartnerAccount,
   adminSetCashierMode,
@@ -1611,3 +1619,16 @@ export {
   setOrderSpecialPrice,
   submitCancellationReason,
 } from './order_extras';
+export {
+  priceNewOrder,
+  quoteDelivery,
+  refreshDeliveryEtas,
+  trackOrderDelivery,
+} from './delivery_pricing';
+export {
+  adminHideRating,
+  replyToRating,
+  reportRating,
+  submitRating,
+  syncRating,
+} from './ratings';

@@ -9,6 +9,8 @@ import 'package:cloud_firestore/cloud_firestore.dart' hide Order;
 import '../../providers/order_provider.dart';
 import '../../providers/auth_provider.dart';
 import '../../widgets/order_actions.dart';
+import '../../widgets/delivery_info.dart';
+import '../../widgets/nearby_drivers_button.dart';
 
 class SimplifiedOrderManagement extends StatefulWidget {
   const SimplifiedOrderManagement({super.key});
@@ -57,10 +59,13 @@ class _SimplifiedOrderManagementState extends State<SimplifiedOrderManagement> {
     _loadOrders();
   }
 
-  void _loadOrders() {
+  void _loadOrders({bool force = false}) {
     final authProvider = context.read<AuthProvider>();
     if (authProvider.user != null) {
-      context.read<OrderProvider>().loadRestaurantOrders(authProvider.user!.id);
+      context.read<OrderProvider>().loadRestaurantOrders(
+        authProvider.user!.id,
+        force: force,
+      );
     }
   }
 
@@ -94,7 +99,10 @@ class _SimplifiedOrderManagementState extends State<SimplifiedOrderManagement> {
               icon: const Icon(Icons.delete_outline),
               onPressed: _enterSelectionMode,
             ),
-            IconButton(icon: const Icon(Icons.refresh), onPressed: _loadOrders),
+            IconButton(
+              icon: const Icon(Icons.refresh),
+              onPressed: () => _loadOrders(force: true),
+            ),
           ],
         ],
       ),
@@ -126,7 +134,10 @@ class _SimplifiedOrderManagementState extends State<SimplifiedOrderManagement> {
                     style: TextStyle(color: Colors.grey[600]),
                   ),
                   const SizedBox(height: 16),
-                  CustomButton(text: _tr('Retry'), onPressed: _loadOrders),
+                  CustomButton(
+                    text: _tr('Retry'),
+                    onPressed: () => _loadOrders(force: true),
+                  ),
                 ],
               ),
             );
@@ -136,8 +147,12 @@ class _SimplifiedOrderManagementState extends State<SimplifiedOrderManagement> {
           final allOrders = orderProvider.orders;
           print('📋 UI: Total orders in provider: ${allOrders.length}');
 
+          // Live orders only: delivered and cancelled ones go to the
+          // finished list below (no calls, codes or driver buttons).
           final unassignedOrders =
-              allOrders.where((o) => o.driverId == null).toList();
+              allOrders
+                  .where((o) => o.driverId == null && !isOrderFinished(o))
+                  .toList();
           print('📋 UI: Unassigned orders: ${unassignedOrders.length}');
 
           final assignedActiveOrders =
@@ -161,11 +176,26 @@ class _SimplifiedOrderManagementState extends State<SimplifiedOrderManagement> {
           final highlightedId = NotificationTapRouter.highlightedOrderId.value;
           if (highlightedId != null &&
               !activeOrders.any((o) => o.id == highlightedId)) {
-            activeOrders.addAll(allOrders.where((o) => o.id == highlightedId));
+            activeOrders.addAll(
+              allOrders.where(
+                (o) => o.id == highlightedId && !isOrderFinished(o),
+              ),
+            );
           }
           print('📋 UI: Active orders to display: ${activeOrders.length}');
 
-          if (activeOrders.isEmpty) {
+          // Finished in the last 48 hours (delivered: rate the driver and
+          // the customer; cancelled: what happened). Tap for the history.
+          final since = DateTime.now().subtract(const Duration(hours: 48));
+          final toRate =
+              allOrders
+                  .where(
+                    (o) => isOrderFinished(o) && o.updatedAt.isAfter(since),
+                  )
+                  .toList()
+                ..sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
+
+          if (activeOrders.isEmpty && toRate.isEmpty) {
             return Center(
               child: EmptyStateWidget(
                 title: _tr('No Active Orders'),
@@ -190,7 +220,7 @@ class _SimplifiedOrderManagementState extends State<SimplifiedOrderManagement> {
               final authProvider = context.read<AuthProvider>();
               if (authProvider.user != null) {
                 // Force refresh by calling loadRestaurantOrders again
-                context.read<OrderProvider>().loadRestaurantOrders(
+                context.read<OrderProvider>().refreshOrders(
                   authProvider.user!.id,
                 );
                 await Future.delayed(const Duration(milliseconds: 1000));
@@ -198,8 +228,83 @@ class _SimplifiedOrderManagementState extends State<SimplifiedOrderManagement> {
             },
             child: ListView.builder(
               padding: const EdgeInsets.all(16),
-              itemCount: sortedOrders.length,
+              itemCount:
+                  sortedOrders.length +
+                  (toRate.isEmpty ? 0 : toRate.length + 1),
               itemBuilder: (context, index) {
+                if (index >= sortedOrders.length) {
+                  final i = index - sortedOrders.length;
+                  if (i == 0) {
+                    return Padding(
+                      padding: const EdgeInsets.fromLTRB(4, 8, 4, 8),
+                      child: Text(
+                        _tr('Finished orders'),
+                        style: Theme.of(context).textTheme.titleMedium
+                            ?.copyWith(fontWeight: FontWeight.w800),
+                      ),
+                    );
+                  }
+                  final o = toRate[i - 1];
+                  final delivered = o.status == OrderStatus.delivered;
+                  return Card(
+                    margin: const EdgeInsets.only(bottom: 10),
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(12),
+                      onTap:
+                          () => Navigator.of(
+                            context,
+                          ).pushNamed('/order-detail', arguments: o.id),
+                      child: Padding(
+                        padding: const EdgeInsets.all(12),
+                        child: Row(
+                          children: [
+                            Icon(
+                              delivered ? Icons.check_circle : Icons.cancel,
+                              color:
+                                  delivered
+                                      ? SnakoColors.mintTea
+                                      : SnakoColors.harissa,
+                              size: 20,
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                '#' +
+                                    o.id.substring(0, 8) +
+                                    ' · ' +
+                                    (o.customerName ?? ''),
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                            if (!delivered)
+                              Text(
+                                _tr('Cancelled'),
+                                style: const TextStyle(fontSize: 12),
+                              )
+                            else
+                              RateOrderButton(
+                                order: o,
+                                from: RatingRole.store,
+                                targets: [
+                                  if (o.driverId != null)
+                                    RatingTarget(
+                                      RatingRole.driver,
+                                      _tr('The driver'),
+                                    ),
+                                  RatingTarget(
+                                    RatingRole.customer,
+                                    o.customerName ?? '',
+                                  ),
+                                ],
+                              ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  );
+                }
                 final order = sortedOrders[index];
                 return TapHighlight(
                   id: order.id,
@@ -274,7 +379,9 @@ class _SimplifiedOrderManagementState extends State<SimplifiedOrderManagement> {
                                   children: [
                                     const Icon(Icons.card_giftcard),
                                     const SizedBox(width: 8),
-                                    Text(_tr('Special price for this customer')),
+                                    Text(
+                                      _tr('Special price for this customer'),
+                                    ),
                                   ],
                                 ),
                               ),
@@ -347,8 +454,8 @@ class _SimplifiedOrderManagementState extends State<SimplifiedOrderManagement> {
                   const SizedBox(width: 8),
                   Text(
                     order.paymentMethod == PaymentMethod.cash
-                        ? 'Cash on delivery'
-                        : 'Paid by card',
+                        ? _tr('Cash on delivery')
+                        : _tr('Paid by card'),
                     style: TextStyle(color: Colors.grey[600]),
                   ),
                 ],
@@ -405,6 +512,7 @@ class _SimplifiedOrderManagementState extends State<SimplifiedOrderManagement> {
                 )
               // Show warning if order is unassigned and needs a driver
               else if (order.driverId == null &&
+                  order.driverBroadcastAt == null &&
                   (order.status == OrderStatus.confirmed ||
                       order.status == OrderStatus.preparing ||
                       order.status == OrderStatus.ready))
@@ -483,6 +591,51 @@ class _SimplifiedOrderManagementState extends State<SimplifiedOrderManagement> {
                       ),
                     ],
                   ),
+                ),
+
+              // No favourite driver: offer it to every driver nearby.
+              if (order.driverId == null &&
+                  order.pendingDriverId == null &&
+                  const [
+                    OrderStatus.pending,
+                    OrderStatus.confirmed,
+                    OrderStatus.preparing,
+                    OrderStatus.ready,
+                  ].contains(order.status))
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child:
+                      isGroupFollower(order)
+                          ? const GroupFollowerNote()
+                          : order.driverBroadcastAt == null
+                          ? NearbyDriversButton(orderId: order.id)
+                          : Row(
+                            children: [
+                              const Icon(
+                                Icons.campaign_outlined,
+                                color: SnakoColors.semoule,
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  _tr(
+                                    'Sent to nearby drivers: the first to accept takes it.',
+                                  ),
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ),
+                              TextButton(
+                                onPressed:
+                                    () => NearbyDriversButton.send(
+                                      context,
+                                      order.id,
+                                    ),
+                                child: Text(_tr('Send again')),
+                              ),
+                            ],
+                          ),
                 ),
 
               // Action Button
@@ -645,6 +798,20 @@ class _SimplifiedOrderManagementState extends State<SimplifiedOrderManagement> {
                           Text(
                             '• ${item.name} x${item.quantity} - ${Formatters.formatPrice(item.price)}',
                           ),
+                          // Drinks the customer ticked.
+                          if (item.customizations.isNotEmpty)
+                            Padding(
+                              padding: const EdgeInsetsDirectional.only(
+                                start: 14,
+                              ),
+                              child: Text(
+                                '🥤 ${item.customizations.join(', ')}',
+                                style: const TextStyle(
+                                  color: SnakoColors.harissa,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
                           // What the customer asked for on this dish.
                           if ((item.specialInstructions ?? '').isNotEmpty)
                             Padding(

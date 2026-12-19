@@ -174,29 +174,29 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                       highlighted:
                           NotificationTapRouter.highlightedNotificationId,
                       child: Card(
-                      child: ListTile(
-                        leading: const Icon(Icons.campaign_outlined),
-                        title: Text(data['title'] as String? ?? 'Snako'),
-                        subtitle: notificationBody(data),
-                        trailing:
-                            data['read'] == true || data['isRead'] == true
-                                ? const Icon(
-                                  Icons.mark_email_read_outlined,
-                                  color: Colors.green,
-                                )
-                                : const Icon(
-                                  Icons.mark_email_unread_outlined,
-                                  color: Colors.orange,
-                                ),
-                        onTap:
-                            data['read'] == true || data['isRead'] == true
-                                ? null
-                                : () => doc.reference.update({
-                                  'read': true,
-                                  'isRead': true,
-                                  'readAt': FieldValue.serverTimestamp(),
-                                }),
-                      ),
+                        child: ListTile(
+                          leading: const Icon(Icons.campaign_outlined),
+                          title: Text(data['title'] as String? ?? 'Snako'),
+                          subtitle: notificationBody(data),
+                          trailing:
+                              data['read'] == true || data['isRead'] == true
+                                  ? const Icon(
+                                    Icons.mark_email_read_outlined,
+                                    color: Colors.green,
+                                  )
+                                  : const Icon(
+                                    Icons.mark_email_unread_outlined,
+                                    color: Colors.orange,
+                                  ),
+                          onTap:
+                              data['read'] == true || data['isRead'] == true
+                                  ? null
+                                  : () => doc.reference.update({
+                                    'read': true,
+                                    'isRead': true,
+                                    'readAt': FieldValue.serverTimestamp(),
+                                  }),
+                        ),
                       ),
                     );
                   }).toList(),

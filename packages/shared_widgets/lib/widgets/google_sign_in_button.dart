@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart'
+    show TargetPlatform, defaultTargetPlatform, kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:shared_utils/shared_utils.dart';
 
@@ -16,6 +18,11 @@ class GoogleSignInButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Hidden on iPhone/iPad: App Store rule 4.8 requires Sign in with Apple
+    // next to any third-party login. iOS users sign in with email instead.
+    if (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS) {
+      return const SizedBox.shrink();
+    }
     final theme = Theme.of(context);
     final dividerColor = theme.dividerColor;
 

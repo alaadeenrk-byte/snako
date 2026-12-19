@@ -17,6 +17,7 @@ import '../../widgets/order_alarm_panel.dart';
 import '../../widgets/order_actions.dart';
 import '../offers/offers_screen.dart';
 import '../../pos/pos_entry_button.dart';
+import '../../owner/owner_screen.dart';
 import 'simplified_dashboard.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -156,6 +157,7 @@ class _HomeTabState extends State<HomeTab> {
       appBar: AppBar(
         title: Text(AppStrings.translate(context, 'Restaurant Dashboard')),
         actions: [
+          const OwnerEntryButton(),
           const PosEntryButton(),
           Consumer<RestaurantProvider>(
             builder: (context, restaurantProvider, child) {
@@ -291,7 +293,9 @@ class _HomeTabState extends State<HomeTab> {
                     leading: const Icon(Icons.local_offer),
                     title: Text(_tr('Offers & store note')),
                     subtitle: Text(
-                      _tr('Discounts for a time or open-ended, and a note to customers'),
+                      _tr(
+                        'Discounts for a time or open-ended, and a note to customers',
+                      ),
                     ),
                     trailing: const Icon(Icons.chevron_right),
                     onTap:

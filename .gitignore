@@ -242,3 +242,6 @@ apps/*/web/download/
 *.hprof
 .firebase/
 .claude/
+
+# Local Cloud Functions secrets for the emulator (never commit)
+**/.secret.local

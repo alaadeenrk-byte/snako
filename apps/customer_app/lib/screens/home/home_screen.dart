@@ -11,6 +11,7 @@ import '../../providers/order_provider.dart';
 import '../../providers/addresses_provider.dart';
 import '../restaurant/restaurant_list_screen.dart';
 import '../order/cart_screen.dart';
+import '../order/my_orders_tab.dart';
 import '../profile/profile_screen.dart';
 import 'home_tab.dart';
 import '../../services/guest_checkout.dart';
@@ -18,24 +19,29 @@ import '../../services/guest_checkout.dart';
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
 
+  /// Tab to open next time the home screen starts (3 = My orders).
+  static int startTab = 0;
+
   @override
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  int _currentIndex = 0;
+  int _currentIndex = HomeScreen.startTab;
   bool _initialized = false;
 
   final List<Widget> _screens = [
     const HomeTab(),
     const RestaurantListScreen(),
     const CartScreen(),
+    const MyOrdersTab(),
     const ProfileScreen(),
   ];
 
   @override
   void initState() {
     super.initState();
+    HomeScreen.startTab = 0;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _initializeData();
       // A guest: let Snako send sign-up reminders to this device.
@@ -96,9 +102,9 @@ class _HomeScreenState extends State<HomeScreen> {
       return;
     }
     if (tap.isOrder) {
-      Navigator.of(
-        context,
-      ).pushNamed('/order-tracking', arguments: {'orderId': tap.orderId});
+      // Orders are followed in the My orders tab, live map included.
+      Navigator.of(context).popUntil((route) => route.isFirst);
+      setState(() => _currentIndex = 3);
     } else {
       Navigator.of(context).pushNamed('/notifications');
     }
@@ -159,6 +165,10 @@ class _HomeScreenState extends State<HomeScreen> {
             },
           ),
           label: AppStrings.translate(context, 'Cart'),
+        ),
+        ResponsiveNavDestination(
+          icon: const Icon(Icons.receipt_long),
+          label: AppStrings.translate(context, 'My orders'),
         ),
         ResponsiveNavDestination(
           icon: Icon(Icons.person),

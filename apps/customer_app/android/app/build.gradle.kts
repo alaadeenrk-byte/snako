@@ -27,7 +27,7 @@ android {
 
     defaultConfig {
         // TODO: Specify unique Application ID (https://developer.android.com/studio/build/application-id.html).
-        applicationId = "com.fooddelivery.customer_app"
+        applicationId = "com.snako.customer"
         // Update the following values to match application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion

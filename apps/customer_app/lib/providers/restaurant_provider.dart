@@ -242,28 +242,19 @@ class RestaurantProvider with ChangeNotifier {
     return [];
   }
 
+  /// Stores matching [query]. A pure filter: it runs inside build, so it
+  /// keeps no state and never notifies (notifying from build rebuilt every
+  /// listener in a loop and froze the store page opened from a search).
   List<RestaurantModel.Restaurant> searchRestaurants(String query) {
-    if (query.isEmpty) {
-      _filteredRestaurants = [];
-    } else {
-      _filteredRestaurants =
-          _restaurants
-              .where(
-                (restaurant) =>
-                    restaurant.name.toLowerCase().contains(
-                      query.toLowerCase(),
-                    ) ||
-                    restaurant.description.toLowerCase().contains(
-                      query.toLowerCase(),
-                    ) ||
-                    restaurant.categories.any(
-                      (category) =>
-                          category.toLowerCase().contains(query.toLowerCase()),
-                    ),
-              )
-              .toList();
-    }
-    notifyListeners();
-    return _filteredRestaurants;
+    final q = query.trim().toLowerCase();
+    if (q.isEmpty) return List.of(_restaurants);
+    return _restaurants
+        .where(
+          (restaurant) =>
+              restaurant.name.toLowerCase().contains(q) ||
+              restaurant.description.toLowerCase().contains(q) ||
+              restaurant.categories.any((c) => c.toLowerCase().contains(q)),
+        )
+        .toList();
   }
 }

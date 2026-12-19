@@ -71,7 +71,7 @@ class HelpSupportScreen extends StatelessWidget {
                   _buildFAQItem(
                     context,
                     'How do I get paid?',
-                    'You earn 500 DZD per completed delivery. Earnings are calculated daily and shown in the Earnings section.',
+                    'You earn the whole delivery fee of each order. Snako sets it from the road distance (150 to 300 DZD for one store, more for multi-store orders). Your earnings are in the Earnings section.',
                   ),
                   const Divider(),
                   _buildFAQItem(

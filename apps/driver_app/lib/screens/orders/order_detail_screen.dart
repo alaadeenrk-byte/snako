@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import 'package:shared_widgets/shared_widgets.dart';
 import 'package:shared_utils/shared_utils.dart';
 import 'package:shared_models/shared_models.dart';
+import 'package:shared_services/shared_services.dart';
 import '../../providers/order_provider.dart';
 
 class OrderDetailScreen extends StatefulWidget {
@@ -94,7 +95,8 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                               context,
                               'Order placed {time}',
                               values: {
-                                'time': Formatters.formatRelativeTime(
+                                'time': AppStrings.relativeTime(
+                                  context,
                                   _order!.createdAt,
                                 ),
                               },
@@ -145,6 +147,13 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                 context,
               ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
             ),
+            const SizedBox(height: 4),
+            // The customer's score from stores and drivers (no comments).
+            RatingBadge(
+              role: RatingRole.customer,
+              targetId: _order!.customerId,
+              showTags: true,
+            ),
             const SizedBox(height: 8),
             Card(
               child: Padding(
@@ -181,6 +190,27 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
             ),
             const SizedBox(height: 16),
 
+            // Finished: its history and the ratings given (rate the store
+            // and the customer here).
+            if (isOrderFinished(_order!))
+              Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: OrderHistorySection(
+                  order: _order!,
+                  viewer: RatingRole.driver,
+                  targets: [
+                    RatingTarget(
+                      RatingRole.store,
+                      _order!.restaurantName ?? '',
+                    ),
+                    RatingTarget(
+                      RatingRole.customer,
+                      _order!.customerName ?? '',
+                    ),
+                  ],
+                ),
+              ),
+
             // Order Summary
             Text(
               AppStrings.translate(context, 'Order Summary'),
@@ -196,6 +226,32 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                   children: [
                     _buildSummaryRow('Subtotal', _order!.subtotal),
                     _buildSummaryRow('Delivery Fee', _order!.deliveryFee),
+                    // Set by Snako from the road distance: what you earn.
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 4),
+                      child: Text(
+                        [
+                          '${AppStrings.translate(context, 'You earn')} ${Formatters.formatPrice(_order!.driverEarning ?? _order!.deliveryFee)}',
+                          if (_order!.distanceKm != null)
+                            '${_order!.distanceKm!.toStringAsFixed(1)} ${AppStrings.translate(context, 'km by road')}',
+                          if (_order!.etaMinutesNow != null &&
+                              _order!.status != OrderStatus.delivered)
+                            '~${_order!.etaMinutesNow} min',
+                        ].join(' · '),
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                    ),
+                    if (_order!.isGroupDelivery)
+                      Text(
+                        AppStrings.format(
+                          context,
+                          'Multi-store pickup: {count} stores, one trip to the customer.',
+                          values: {
+                            'count': '${_order!.deliveryGroupStores.length}',
+                          },
+                        ),
+                        style: const TextStyle(fontWeight: FontWeight.w700),
+                      ),
                     _buildSummaryRow('Tax', _order!.tax),
                     const Divider(),
                     _buildSummaryRow(

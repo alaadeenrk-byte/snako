@@ -29,6 +29,7 @@ import 'firebase_options.dart';
 import 'screens/profile/opening_hours_screen.dart';
 import 'widgets/partner_tutorial_prompt.dart';
 import 'pos/pos_screen.dart';
+import 'owner/owner_screen.dart';
 import 'widgets/admin_setup.dart';
 import 'shared_preferences_registration_stub.dart'
     if (dart.library.js_interop) 'shared_preferences_registration_web.dart'
@@ -169,6 +170,7 @@ class RestaurantApp extends StatelessWidget {
                   '/restaurant-setup':
                       (context) => _approvedOnly(const RestaurantSetupScreen()),
                   '/pos': (context) => _approvedOnly(const PosScreen()),
+                  '/owner': (context) => _approvedOnly(const OwnerScreen()),
                 },
                 widths: const {
                   '/login': PageWidth.form,
@@ -181,6 +183,7 @@ class RestaurantApp extends StatelessWidget {
                   '/complete-profile': PageWidth.form,
                   '/home': PageWidth.full,
                   '/pos': PageWidth.full,
+                  '/owner': PageWidth.full,
                 },
               ),
             ),

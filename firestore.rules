@@ -109,7 +109,9 @@ service cloud.firestore {
       // posEnabled (cashier mode pilot) is switched on by the Snako team only.
       allow create: if isOwner(restaurantId)
         && isApprovedType(restaurantId, 'restaurant')
-        && request.resource.data.get('posEnabled', false) == false;
+        && request.resource.data.get('posEnabled', false) == false
+        && request.resource.data.get('ownerModeEnabled', false) == false
+        && request.resource.data.get('ownerPinSet', false) == false;
       allow delete: if isOwner(restaurantId)
         && isApprovedType(restaurantId, 'restaurant');
       // Ratings come from customers, not from the store itself.
@@ -120,11 +122,31 @@ service cloud.firestore {
             'rating', 'reviewCount', 'ownerId', 'missedOrderDay',
             'missedOrderCount', 'temporaryClosureUntil',
             'temporaryClosureReason', 'openBeforeTimeoutClosure',
-            'posEnabled'
+            'posEnabled', 'ownerModeEnabled', 'ownerPinSet'
           ])
         && (resource.data.get('temporaryClosureUntil', null) == null
             || resource.data.temporaryClosureUntil <= request.time
             || request.resource.data.get('isOpen', false) == false);
+    }
+
+    // ─── owner mode (purchases, daily money, workers, reports, zakat) ──
+    // The owner opens it with a PIN checked by Cloud Functions, which write a
+    // short session here; the books are readable only while it is open, so a
+    // cashier on the same account cannot read them.
+    match /ownerSessions/{uid} {
+      allow read: if isOwner(uid);
+      allow write: if false;
+    }
+    match /ownerSecrets/{uid} {
+      allow read, write: if false;
+    }
+    function ownerUnlocked(uid) {
+      return isApprovedType(uid, 'restaurant')
+        && exists(/databases/$(database)/documents/ownerSessions/$(uid))
+        && get(/databases/$(database)/documents/ownerSessions/$(uid)).data.expiresAt > request.time;
+    }
+    match /ownerBooks/{uid}/{document=**} {
+      allow read, write: if ownerUnlocked(uid);
     }
 
     // ─── posOrders (cashier mode) ──────────────────────────────────────
@@ -166,13 +188,38 @@ service cloud.firestore {
       return !request.resource.data.diff(resource.data).affectedKeys().hasAny([
         'customerId', 'restaurantId', 'items', 'subtotal', 'deliveryFee',
         'tax', 'total', 'paymentStatus', 'paymentMethod', 'handover',
-        'fraudFlags', 'pickedUpAt', 'actualDeliveryTime'
+        'fraudFlags', 'pickedUpAt', 'actualDeliveryTime',
+        // Set by the server only: delivery fee details and times.
+        'driverEarning', 'deliveryPricing', 'deliveryQuoteId', 'deliveryGroupId',
+        'deliveryLead', 'deliveryGroupStores', 'eta', 'statusAt', 'prepLearned'
       ]);
     }
 
     function statusUnchangedOr(allowed) {
       return request.resource.data.status == resource.data.status
         || request.resource.data.status in allowed;
+    }
+
+    // Ratings: written by Cloud Functions only. The rater (and admins) read
+    // the full rating; profiles show the public copy (no rater id) and the
+    // score summary. Reviews about customers have no public copy.
+    match /ratings/{ratingId} {
+      allow read: if isAuthenticated()
+        && (resource.data.raterId == request.auth.uid || isAdmin());
+      allow write: if false;
+    }
+    match /publicReviews/{ratingId} {
+      allow read: if true;
+      allow write: if false;
+    }
+    match /ratingSummaries/{summaryId} {
+      allow read: if true;
+      allow write: if false;
+    }
+
+    // Delivery quotes: Cloud Functions only.
+    match /deliveryQuotes/{quoteId} {
+      allow read, write: if false;
     }
 
     match /orders/{orderId} {
@@ -183,7 +230,9 @@ service cloud.firestore {
         && request.resource.data.get('paymentStatus', 'pending') == 'pending'
         && request.resource.data.get('driverId', null) == null
         && request.resource.data.get('pendingDriverId', null) == null
-        && !request.resource.data.keys().hasAny(['handover', 'fraudFlags']);
+        && !request.resource.data.keys().hasAny(['handover', 'fraudFlags',
+             'driverEarning', 'deliveryPricing', 'deliveryGroupId', 'deliveryLead',
+             'deliveryGroupStores', 'eta', 'statusAt', 'prepLearned']);
 
       // Pickup and delivery codes: only Cloud Functions read or write them.
       match /handover/{stage} {
@@ -215,6 +264,9 @@ service cloud.firestore {
       // confirm pickup itself, but never delivery, prices or payment.
       allow update: if isApprovedType(resource.data.restaurantId, 'restaurant')
         && protectedOrderFieldsUnchanged()
+        // In a multi-store cart only the first store's order picks the driver.
+        && !(resource.data.get('deliveryLead', true) == false
+             && request.resource.data.get('pendingDriverId', null) != resource.data.get('pendingDriverId', null))
         && statusUnchangedOr(['confirmed', 'preparing', 'ready', 'pickedUp', 'cancelled']);
 
       // The assigned driver may update their order or hand it back to the
@@ -227,6 +279,8 @@ service cloud.firestore {
       allow update: if isApprovedType(request.auth.uid, 'driver')
         && resource.data.driverId == null
         && resource.data.get('pendingDriverId', null) in [null, request.auth.uid]
+        // A multi-store cart is taken through the first store's order only.
+        && resource.data.get('deliveryLead', true) != false
         && request.resource.data.driverId == request.auth.uid
         && protectedOrderFieldsUnchanged()
         && statusUnchangedOr(['confirmed']);

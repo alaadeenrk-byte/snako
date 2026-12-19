@@ -47,5 +47,28 @@
 	<true/>
 	<key>GMSApiKey</key>
 	<string>AIzaSyAe2Zz6gY3Wb0-HhfFzXwpg1cVok-xW3Ks</string>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Snako Driver uses your location while you are online to share your live position with the customer and store and to guide you to pickup and drop-off points.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>Snako Driver uses the camera to take photos of your documents and to scan order QR codes.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Snako Driver lets you choose photos of your documents from your library.</string>
+	<key>LSApplicationQueriesSchemes</key>
+	<array>
+		<string>tel</string>
+		<string>https</string>
+		<string>comgooglemaps</string>
+	</array>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>fetch</string>
+		<string>remote-notification</string>
+	</array>
+	<key>BGTaskSchedulerPermittedIdentifiers</key>
+	<array>
+		<string>dev.flutter.background.refresh</string>
+	</array>
 </dict>
 </plist>

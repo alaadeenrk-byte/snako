@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Needle 3 for Snako - Deep Dive</title>
+<style>
+  @page { size: A4; margin: 16mm 14mm; }
+  body { font-family: "Segoe UI", Arial, sans-serif; color: #1b1b1f; font-size: 11pt; line-height: 1.45; }
+  h1 { font-size: 21pt; margin: 0 0 4px; color: #c8341f; }
+  h2 { font-size: 14pt; margin: 22px 0 8px; padding-bottom: 4px; border-bottom: 2px solid #f2c94c; }
+  h3 { font-size: 11.5pt; margin: 14px 0 6px; }
+  .sub { color: #555; margin-bottom: 14px; }
+  table { border-collapse: collapse; width: 100%; margin: 6px 0 10px; font-size: 10pt; }
+  th, td { border: 1px solid #d9d9de; padding: 5px 7px; text-align: left; vertical-align: top; }
+  th { background: #f6f3ea; }
+  .ok { color: #1e7d46; font-weight: 700; }
+  .bad { color: #b3261e; font-weight: 700; }
+  .warn { color: #a15c00; font-weight: 700; }
+  .box { background: #fbf7ec; border-left: 4px solid #f2c94c; padding: 8px 12px; margin: 10px 0; }
+  code { background: #f0f0f3; padding: 1px 4px; border-radius: 3px; font-size: 9.5pt; }
+  ul, ol { margin: 4px 0 8px 18px; padding: 0; }
+  li { margin: 2px 0; }
+  .small { font-size: 9pt; color: #666; }
+</style>
+</head>
+<body>
+
+<h1>Needle 3 for Snako</h1>
+<div class="sub">Deep dive: what it is, what it can and cannot do in the three apps, exact download sizes, live test results, and the code still missing to ship it. Prepared 19 Nov 2026 from the official model files and a live test.</div>
+
+<div class="box"><b>Bottom line.</b> Needle 3 is small enough to ship inside every app (about +38 to +41 MB) and its license allows it. But in a live test it got store setup wrong most of the time, and it has no Arabic vocabulary. Use it later for small, well-defined jobs in French/English (and only after fine-tuning). Build the store-setup chat as a <b>guided chat</b> (buttons and pickers for hours, AI only for reading the menu photo, done on the server) so partners are never set up wrong.</div>
+
+<h2>1. What Needle 3 is (facts from the official files)</h2>
+<table>
+<tr><th>Item</th><th>Value</th><th>What it means for Snako</th></tr>
+<tr><td>Maker / license</td><td>Cactus Compute, <b>Apache-2.0</b> (model and runtime)</td><td class="ok">Allowed inside a commercial app. Must show the license notice in the app (About / Licenses).</td></tr>
+<tr><td>Purpose</td><td>Tool calling, structured extraction, text embeddings</td><td>It turns a sentence into function calls with arguments (e.g. <code>set_opening_hours(days, open, close)</code>). It is <b>not a chat model</b>: it does not write conversational answers.</td></tr>
+<tr><td>Size</td><td>121 million parameters, mostly 2-bit</td><td>Very small. Runs on low-end phones.</td></tr>
+<tr><td>App file</td><td><code>needle3.cact</code> = <b>35.3 MB</b> (+ tokenizer 0.23 MB)</td><td>This is what ships in the app. The 242 MB <code>.safetensors</code> is only for training.</td></tr>
+<tr><td>Input type</td><td>Text only</td><td class="bad">Cannot look at a menu photo. Photos need the separate vision model, Mirage.</td></tr>
+<tr><td>Vocabulary</td><td>8,192 tokens, <b>0 Arabic tokens</b>, 7 French accented tokens</td><td class="bad">Arabic is read letter by letter as raw bytes (about 2 tokens per letter). It was trained mainly on English.</td></tr>
+<tr><td>Working memory</td><td><code>kv_window</code> 256 tokens</td><td class="warn">About 120 Arabic letters or one short message. Good for one question at a time, not for long conversations.</td></tr>
+<tr><td>Runtime</td><td>Self-contained C/C++ library and WebAssembly, no dependencies</td><td>Runs on Android, iOS, Windows, macOS and in the browser. <b>No Flutter plugin</b> exists: we must write the Dart bridge (FFI) ourselves.</td></tr>
+<tr><td>Fine-tuning</td><td>Supported (<code>cactus-compute[train]</code>)</td><td>We can teach it Snako's tools with our own examples. It cannot add Arabic vocabulary.</td></tr>
+</table>
+
+<h3>The rest of the Cactus family</h3>
+<table>
+<tr><th>Model</th><th>Job</th><th>App file</th><th>Languages</th></tr>
+<tr><td>Needle 3</td><td>Tool calling, extraction</td><td>35.3 MB</td><td>Not declared (English-centric vocabulary)</td></tr>
+<tr><td>Mirage</td><td>Image understanding, document reading</td><td>21.6 MB</td><td>en, de, fr, es, it, nl, pl. <span class="bad">No Arabic.</span></td></tr>
+<tr><td>Whistle</td><td>Speech to text</td><td>(not checked)</td><td>7 languages (list not checked)</td></tr>
+</table>
+
+<h2>2. Exact download size per app</h2>
+<table>
+<tr><th>App / platform</th><th>Today</th><th>With Needle 3</th><th>Partner with Needle 3 + Mirage</th></tr>
+<tr><td>Customer, Android APK</td><td>41.2 MB</td><td><b>~81.8 MB</b></td><td>-</td></tr>
+<tr><td>Driver, Android APK</td><td>55.4 MB</td><td><b>~96.0 MB</b></td><td>-</td></tr>
+<tr><td>Partner, Android APK</td><td>42.5 MB</td><td><b>~83.1 MB</b></td><td><b>~104.7 MB</b></td></tr>
+<tr><td>Each app, iOS</td><td>not built yet</td><td><b>+37.5 MB</b></td><td><b>+59.1 MB</b></td></tr>
+<tr><td>Web, Windows, Mac (installed web app)</td><td>-</td><td><b>+36.6 MB</b> once, then stored</td><td><b>+58.2 MB</b> once</td></tr>
+</table>
+<div class="small">Engine sizes (Cactus 4.0.0): Android 64-bit 2.83 MB, Android 32-bit 2.25 MB, iOS 1.95 MB, browser 1.24 MB + 63 kB script. The model file is already compressed, so the APK does not shrink it. Through Google Play each phone downloads only its own engine (about 2 MB less). On the web the model can be downloaded only when the user first opens the assistant. Memory use: about 35 MB of model plus the engine, fine for low-end phones.</div>
+
+<h2>3. Live test (19 Nov 2026)</h2>
+<p>Run in the public browser port of the same weights (full precision, WebGPU, on this PC). The official app engine is 2-bit and forces answers into allowed values, so results can differ slightly; they would not fix the missing Arabic vocabulary. Tools given: <code>set_store_name</code>, <code>set_opening_hours</code>, <code>add_dish</code>.</p>
+<table>
+<tr><th>Owner says</th><th>Needle 3 answered</th><th>Verdict</th></tr>
+<tr><td>We are open every day except Friday from 9 in the morning to 11 at night</td><td>Mon-Fri, open 09:00, close 11:00</td><td class="bad">Wrong days, wrong close</td></tr>
+<tr><td>Same, Arabic</td><td>All 7 days, close 11:00, plus an invented dish "عدا الجمعة 9"</td><td class="bad">Wrong</td></tr>
+<tr><td>Same, French</td><td>Sat-Sun only, close 23:00, no opening time</td><td class="bad">Wrong</td></tr>
+<tr><td>9:00 to 23:00, every day except Friday (hours tool only)</td><td>Mon-Fri, open 23:00, close 23:00</td><td class="bad">Wrong</td></tr>
+<tr><td>Arabic hours, hours tool only</td><td>All 7 days, open 11:00, close 11:00 (twice)</td><td class="bad">Wrong</td></tr>
+<tr><td>de 9h a 23h tous les jours</td><td>Mon-Fri, 09:00-23:00</td><td class="warn">Times right, days wrong</td></tr>
+<tr><td>My restaurant is called Al Rahma and we sell burger for 200 dinars</td><td>add_dish(name "Al Rahma", 200)</td><td class="bad">Missed store name, wrong dish</td></tr>
+<tr><td>Same, Arabic</td><td>add_dish(name "اسم المطعم" = "the restaurant's name", 200)</td><td class="bad">Wrong</td></tr>
+<tr><td>Le restaurant s'appelle Al Rahma, pizza margherita 600 DA</td><td>add_dish(name "Al Rahma", 600)</td><td class="bad">Wrong</td></tr>
+</table>
+<p>Prices were right every time. Days, times, "except" or store names were wrong in all 9 tests. Speed: 7 to 30 seconds per answer on this PC's graphics card.</p>
+
+<h2>4. What Needle 3 CAN do in Snako</h2>
+<ul>
+<li><b>Offline, private, free to run:</b> no API key, no server cost per question, works without internet.</li>
+<li><b>Simple French/English commands</b> mapped to app actions after fine-tuning: "open my orders", "call the driver", "switch to Arabic", "mark ready".</li>
+<li><b>Prices and numbers</b> from text (it got every price right).</li>
+<li><b>Sorting feedback and bug reports</b> into fixed categories (payment, map, login, slow, crash) for the admin panel, in French/English.</li>
+<li><b>Text embeddings for search:</b> match "cheap pizza near me" to dishes by meaning (needs testing with Arabic dish names).</li>
+<li><b>Running in the admin panel</b> (browser version) to classify reports without sending data anywhere.</li>
+</ul>
+
+<h2>5. What it CANNOT do (today)</h2>
+<ul>
+<li><b>Understand Arabic or Darija reliably</b> (no Arabic vocabulary, byte-level reading, tiny memory).</li>
+<li><b>Read menu photos</b> (text only). Mirage reads images but not Arabic.</li>
+<li><b>Hold a conversation or write replies.</b> The chat's messages must be written by us (translated texts); Needle only picks actions.</li>
+<li><b>Find bugs or UX problems by itself.</b> It only sees what we send it. Bug detection needs logging and crash reporting first (see section 7).</li>
+<li><b>Act safely on its own:</b> its mistakes must always be shown for confirmation (it set wrong hours in every test).</li>
+</ul>
+
+<h2>6. Recommended store-setup chat (partner app)</h2>
+<ol>
+<li><b>Sign in</b> with email + password or Google (exists).</li>
+<li><b>Store name:</b> "What is your store called?" Saved as typed. No AI needed.</li>
+<li><b>Opening hours:</b> day buttons and time pickers inside the chat. Two taps, never wrong.</li>
+<li><b>Menu photo:</b> AI reads it and lists every dish with its price. The partner checks and taps "Looks right". Needs Arabic and French, so it runs on the server; the key stays in Cloud Functions like the Routes key today. The app never holds a key.</li>
+<li><b>Dish photos:</b> asks for 1 to 3 pictures per dish, one dish at a time (image_picker is already in the app).</li>
+<li><b>Help:</b> a guide button on every step, written in Arabic, French and English.</li>
+</ol>
+<p>The same guided style works for the customer (help me find a meal: choices + search) and the driver (help using the app: short guides).</p>
+
+<h2>7. Code missing in the apps to include Needle 3</h2>
+<table>
+<tr><th>#</th><th>Missing piece</th><th>Where</th><th>Status today</th></tr>
+<tr><td>1</td><td>Flutter bridge (FFI) to the Cactus C library: load model, run, tool calls, free memory</td><td>new shared package <code>packages/snako_ai</code></td><td class="bad">None. No <code>ffi</code> package in any app.</td></tr>
+<tr><td>2</td><td>Native libraries in each build: Android <code>.so</code> for arm64 + armv7, iOS static library, browser <code>.wasm</code> + JS loader for web/Windows/Mac</td><td><code>android/</code>, <code>ios/</code>, <code>web/</code> of each app</td><td class="bad">None</td></tr>
+<tr><td>3</td><td>Model delivery: bundle <code>needle3.cact</code> as an asset, or download on first use and keep in app storage (needs <code>path_provider</code>), with a checksum check</td><td>each app</td><td class="bad">No <code>path_provider</code>, no model asset</td></tr>
+<tr><td>4</td><td>Tool registry per app: the actions the AI may call, with exact argument rules, and a confirm step before anything that changes data or spends money</td><td><code>snako_ai</code> + each app</td><td class="bad">None</td></tr>
+<tr><td>5</td><td>Assistant chat screen: scripted messages in Arabic/French/English, quick-reply buttons, pickers, photo steps</td><td>each app (partner first)</td><td class="bad">None</td></tr>
+<tr><td>6</td><td>Fine-tuning set: a few thousand real Snako examples (French/English, later Arabic) and an automatic accuracy test like section 3</td><td><code>tools/ai-training</code></td><td class="bad">None</td></tr>
+<tr><td>7</td><td>Menu photo reading: Cloud Function with a vision model that handles Arabic + French, returns dishes for the partner to confirm</td><td><code>functions/src</code></td><td class="bad">None</td></tr>
+<tr><td>8</td><td>Usage and error collection: global error catcher, crash reporting, screen and action events, slow-screen timing</td><td>each app <code>main.dart</code></td><td class="bad">No Crashlytics, no analytics, no global error handler</td></tr>
+<tr><td>9</td><td>Gateway to the admin panel: Cloud Function receiving batched reports (extend the existing <code>submitFeedback</code>), daily counters and rates</td><td><code>functions/src</code></td><td class="warn">submitFeedback exists, no AI reports</td></tr>
+<tr><td>10</td><td>Admin "AI" tab: bugs found, UX problems, assistant use per day, success and correction rates, ratings per day</td><td><code>apps/admin_panel</code></td><td class="bad">None (10 pages, no AI tab)</td></tr>
+<tr><td>11</td><td>Consent and privacy: notice + switch for usage data, never record passwords or payment fields, update privacy page and store data forms (Play Data safety, Apple privacy labels)</td><td>each app + store listings</td><td class="bad">No consent screen</td></tr>
+<tr><td>12</td><td>Report a bad AI answer (Google Play AI policy) and a fallback when the model fails or the phone is too old</td><td>assistant screen</td><td class="bad">None</td></tr>
+<tr><td>13</td><td>License notices for Cactus (Apache-2.0) in About / Licenses</td><td>each app</td><td class="bad">None</td></tr>
+</table>
+
+<h2>8. Store rules (general guidance, not legal advice)</h2>
+<ul>
+<li><b>Google Play / App Store:</b> allowed. Model weights are data, not code. Declare collected data, ask consent, let users report bad AI answers, confirm before spending money.</li>
+<li><b>Windows / Mac:</b> your web app; the browser engine (WebAssembly) works there.</li>
+<li><b>Algeria:</b> Law 18-07 (ANPDP): declare the data processing and get consent; sending data to Firebase in Europe may need authorization.</li>
+</ul>
+
+<h2>9. Suggested plan</h2>
+<ol>
+<li>Guided store-setup chat in the partner app (no on-device AI) + server menu-photo reading. Biggest value for partners.</li>
+<li>Usage and error collection + admin AI tab (counters and rates).</li>
+<li>Needle 3 pilot: FFI bridge + French/English command helper in the driver app, fine-tuned, with an accuracy gate (ship only above 95% on the Snako test set).</li>
+<li>Re-test Arabic with each new Needle release; switch the store chat to on-device only when it passes in Arabic.</li>
+</ol>
+
+<div class="small">Sources: huggingface.co/Cactus-Compute/needle3 (files, config.json, tokenizer.vocab), huggingface.co/Cactus-Compute/cactus (runtime 4.0.0 binaries), huggingface.co/Cactus-Compute/mirage, github.com/cactus-compute/cactus; live test in huggingface.co/spaces/mrfakename/needle3-webgpu. App sizes from Snako release builds of 19 Nov 2026.</div>
+</body>
+</html>

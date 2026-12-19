@@ -127,6 +127,43 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 ),
                 const SizedBox(height: 16),
 
+                // My score and what stores and customers say (anonymous).
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          AppStrings.translate(context, 'My rating'),
+                          style: Theme.of(context).textTheme.titleMedium
+                              ?.copyWith(fontWeight: FontWeight.w800),
+                        ),
+                        const SizedBox(height: 6),
+                        RatingBadge(
+                          role: RatingRole.driver,
+                          targetId: user.id,
+                          showTags: true,
+                        ),
+                        ExpansionTile(
+                          tilePadding: EdgeInsets.zero,
+                          title: Text(
+                            AppStrings.translate(context, 'Reviews'),
+                          ),
+                          children: [
+                            ReviewsList(
+                              role: RatingRole.driver,
+                              targetId: user.id,
+                              canReport: true,
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 16),
+
                 AffiliateProgramCard(userId: user.id, onShare: _showShareApps),
                 const SizedBox(height: 16),
 

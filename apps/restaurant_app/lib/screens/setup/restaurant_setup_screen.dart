@@ -20,8 +20,6 @@ class _RestaurantSetupScreenState extends State<RestaurantSetupScreen> {
   final _descriptionController = TextEditingController();
   final _addressController = TextEditingController();
   final _phoneController = TextEditingController();
-  final _deliveryFeeController = TextEditingController();
-  final _deliveryTimeController = TextEditingController();
 
   /// Map position chosen with the Google Maps picker.
   GeoPoint? _pickedLocation;
@@ -44,8 +42,6 @@ class _RestaurantSetupScreenState extends State<RestaurantSetupScreen> {
   void initState() {
     super.initState();
     // Set default values
-    _deliveryFeeController.text = '500';
-    _deliveryTimeController.text = '30';
     // Name and phone were already given at sign-up.
     final restaurant = context.read<RestaurantProvider>().restaurant;
     _nameController.text = restaurant?.name ?? '';
@@ -58,8 +54,6 @@ class _RestaurantSetupScreenState extends State<RestaurantSetupScreen> {
     _descriptionController.dispose();
     _addressController.dispose();
     _phoneController.dispose();
-    _deliveryFeeController.dispose();
-    _deliveryTimeController.dispose();
     super.dispose();
   }
 
@@ -111,8 +105,6 @@ class _RestaurantSetupScreenState extends State<RestaurantSetupScreen> {
         address: address,
         phone: _phoneController.text.trim(),
         email: restaurantProvider.restaurant?.email ?? '',
-        deliveryFee: double.parse(_deliveryFeeController.text),
-        estimatedDeliveryTime: int.parse(_deliveryTimeController.text),
         isOpen: true,
         location: restaurantLocation,
         ownerId: restaurantProvider.restaurant?.ownerId ?? '',
@@ -285,81 +277,23 @@ class _RestaurantSetupScreenState extends State<RestaurantSetupScreen> {
               ),
               const SizedBox(height: 16),
 
-              // Delivery Fee and Time Row
-              Row(
-                children: [
-                  Expanded(
-                    child: TextFormField(
-                      controller: _deliveryFeeController,
-                      decoration: InputDecoration(
-                        labelText: AppStrings.translate(
-                          context,
-                          'Delivery Fee (DZD)',
-                        ),
-                        prefixIcon: Icon(Icons.local_shipping),
-                        border: OutlineInputBorder(),
-                      ),
-                      keyboardType: TextInputType.number,
-                      validator: (value) {
-                        if (value == null || value.trim().isEmpty) {
-                          return AppStrings.translateValidation(
-                            context,
-                            'Required',
-                          );
-                        }
-                        if (double.tryParse(value) == null) {
-                          return AppStrings.translateValidation(
-                            context,
-                            'Invalid',
-                          );
-                        }
-                        if (double.parse(value) <= 0) {
-                          return AppStrings.translateValidation(
-                            context,
-                            'Must be > 0',
-                          );
-                        }
-                        return null;
-                      },
+              // Delivery fee and time are set by Snako from the road distance.
+              Card(
+                child: ListTile(
+                  leading: const Icon(Icons.route),
+                  title: Text(
+                    AppStrings.translate(
+                      context,
+                      'Delivery fee and time are automatic',
                     ),
                   ),
-                  const SizedBox(width: 16),
-                  Expanded(
-                    child: TextFormField(
-                      controller: _deliveryTimeController,
-                      decoration: InputDecoration(
-                        labelText: AppStrings.translate(
-                          context,
-                          'Delivery Time (min)',
-                        ),
-                        prefixIcon: Icon(Icons.access_time),
-                        border: OutlineInputBorder(),
-                      ),
-                      keyboardType: TextInputType.number,
-                      validator: (value) {
-                        if (value == null || value.trim().isEmpty) {
-                          return AppStrings.translateValidation(
-                            context,
-                            'Required',
-                          );
-                        }
-                        if (int.tryParse(value) == null) {
-                          return AppStrings.translateValidation(
-                            context,
-                            'Invalid',
-                          );
-                        }
-                        if (int.parse(value) <= 0) {
-                          return AppStrings.translateValidation(
-                            context,
-                            'Must be > 0',
-                          );
-                        }
-                        return null;
-                      },
+                  subtitle: Text(
+                    AppStrings.translate(
+                      context,
+                      'Snako calculates them from the road distance, and learns your preparation time from your orders.',
                     ),
                   ),
-                ],
+                ),
               ),
               const SizedBox(height: 32),
 

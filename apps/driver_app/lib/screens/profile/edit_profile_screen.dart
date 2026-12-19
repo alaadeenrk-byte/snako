@@ -311,24 +311,12 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
               ),
               const SizedBox(height: 16),
 
-              TextFormField(
+              VehicleTypeField(
                 controller: _vehicleTypeController,
                 decoration: InputDecoration(
-                  labelText: AppStrings.translate(
-                    context,
-                    'Vehicle Type (e.g., Car, Motorcycle, Bicycle)',
-                  ),
-                  border: OutlineInputBorder(),
+                  labelText: AppStrings.translate(context, 'Vehicle Type'),
+                  border: const OutlineInputBorder(),
                 ),
-                validator: (value) {
-                  if (value == null || value.isEmpty) {
-                    return AppStrings.translateValidation(
-                      context,
-                      'Please enter your vehicle type',
-                    );
-                  }
-                  return null;
-                },
               ),
               const SizedBox(height: 16),
 

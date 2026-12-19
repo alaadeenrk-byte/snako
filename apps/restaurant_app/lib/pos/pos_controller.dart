@@ -346,14 +346,12 @@ class PosController extends ChangeNotifier {
   }
 
   void _save(PosOrder order) {
-    _db
-        .collection('posOrders')
-        .doc(order.id)
-        .set(order.toMap())
-        .catchError((Object e) {
-          error = e.toString();
-          notifyListeners();
-        });
+    _db.collection('posOrders').doc(order.id).set(order.toMap()).catchError((
+      Object e,
+    ) {
+      error = e.toString();
+      notifyListeners();
+    });
   }
 
   /// Ready / handed over / cancelled for a counter order.
@@ -437,10 +435,7 @@ class PosController extends ChangeNotifier {
 
   /// Today's last orders for the strip above the ticket (newest first).
   List<PosOrder> get recent =>
-      today
-          .where((o) => o.status != PosOrderStatus.cancelled)
-          .take(6)
-          .toList();
+      today.where((o) => o.status != PosOrderStatus.cancelled).take(6).toList();
 
   int get pendingOnline => pendingOrders.length;
 

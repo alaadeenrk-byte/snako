@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../home/home_screen.dart';
 import 'package:shared_widgets/shared_widgets.dart';
 import 'package:shared_utils/shared_utils.dart';
 
@@ -93,11 +94,11 @@ class OrderSuccessScreen extends StatelessWidget {
                   orderIds.length == 1
                       ? AppStrings.translate(
                         context,
-                        'Your order has been confirmed and will be prepared soon.',
+                        'Your order was sent to the store. We will tell you as soon as it accepts it.',
                       )
                       : AppStrings.translate(
                         context,
-                        'Your orders have been confirmed and will be prepared soon.',
+                        'Your orders were sent to the stores. We will tell you as soon as they accept them.',
                       ),
                   style: Theme.of(
                     context,
@@ -110,13 +111,11 @@ class OrderSuccessScreen extends StatelessWidget {
                 CustomButton(
                   text: AppStrings.translate(context, 'View Orders'),
                   onPressed: () {
+                    // Follow the order live in the My orders tab.
+                    HomeScreen.startTab = 3;
                     Navigator.of(
                       context,
                     ).pushNamedAndRemoveUntil('/home', (route) => false);
-                    // Navigate to order history after a short delay
-                    Future.delayed(const Duration(milliseconds: 300), () {
-                      Navigator.of(context).pushNamed('/order-history');
-                    });
                   },
                   isFullWidth: true,
                   backgroundColor: SnakoColors.harissa,

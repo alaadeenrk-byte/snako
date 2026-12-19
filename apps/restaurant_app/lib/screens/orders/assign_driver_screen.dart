@@ -6,6 +6,8 @@ import 'package:shared_models/shared_models.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:geolocator/geolocator.dart';
 import '../../providers/order_provider.dart';
+import '../../widgets/delivery_info.dart';
+import '../../widgets/nearby_drivers_button.dart';
 
 class AssignDriverScreen extends StatefulWidget {
   final String orderId;
@@ -27,7 +29,16 @@ class _AssignDriverScreenState extends State<AssignDriverScreen> {
   @override
   void initState() {
     super.initState();
-    _loadAvailableDrivers();
+    _start();
+  }
+
+  /// A multi-store order that is not the first store's is only accepted.
+  Future<void> _start() async {
+    if (await acceptGroupFollower(context, widget.orderId)) {
+      if (mounted) Navigator.of(context).maybePop();
+      return;
+    }
+    await _loadAvailableDrivers();
   }
 
   Future<void> _loadAvailableDrivers() async {
@@ -190,201 +201,221 @@ class _AssignDriverScreenState extends State<AssignDriverScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: Text(_tr('Assign Driver')), centerTitle: true),
-      body:
-          _isLoading
-              ? const Center(child: CircularProgressIndicator())
-              : _error != null
-              ? Center(
+      body: Column(
+        children: [
+          // No favourite driver: offer the order to everyone nearby.
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+            child: Card(
+              child: Padding(
+                padding: const EdgeInsets.all(12),
                 child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Icon(
-                      Icons.error_outline,
-                      size: 64,
-                      color: SnakoColors.harissa,
-                    ),
-                    const SizedBox(height: 16),
                     Text(
-                      _tr('Error loading drivers'),
-                      style: Theme.of(context).textTheme.headlineSmall,
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      _error!,
-                      style: TextStyle(
-                        color: Theme.of(context).colorScheme.primary,
+                      _tr(
+                        'No favourite driver? Send it to everyone nearby: the first to accept takes it.',
                       ),
-                      textAlign: TextAlign.center,
                     ),
-                    const SizedBox(height: 16),
-                    ElevatedButton(
-                      onPressed: _loadAvailableDrivers,
-                      child: Text(_tr('Retry')),
+                    const SizedBox(height: 10),
+                    NearbyDriversButton(
+                      orderId: widget.orderId,
+                      filled: true,
+                      onSent: (_) {
+                        if (mounted) Navigator.of(context).pop();
+                      },
                     ),
                   ],
                 ),
-              )
-              : _availableDrivers.isEmpty
-              ? Center(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(
-                      Icons.directions_car_outlined,
-                      size: 64,
-                      color: Colors.grey[400],
-                    ),
-                    const SizedBox(height: 16),
-                    Text(
-                      _tr('No drivers available'),
-                      style: Theme.of(context).textTheme.headlineSmall,
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      _tr('There are no available drivers at the moment.'),
-                      style: TextStyle(color: Colors.grey[600]),
-                      textAlign: TextAlign.center,
-                    ),
-                    const SizedBox(height: 16),
-                    ElevatedButton(
-                      onPressed: _loadAvailableDrivers,
-                      child: Text(_tr('Refresh')),
-                    ),
-                  ],
-                ),
-              )
-              : ListView.builder(
-                padding: const EdgeInsets.all(16),
-                itemCount: _availableDrivers.length,
-                itemBuilder: (context, index) {
-                  final driver = _availableDrivers[index];
-                  final distance =
-                      index < _driverDistances.length
-                          ? _driverDistances[index]
-                          : null;
-                  final isClosest =
-                      index == 0 && distance != null && distance < 999999.0;
-
-                  return Card(
-                    margin: const EdgeInsets.only(bottom: 12),
-                    color:
-                        isClosest
-                            ? SnakoColors.mintTea.withOpacity(0.05)
-                            : null,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                      side:
-                          isClosest
-                              ? const BorderSide(
-                                color: SnakoColors.mintTea,
-                                width: 2,
-                              )
-                              : BorderSide.none,
-                    ),
-                    elevation: isClosest ? 4 : 2,
-                    child: ListTile(
-                      contentPadding: const EdgeInsets.all(16),
-                      leading: Stack(
-                        children: [
-                          CircleAvatar(
-                            backgroundColor: Theme.of(context).primaryColor,
-                            radius: 24,
-                            child: Text(
-                              driver.name.isNotEmpty
-                                  ? driver.name[0].toUpperCase()
-                                  : _tr('D'),
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontWeight: FontWeight.bold,
-                                fontSize: 18,
-                              ),
-                            ),
-                          ),
-                          if (isClosest)
-                            Positioned(
-                              right: 0,
-                              bottom: 0,
-                              child: Container(
-                                padding: const EdgeInsets.all(4),
-                                decoration: const BoxDecoration(
-                                  color: SnakoColors.mintTea,
-                                  shape: BoxShape.circle,
-                                ),
-                                child: const Icon(
-                                  Icons.star,
-                                  color: Colors.white,
-                                  size: 16,
-                                ),
-                              ),
-                            ),
-                        ],
-                      ),
-                      title: Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              driver.name,
-                              style: const TextStyle(
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                          ),
-                          if (isClosest)
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 8,
-                                vertical: 4,
-                              ),
-                              decoration: BoxDecoration(
-                                color: SnakoColors.mintTea,
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                              child: Text(
-                                _tr('CLOSEST'),
-                                style: TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                            ),
-                        ],
-                      ),
-                      subtitle: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const SizedBox(height: 4),
-                          Text(
-                            AppStrings.format(
-                              context,
-                              'Phone: {phone}',
-                              values: {'phone': driver.phone},
-                            ),
-                          ),
-                          Text(
-                            AppStrings.format(
-                              context,
-                              'Vehicle: {vehicle}',
-                              values: {'vehicle': driver.vehicleType},
-                            ),
-                          ),
-                        ],
-                      ),
-                      trailing: ElevatedButton(
-                        onPressed: () => _assignDriver(driver),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor:
-                              isClosest
-                                  ? SnakoColors.mintTea
-                                  : Theme.of(context).primaryColor,
-                          foregroundColor: Colors.white,
-                        ),
-                        child: Text(_tr(isClosest ? 'ASSIGN' : 'Select')),
-                      ),
-                    ),
-                  );
-                },
               ),
+            ),
+          ),
+          Expanded(child: _driversBody()),
+        ],
+      ),
     );
+  }
+
+  Widget _driversBody() {
+    return _isLoading
+        ? const Center(child: CircularProgressIndicator())
+        : _error != null
+        ? Center(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(Icons.error_outline, size: 64, color: SnakoColors.harissa),
+              const SizedBox(height: 16),
+              Text(
+                _tr('Error loading drivers'),
+                style: Theme.of(context).textTheme.headlineSmall,
+              ),
+              const SizedBox(height: 8),
+              Text(
+                _error!,
+                style: TextStyle(color: Theme.of(context).colorScheme.primary),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 16),
+              ElevatedButton(
+                onPressed: _loadAvailableDrivers,
+                child: Text(_tr('Retry')),
+              ),
+            ],
+          ),
+        )
+        : _availableDrivers.isEmpty
+        ? Center(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(
+                Icons.directions_car_outlined,
+                size: 64,
+                color: Colors.grey[400],
+              ),
+              const SizedBox(height: 16),
+              Text(
+                _tr('No drivers available'),
+                style: Theme.of(context).textTheme.headlineSmall,
+              ),
+              const SizedBox(height: 8),
+              Text(
+                _tr('There are no available drivers at the moment.'),
+                style: TextStyle(color: Colors.grey[600]),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 16),
+              ElevatedButton(
+                onPressed: _loadAvailableDrivers,
+                child: Text(_tr('Refresh')),
+              ),
+            ],
+          ),
+        )
+        : ListView.builder(
+          padding: const EdgeInsets.all(16),
+          itemCount: _availableDrivers.length,
+          itemBuilder: (context, index) {
+            final driver = _availableDrivers[index];
+            final distance =
+                index < _driverDistances.length
+                    ? _driverDistances[index]
+                    : null;
+            final isClosest =
+                index == 0 && distance != null && distance < 999999.0;
+
+            return Card(
+              margin: const EdgeInsets.only(bottom: 12),
+              color: isClosest ? SnakoColors.mintTea.withOpacity(0.05) : null,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+                side:
+                    isClosest
+                        ? const BorderSide(color: SnakoColors.mintTea, width: 2)
+                        : BorderSide.none,
+              ),
+              elevation: isClosest ? 4 : 2,
+              child: ListTile(
+                contentPadding: const EdgeInsets.all(16),
+                leading: Stack(
+                  children: [
+                    CircleAvatar(
+                      backgroundColor: Theme.of(context).primaryColor,
+                      radius: 24,
+                      child: Text(
+                        driver.name.isNotEmpty
+                            ? driver.name[0].toUpperCase()
+                            : _tr('D'),
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.bold,
+                          fontSize: 18,
+                        ),
+                      ),
+                    ),
+                    if (isClosest)
+                      Positioned(
+                        right: 0,
+                        bottom: 0,
+                        child: Container(
+                          padding: const EdgeInsets.all(4),
+                          decoration: const BoxDecoration(
+                            color: SnakoColors.mintTea,
+                            shape: BoxShape.circle,
+                          ),
+                          child: const Icon(
+                            Icons.star,
+                            color: Colors.white,
+                            size: 16,
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+                title: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        driver.name,
+                        style: const TextStyle(fontWeight: FontWeight.bold),
+                      ),
+                    ),
+                    if (isClosest)
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: SnakoColors.mintTea,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Text(
+                          _tr('CLOSEST'),
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 10,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+                subtitle: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const SizedBox(height: 4),
+                    Text(
+                      AppStrings.format(
+                        context,
+                        'Phone: {phone}',
+                        values: {'phone': driver.phone},
+                      ),
+                    ),
+                    Text(
+                      AppStrings.format(
+                        context,
+                        'Vehicle: {vehicle}',
+                        values: {'vehicle': driver.vehicleType},
+                      ),
+                    ),
+                  ],
+                ),
+                trailing: ElevatedButton(
+                  onPressed: () => _assignDriver(driver),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor:
+                        isClosest
+                            ? SnakoColors.mintTea
+                            : Theme.of(context).primaryColor,
+                    foregroundColor: Colors.white,
+                  ),
+                  child: Text(_tr(isClosest ? 'ASSIGN' : 'Select')),
+                ),
+              ),
+            );
+          },
+        );
   }
 }

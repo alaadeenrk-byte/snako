@@ -382,7 +382,8 @@ class _OrdersScreenState extends State<OrdersScreen>
                     context,
                     orderId: order.id,
                     cancel:
-                        () => context.read<OrderProvider>().cancelOrder(order.id),
+                        () =>
+                            context.read<OrderProvider>().cancelOrder(order.id),
                   ),
               tooltip: AppStrings.translate(context, 'Cancel Order'),
             ),

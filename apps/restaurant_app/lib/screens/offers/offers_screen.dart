@@ -290,7 +290,10 @@ class _NewOfferSheetState extends State<_NewOfferSheet> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(_tr('New offer'), style: Theme.of(context).textTheme.titleLarge),
+            Text(
+              _tr('New offer'),
+              style: Theme.of(context).textTheme.titleLarge,
+            ),
             const SizedBox(height: 12),
             TextField(
               controller: _title,

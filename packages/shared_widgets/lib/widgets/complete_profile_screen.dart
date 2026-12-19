@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'vehicle_type_field.dart';
 import 'package:shared_utils/shared_utils.dart';
 
 import '../theme/snako_theme.dart';
@@ -189,21 +190,7 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
                 ),
                 if (widget.requireVehicleDetails) ...[
                   const SizedBox(height: 16),
-                  TextFormField(
-                    controller: _vehicleTypeController,
-                    decoration: InputDecoration(
-                      labelText: AppStrings.translate(
-                        context,
-                        'Vehicle Type (e.g., Car, Motorcycle, Bicycle)',
-                      ),
-                      prefixIcon: Icon(Icons.directions_car),
-                    ),
-                    validator:
-                        (value) => AppStrings.translateValidation(
-                          context,
-                          Validators.validateRequired(value, 'Vehicle type'),
-                        ),
-                  ),
+                  VehicleTypeField(controller: _vehicleTypeController),
                   const SizedBox(height: 16),
                   TextFormField(
                     controller: _licenseNumberController,

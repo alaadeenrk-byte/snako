@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_utils/shared_utils.dart';
 
@@ -40,6 +43,8 @@ class _HandoverCodeSheetState extends State<HandoverCodeSheet> {
   final _service = HandoverService();
   late Future<HandoverCode> _code;
   bool _confirming = false;
+  StreamSubscription<DocumentSnapshot<Map<String, dynamic>>>? _order;
+  bool _closed = false;
 
   bool get _isPickup => widget.stage == HandoverStage.pickup;
 
@@ -47,6 +52,34 @@ class _HandoverCodeSheetState extends State<HandoverCodeSheet> {
   void initState() {
     super.initState();
     _code = _service.getCode(widget.orderId, widget.stage);
+    // Closes by itself once the driver has scanned or typed the code.
+    _order = FirebaseFirestore.instance
+        .collection('orders')
+        .doc(widget.orderId)
+        .snapshots()
+        .listen((snapshot) {
+          final status =
+              (snapshot.data()?['status'] as String? ?? '').toLowerCase();
+          final done =
+              _isPickup
+                  ? const [
+                    'pickedup',
+                    'picked_up',
+                    'delivered',
+                    'cancelled',
+                  ].contains(status)
+                  : const ['delivered', 'cancelled'].contains(status);
+          if (done && mounted && !_closed) {
+            _closed = true;
+            Navigator.of(context).pop(status != 'cancelled');
+          }
+        }, onError: (_) {});
+  }
+
+  @override
+  void dispose() {
+    _order?.cancel();
+    super.dispose();
   }
 
   Future<void> _confirm() async {
@@ -84,7 +117,10 @@ class _HandoverCodeSheetState extends State<HandoverCodeSheet> {
     setState(() => _confirming = true);
     try {
       await _service.confirm(widget.orderId, widget.stage);
-      if (mounted) Navigator.of(context).pop(true);
+      if (mounted && !_closed) {
+        _closed = true;
+        Navigator.of(context).pop(true);
+      }
     } catch (error) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(

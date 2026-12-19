@@ -64,10 +64,10 @@ class DefaultFirebaseOptions {
   );
   static const FirebaseOptions ios = FirebaseOptions(
     apiKey: 'AIzaSyBzECzPHUAdl9EtkA7hl3v-fX0tk01CGXE',
-    appId: '1:841716196771:ios:8e07970f616aa6f447e616',
+    appId: '1:841716196771:ios:caed29cca9d2b46e47e616',
     messagingSenderId: '841716196771',
     projectId: 'food-delivery-mvp-2026',
     storageBucket: 'food-delivery-mvp-2026.firebasestorage.app',
-    iosBundleId: 'com.fooddelivery.restaurantApp',
+    iosBundleId: 'com.snako.partner',
   );
 }

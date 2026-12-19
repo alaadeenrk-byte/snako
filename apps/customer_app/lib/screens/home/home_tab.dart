@@ -480,13 +480,22 @@ class _HomeTabState extends State<HomeTab> {
                               context,
                               '{minutes} min',
                               values: {
-                                'minutes': '${store.estimatedDeliveryTime}',
+                                // Learned preparation time + a usual ride.
+                                'minutes': '~${store.typicalPrepMin + 10}',
                               },
                             ),
                           ),
+                          // Score from delivered orders (Snako keeps it).
+                          chip(
+                            Icons.star_rounded,
+                            store.reviewCount == 0
+                                ? AppStrings.translate(context, 'New')
+                                : '${store.rating.toStringAsFixed(1)} (${store.reviewCount})',
+                          ),
                           chip(
                             Icons.delivery_dining,
-                            Formatters.formatPrice(store.deliveryFee),
+                            // Set from the road distance at checkout.
+                            '${AppStrings.translate(context, 'from')} ${Formatters.formatPrice(150)}',
                           ),
                         ],
                       ),

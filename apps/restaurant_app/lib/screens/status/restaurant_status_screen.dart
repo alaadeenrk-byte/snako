@@ -4,6 +4,7 @@ import 'package:shared_widgets/shared_widgets.dart';
 import 'package:shared_utils/shared_utils.dart';
 import 'package:shared_models/shared_models.dart';
 import '../../providers/restaurant_provider.dart';
+import 'package:shared_services/shared_services.dart';
 import '../../providers/auth_provider.dart';
 
 class RestaurantStatusScreen extends StatefulWidget {
@@ -184,16 +185,36 @@ class _RestaurantStatusScreenState extends State<RestaurantStatusScreen> {
                 ),
                 Expanded(
                   child: _buildInfoItem(
-                    'Delivery Time',
+                    'Preparation time',
                     AppStrings.format(
                       context,
                       '{minutes} min',
-                      values: {
-                        'minutes': restaurant.estimatedDeliveryTime.toString(),
-                      },
+                      values: {'minutes': restaurant.typicalPrepMin.toString()},
                     ),
                     SnakoColors.mintTea,
                   ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            // What customers say: answer once, or report an abusive review.
+            RatingBadge(
+              role: RatingRole.store,
+              targetId: restaurant.id,
+              showTags: true,
+            ),
+            ExpansionTile(
+              tilePadding: EdgeInsets.zero,
+              title: Text(
+                AppStrings.translate(context, 'Customer reviews'),
+                style: const TextStyle(fontWeight: FontWeight.w800),
+              ),
+              children: [
+                ReviewsList(
+                  role: RatingRole.store,
+                  targetId: restaurant.id,
+                  canReply: true,
+                  canReport: true,
                 ),
               ],
             ),

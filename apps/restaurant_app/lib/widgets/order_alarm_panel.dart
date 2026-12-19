@@ -275,7 +275,11 @@ class _OrderAlarmPanelState extends State<OrderAlarmPanel> {
             const SizedBox(height: 6),
             for (final item in items.take(6))
               if (item is Map)
-                Text('${item['quantity'] ?? 1} × ${item['name'] ?? ''}'),
+                Text(
+                  '${item['quantity'] ?? 1} × ${item['name'] ?? ''}'
+                  // Drinks the customer ticked.
+                  '${item['customizations'] is List && (item['customizations'] as List).isNotEmpty ? '  🥤 ${(item['customizations'] as List).join(', ')}' : ''}',
+                ),
             if (items.length > 6) const Text('…'),
             const SizedBox(height: 6),
             Text(

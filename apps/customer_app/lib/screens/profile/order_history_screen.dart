@@ -264,8 +264,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
                 ),
                 const SizedBox(width: 8),
                 // Track Live button (if driver assigned and order not delivered)
-                if (order.driverId != null &&
-                    order.status != OrderStatus.delivered) ...[
+                if (order.driverId != null && !isOrderFinished(order)) ...[
                   Flexible(
                     child: ElevatedButton.icon(
                       onPressed: () {

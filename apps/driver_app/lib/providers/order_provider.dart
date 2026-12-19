@@ -19,7 +19,11 @@ class OrderProvider extends ChangeNotifier {
   List<Order> availableOrdersFor(String driverId) =>
       _availableOrders
           .where(
-            (o) => o.pendingDriverId == null || o.pendingDriverId == driverId,
+            (o) =>
+                (o.pendingDriverId == null || o.pendingDriverId == driverId) &&
+                // A multi-store cart is one trip: it is taken through the
+                // first store's order, the others follow automatically.
+                !(o.isGroupDelivery && !o.deliveryLead),
           )
           .toList();
   List<Order> get myOrders => _myOrders;
@@ -400,8 +404,11 @@ class OrderProvider extends ChangeNotifier {
 
   /// Get total earnings from completed orders
   double getTotalEarnings() {
-    const double deliveryFee = 500.0; // 500 DZD per delivery
-    return completedOrders.length * deliveryFee;
+    // The driver earns the whole delivery fee set by Snako (road distance).
+    return completedOrders.fold(
+      0.0,
+      (total, o) => total + (o.driverEarning ?? o.deliveryFee),
+    );
   }
 
   /// Soft delete an order - marks it as deleted but preserves analytics data

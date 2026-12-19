@@ -64,14 +64,12 @@ class _RestaurantListScreenState extends State<RestaurantListScreen> {
                     ),
                   ),
                   PopupMenuItem(
-                    value: 'delivery_fee',
+                    value: 'rating',
                     child: Row(
                       children: [
-                        Icon(Icons.local_shipping, color: SnakoColors.mintTea),
+                        Icon(Icons.star_rounded, color: SnakoColors.semoule),
                         SizedBox(width: 8),
-                        Text(
-                          AppStrings.translate(context, 'Sort by Delivery Fee'),
-                        ),
+                        Text(AppStrings.translate(context, 'Sort by rating')),
                       ],
                     ),
                   ),
@@ -228,7 +226,7 @@ class _RestaurantListScreenState extends State<RestaurantListScreen> {
   }
 
   List _getFilteredAndSortedRestaurants(RestaurantProvider restaurantProvider) {
-    List restaurants = restaurantProvider.restaurants;
+    List restaurants = List.of(restaurantProvider.restaurants);
 
     // Filter by search
     if (_searchController.text.isNotEmpty) {
@@ -241,9 +239,11 @@ class _RestaurantListScreenState extends State<RestaurantListScreen> {
     restaurants.sort((a, b) {
       switch (_sortBy) {
         case 'delivery_time':
-          return a.estimatedDeliveryTime.compareTo(b.estimatedDeliveryTime);
-        case 'delivery_fee':
-          return a.deliveryFee.compareTo(b.deliveryFee);
+          return a.typicalPrepMin.compareTo(b.typicalPrepMin);
+        // Best rated first; more reviews win a tie.
+        case 'rating':
+          final byScore = b.rating.compareTo(a.rating);
+          return byScore != 0 ? byScore : b.reviewCount.compareTo(a.reviewCount);
         case 'name':
           return a.name.compareTo(b.name);
         default:
@@ -258,8 +258,8 @@ class _RestaurantListScreenState extends State<RestaurantListScreen> {
     switch (_sortBy) {
       case 'delivery_time':
         return Icons.access_time;
-      case 'delivery_fee':
-        return Icons.local_shipping;
+      case 'rating':
+        return Icons.star_rounded;
       case 'name':
         return Icons.sort_by_alpha;
       default:
@@ -271,8 +271,8 @@ class _RestaurantListScreenState extends State<RestaurantListScreen> {
     switch (_sortBy) {
       case 'delivery_time':
         return 'Delivery Time';
-      case 'delivery_fee':
-        return 'Delivery Fee';
+      case 'rating':
+        return 'Rating';
       case 'name':
         return 'Name';
       default:

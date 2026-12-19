@@ -172,7 +172,7 @@ class _EarningsScreenState extends State<EarningsScreen> {
                             ),
                           ),
                           trailing: Text(
-                            '${Formatters.formatPrice(500.0)}',
+                            Formatters.formatPrice(order.driverEarning ?? order.deliveryFee),
                             style: TextStyle(
                               fontWeight: FontWeight.bold,
                               color: Theme.of(context).colorScheme.onSurface,
@@ -200,8 +200,11 @@ class _EarningsScreenState extends State<EarningsScreen> {
               deliveryTime.day == today.day;
         }).toList();
 
-    const double deliveryFee = 500.0; // 500 DZD per delivery
-    return todayOrders.length * deliveryFee;
+    // The driver earns the whole delivery fee set by Snako (road distance).
+    return todayOrders.fold(
+      0.0,
+      (total, o) => total + (o.driverEarning ?? o.deliveryFee),
+    );
   }
 }
 

@@ -102,10 +102,7 @@ class AdminSessionBanner extends StatelessWidget {
             final body = child ?? const SizedBox.shrink();
             if (admin == null) return body;
             return Column(
-              children: [
-                _AdminBar(admin: admin),
-                Expanded(child: body),
-              ],
+              children: [_AdminBar(admin: admin), Expanded(child: body)],
             );
           },
         );

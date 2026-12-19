@@ -18,16 +18,18 @@ class RestaurantDetailScreen extends StatefulWidget {
 
 class _RestaurantDetailScreenState extends State<RestaurantDetailScreen> {
   String? _requestedRestaurantId;
+  RestaurantProvider? _restaurantProvider;
 
   String _tr(String text) => AppStrings.translate(context, text);
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    _restaurantProvider = context.read<RestaurantProvider>();
     final restaurantId = ModalRoute.of(context)?.settings.arguments as String?;
     if (restaurantId != null && restaurantId != _requestedRestaurantId) {
       _requestedRestaurantId = restaurantId;
-      context.read<RestaurantProvider>().selectRestaurant(restaurantId);
+      _restaurantProvider?.selectRestaurant(restaurantId);
     }
   }
 
@@ -90,7 +92,8 @@ class _RestaurantDetailScreenState extends State<RestaurantDetailScreen> {
   void dispose() {
     // Stop menu items stream when leaving the screen to save resources
     // The stream will restart when selecting a restaurant again
-    context.read<RestaurantProvider>().stopMenuItemsStream();
+    // Kept from didChangeDependencies: context lookups fail in dispose.
+    _restaurantProvider?.stopMenuItemsStream();
     super.dispose();
   }
 
@@ -233,7 +236,7 @@ class _RestaurantDetailScreenState extends State<RestaurantDetailScreen> {
                               '{minutes} min',
                               values: {
                                 'minutes':
-                                    restaurant.estimatedDeliveryTime.toString(),
+                                    '~${restaurant.typicalPrepMin + 10}',
                               },
                             ),
                           ),
@@ -245,11 +248,30 @@ class _RestaurantDetailScreenState extends State<RestaurantDetailScreen> {
                               context,
                               '{amount} delivery',
                               values: {
-                                'amount': Formatters.formatPrice(
-                                  restaurant.deliveryFee,
-                                ),
+                                'amount':
+                                    '${AppStrings.translate(context, 'from')} ${Formatters.formatPrice(150)}',
                               },
                             ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                      // Score and reviews from customers' delivered orders.
+                      RatingBadge(
+                        role: RatingRole.store,
+                        targetId: restaurant.id,
+                        showTags: true,
+                      ),
+                      ExpansionTile(
+                        tilePadding: EdgeInsets.zero,
+                        title: Text(
+                          AppStrings.translate(context, 'Customer reviews'),
+                          style: const TextStyle(fontWeight: FontWeight.w800),
+                        ),
+                        children: [
+                          ReviewsList(
+                            role: RatingRole.store,
+                            targetId: restaurant.id,
                           ),
                         ],
                       ),

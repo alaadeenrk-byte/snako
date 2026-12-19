@@ -26,6 +26,7 @@ class OrderItem {
     MenuItem menuItem, {
     int quantity = 1,
     String? note,
+    List<String> customizations = const [],
   }) {
     return OrderItem(
       menuItemId: menuItem.id,
@@ -34,6 +35,7 @@ class OrderItem {
       price: menuItem.price,
       deliveryFee: menuItem.deliveryFee,
       quantity: quantity,
+      customizations: customizations,
       specialInstructions:
           note == null || note.trim().isEmpty ? null : note.trim(),
     );
@@ -90,5 +92,3 @@ class OrderItem {
     );
   }
 }
-
-

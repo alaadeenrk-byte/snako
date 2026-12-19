@@ -6,13 +6,20 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_models/shared_models.dart';
 import 'package:shared_services/shared_services.dart'
-    show DeviceNotificationService, playAlertSound;
+    show
+        DeviceNotificationService,
+        HandoverCodeSheet,
+        HandoverStage,
+        playAlertSound;
 import 'package:shared_utils/shared_utils.dart';
 import 'package:shared_widgets/shared_widgets.dart';
 
 import '../providers/auth_provider.dart';
+import '../screens/orders/assign_driver_screen.dart';
+import '../widgets/nearby_drivers_button.dart';
 import '../widgets/order_alarm_panel.dart' show orderAlarmMuted;
 import 'pos_controller.dart';
+import '../widgets/delivery_info.dart';
 import 'pos_models.dart';
 
 // Mode Caisse: the till (left: menu tiles, right: ticket) and the kitchen
@@ -144,10 +151,12 @@ class _PosShellState extends State<_PosShell> {
                 index: _tab,
                 children: [
                   const _TillView(),
-                  _BoardView(onEdit: (order) {
-                    pos.edit(order);
-                    showTill();
-                  }),
+                  _BoardView(
+                    onEdit: (order) {
+                      pos.edit(order);
+                      showTill();
+                    },
+                  ),
                 ],
               ),
             ),
@@ -158,7 +167,8 @@ class _PosShellState extends State<_PosShell> {
                 orders: pos.pendingOrders,
                 soundBlocked: _soundBlocked,
                 onTurnOnSound: _ring,
-                onAccept: () => Navigator.of(context).pushNamed('/orders'),
+                onAccept:
+                    () => _chooseDriver(context, pos.pendingOrders.first.id),
               ),
           ],
         ),
@@ -307,7 +317,12 @@ class _TopBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    Widget tabButton(int index, String label, {int? badge, bool alert = false}) {
+    Widget tabButton(
+      int index,
+      String label, {
+      int? badge,
+      bool alert = false,
+    }) {
       final selected = tab == index;
       return Expanded(
         child: Padding(
@@ -522,7 +537,10 @@ class _MenuPaneState extends State<_MenuPane> {
         child: Padding(
           padding: const EdgeInsets.all(24),
           child: Text(
-            _t(context, 'Add your dishes in Menu first: the till uses the same menu as Snako.'),
+            _t(
+              context,
+              'Add your dishes in Menu first: the till uses the same menu as Snako.',
+            ),
             textAlign: TextAlign.center,
           ),
         ),
@@ -574,8 +592,7 @@ class _MenuPaneState extends State<_MenuPane> {
                     ),
                     selected: _times == n,
                     selectedColor: SnakoColors.mintTea,
-                    onSelected:
-                        (on) => setState(() => _times = on ? n : 1),
+                    onSelected: (on) => setState(() => _times = on ? n : 1),
                   ),
                 ),
             ],
@@ -627,33 +644,68 @@ class _Tile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final soldOut = !item.isAvailable;
+    // The dish photo fills the tile; a dark fade keeps the name readable.
+    final photo = soldOut || item.images.isEmpty ? null : item.images.first;
     return Material(
       color: soldOut ? const Color(0xFF3A3436) : color,
       borderRadius: BorderRadius.circular(14),
+      clipBehavior: Clip.antiAlias,
       child: InkWell(
         borderRadius: BorderRadius.circular(14),
         onTap: onTap,
         onLongPress: onHold,
         child: Stack(
           children: [
+            if (photo != null) ...[
+              Positioned.fill(
+                child: Image.network(
+                  photo,
+                  fit: BoxFit.cover,
+                  cacheWidth: 400,
+                  errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                ),
+              ),
+              const Positioned.fill(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        Color(0x99000000),
+                        Color(0x22000000),
+                        Color(0xCC000000),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ],
             Padding(
               padding: const EdgeInsets.all(10),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Expanded(
-                    child: Text(
-                      item.name,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 17,
-                        height: 1.15,
-                        fontWeight: FontWeight.w800,
-                        color: Colors.white.withValues(
-                          alpha: soldOut ? .45 : 1,
+                    child: Padding(
+                      // Room for the count badge in the top corner.
+                      padding: EdgeInsetsDirectional.only(
+                        end: count > 0 ? 30 : 0,
+                      ),
+                      child: Text(
+                        item.name,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 17,
+                          height: 1.15,
+                          fontWeight: FontWeight.w800,
+                          color: Colors.white.withValues(
+                            alpha: soldOut ? .45 : 1,
+                          ),
+                          decoration:
+                              soldOut ? TextDecoration.lineThrough : null,
                         ),
-                        decoration: soldOut ? TextDecoration.lineThrough : null,
                       ),
                     ),
                   ),
@@ -1063,7 +1115,10 @@ class _TicketPanelState extends State<_TicketPanel> {
                             color: SnakoColors.harissa,
                             alignment: AlignmentDirectional.centerEnd,
                             padding: const EdgeInsets.symmetric(horizontal: 20),
-                            child: const Icon(Icons.delete, color: Colors.white),
+                            child: const Icon(
+                              Icons.delete,
+                              color: Colors.white,
+                            ),
                           ),
                           child: _LineTile(
                             line: line,
@@ -1358,11 +1413,7 @@ class _PaySheet extends StatelessWidget {
               runSpacing: 10,
               alignment: WrapAlignment.center,
               children: [
-                cash(
-                  _t(context, 'Exact'),
-                  due,
-                  color: SnakoColors.mintTea,
-                ),
+                cash(_t(context, 'Exact'), due, color: SnakoColors.mintTea),
                 for (final note in quickCashFor(due))
                   cash('${note.round()}', note),
               ],
@@ -1554,10 +1605,10 @@ class _BoardCard extends StatelessWidget {
       }
 
       return switch (order.status) {
-        // Accepting means choosing a driver: done on the Orders screen.
+        // Accepting means choosing a driver, or sending it to all nearby.
         OrderStatus.pending => (
           label: '🛵 ${_t(context, 'Accept')}',
-          onTap: () => Navigator.of(context).pushNamed('/orders'),
+          onTap: () => _chooseDriver(context, order.id),
           color: SnakoColors.harissa,
         ),
         OrderStatus.confirmed => (
@@ -1678,6 +1729,7 @@ class _BoardCard extends StatelessWidget {
                 ],
               ),
             ),
+            if (entry.online) _DriverLine(order: pos.onlineOrder(entry.id)),
             SizedBox(
               height: 52,
               child: FilledButton(
@@ -1697,6 +1749,114 @@ class _BoardCard extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Accepting a Snako order: one driver the store picks, or every driver
+/// nearby (the first to accept takes it). Both accept the order.
+Future<void> _chooseDriver(BuildContext context, String orderId) async {
+  // Multi-store cart, not the first store: accept only, no driver to pick.
+  if (await acceptGroupFollower(context, orderId)) return;
+  if (!context.mounted) return;
+  return showModalBottomSheet<void>(
+    context: context,
+    showDragHandle: true,
+    builder:
+        (sheet) => SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  _t(context, 'Choose a driver'),
+                  style: Theme.of(sheet).textTheme.titleLarge,
+                ),
+                const SizedBox(height: 12),
+                SizedBox(
+                  height: 56,
+                  child: FilledButton.icon(
+                    icon: const Icon(Icons.person_add),
+                    label: Text(_t(context, 'Assign Driver')),
+                    onPressed: () {
+                      Navigator.pop(sheet);
+                      Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => AssignDriverScreen(orderId: orderId),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+                const SizedBox(height: 10),
+                NearbyDriversButton(
+                  orderId: orderId,
+                  filled: true,
+                  onSent: (_) {
+                    if (Navigator.of(sheet).canPop()) Navigator.pop(sheet);
+                  },
+                ),
+              ],
+            ),
+          ),
+        ),
+  );
+}
+
+/// Under a Snako order on the board: who delivers it, or how to find a
+/// driver, and the pickup code once a driver has it.
+class _DriverLine extends StatelessWidget {
+  const _DriverLine({required this.order});
+
+  final Order? order;
+
+  @override
+  Widget build(BuildContext context) {
+    final order = this.order;
+    if (order == null || order.status == OrderStatus.pending) {
+      return const SizedBox.shrink();
+    }
+    Widget line(Widget child) =>
+        Padding(padding: const EdgeInsets.only(bottom: 6), child: child);
+    if (order.driverId != null) {
+      return line(
+        OutlinedButton.icon(
+          icon: const Icon(Icons.qr_code_2),
+          label: Text(_t(context, 'Pickup code')),
+          onPressed:
+              () => HandoverCodeSheet.show(
+                context,
+                orderId: order.id,
+                stage: HandoverStage.pickup,
+              ),
+        ),
+      );
+    }
+    if (order.pendingDriverId != null || order.driverBroadcastAt != null) {
+      return line(
+        Text(
+          _t(
+            context,
+            order.pendingDriverId != null
+                ? 'Waiting for the driver to accept'
+                : 'Sent to nearby drivers: the first to accept takes it.',
+          ),
+          textAlign: TextAlign.center,
+          style: const TextStyle(
+            color: SnakoColors.semoule,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      );
+    }
+    return line(
+      OutlinedButton.icon(
+        icon: const Icon(Icons.delivery_dining),
+        label: Text(_t(context, 'Choose a driver')),
+        onPressed: () => _chooseDriver(context, order.id),
       ),
     );
   }

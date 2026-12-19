@@ -1,144 +1,160 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:shared_services/shared_services.dart';
 import 'package:shared_models/shared_models.dart' as models;
 
+/// The store's Snako orders, kept live from Firestore.
+///
+/// One listener per store: screens that call [loadRestaurantOrders] again
+/// reuse it, so switching tabs never empties the list or shows a spinner.
+/// [isLoading] is only true until the first result arrives; actions such as
+/// accepting or assigning use [isBusy] instead, so the list stays on screen.
 class OrderProvider extends ChangeNotifier {
   final FirestoreService _firestoreService = FirestoreService();
 
+  /// How long to wait for the first result before showing an error with a
+  /// Retry button instead of an endless spinner.
+  static const _firstLoadTimeout = Duration(seconds: 12);
+
   List<models.Order> _orders = [];
   bool _isLoading = false;
+  bool _isBusy = false;
+  bool _hasData = false;
   String? _error;
-  StreamSubscription<List<models.Order>>? _ordersSubscription;
+  String? _restaurantId;
+  StreamSubscription<QuerySnapshot<Map<String, dynamic>>>? _subscription;
+  Timer? _slowLoad;
+  bool _disposed = false;
 
   List<models.Order> get orders => _orders;
-  bool get isLoading => _isLoading;
+  bool get isLoading => _isLoading && !_hasData;
+  bool get isBusy => _isBusy;
   String? get error => _error;
 
   @override
   void dispose() {
-    _ordersSubscription?.cancel();
-    _ordersSubscription = null;
+    _disposed = true;
+    _subscription?.cancel();
+    _slowLoad?.cancel();
     super.dispose();
   }
 
-  void loadRestaurantOrders(String restaurantId) {
-    // Cancel existing subscription if any
-    _ordersSubscription?.cancel();
-
-    // Fetch orders directly (more reliable than stream)
-    _fetchOrdersDirectly(restaurantId);
-
-    // Also set up stream for real-time updates
-    _ordersSubscription = _firestoreService
-        .getRestaurantOrders(restaurantId)
-        .listen(
-          (orders) {
-            _orders = orders;
-            _isLoading = false;
-            notifyListeners();
-          },
-          onError: (e, stackTrace) {
-            print('Stream error: $e');
-            _error = e.toString();
-            _isLoading = false;
-            notifyListeners();
-          },
-          cancelOnError: false,
-        );
-  }
-
-  Future<void> _fetchOrdersDirectly(String restaurantId) async {
-    try {
-      _isLoading = true;
-      _error = null;
-      notifyListeners();
-
-      print(' DIRECT FETCH: Getting orders for restaurant $restaurantId');
-      final firestore = FirebaseFirestore.instance;
-      final snapshot =
-          await firestore
-              .collection('orders')
-              .where('restaurantId', isEqualTo: restaurantId)
-              .get();
-
-      print(
-        ' DIRECT FETCH: Found ${snapshot.docs.length} documents in Firestore',
-      );
-
-      final orders = <models.Order>[];
-      int unassignedCount = 0;
-
-      for (final doc in snapshot.docs) {
-        try {
-          final data = doc.data();
-          final order = models.Order.fromFirestore(doc);
-
-          // Check if deleted
-          if (order.specialInstructions?.contains('[DELETED BY RESTAURANT]') ??
-              false) {
-            continue;
-          }
-
-          orders.add(order);
-
-          // Check if unassigned
-          if (order.driverId == null) {
-            unassignedCount++;
-            print(
-              ' WARNING: UNASSIGNED ORDER: ${doc.id.substring(0, 8)} status=${order.status.name}',
-            );
-            print('   Raw data driverId: ${data['driverId']}');
-            print('   Parsed driverId: ${order.driverId}');
-          }
-        } catch (e) {
-          print(' Error parsing order ${doc.id}: $e');
-        }
-      }
-
-      print(
-        ' DIRECT FETCH RESULT: ${orders.length} orders, ${unassignedCount} unassigned',
-      );
-
-      _orders = orders;
-      _isLoading = false;
-      notifyListeners();
-
-      print(' Orders list updated, UI should refresh');
-    } catch (e, stackTrace) {
-      print(' ERROR in direct fetch: $e');
-      print('Stack: ${stackTrace.toString().split('\n').take(3).join('\n')}');
-      _error = e.toString();
-      _isLoading = false;
+  /// Screens call this from initState, which runs while Flutter is building:
+  /// notifying then would rebuild other screens mid-build, so it waits for
+  /// the frame to end.
+  void _notify() {
+    if (_disposed) return;
+    if (SchedulerBinding.instance.schedulerPhase ==
+        SchedulerPhase.persistentCallbacks) {
+      SchedulerBinding.instance.addPostFrameCallback((_) {
+        if (!_disposed) notifyListeners();
+      });
+    } else {
       notifyListeners();
     }
   }
 
-  /// Force refresh orders by reloading the stream
+  /// Starts listening to the store's orders, or keeps the listener that is
+  /// already running. [force] restarts it (pull to refresh, Retry).
+  void loadRestaurantOrders(String restaurantId, {bool force = false}) {
+    final sameStore = _restaurantId == restaurantId;
+    if (!force && sameStore && _subscription != null && _error == null) return;
+
+    _subscription?.cancel();
+    _subscription = null;
+    if (!sameStore) {
+      _orders = [];
+      _hasData = false;
+    }
+    _restaurantId = restaurantId;
+    _error = null;
+    _isLoading = !_hasData;
+    _notify();
+
+    _slowLoad?.cancel();
+    _slowLoad = Timer(_firstLoadTimeout, () {
+      if (_hasData || _restaurantId != restaurantId) return;
+      _error =
+          'Orders are taking too long to load. Check your internet connection and try again.';
+      _isLoading = false;
+      _notify();
+    });
+
+    // Equality on one field only: needs no composite index, and the list is
+    // sorted here.
+    _subscription = FirebaseFirestore.instance
+        .collection('orders')
+        .where('restaurantId', isEqualTo: restaurantId)
+        .snapshots()
+        .listen(
+          (snapshot) {
+            final orders = <models.Order>[];
+            for (final doc in snapshot.docs) {
+              try {
+                final order = models.Order.fromFirestore(doc);
+                if (order.specialInstructions?.contains(
+                      '[DELETED BY RESTAURANT]',
+                    ) ??
+                    false) {
+                  continue;
+                }
+                orders.add(order);
+              } catch (e) {
+                debugPrint('Could not read order ${doc.id}: $e');
+              }
+            }
+            orders.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+            _orders = orders;
+            _hasData = true;
+            _isLoading = false;
+            _error = null;
+            _slowLoad?.cancel();
+            _notify();
+          },
+          onError: (Object e) {
+            debugPrint('Orders listener failed: $e');
+            _error = e.toString();
+            _isLoading = false;
+            _slowLoad?.cancel();
+            // A Retry starts a new listener.
+            _subscription?.cancel();
+            _subscription = null;
+            _notify();
+          },
+        );
+  }
+
+  /// Restarts the listener (pull to refresh).
   void refreshOrders(String restaurantId) {
-    print(' Force refreshing orders for restaurant: $restaurantId');
-    loadRestaurantOrders(restaurantId);
+    loadRestaurantOrders(restaurantId, force: true);
+  }
+
+  Future<T> _busy<T>(Future<T> Function() action) async {
+    _isBusy = true;
+    _error = null;
+    _notify();
+    try {
+      return await action();
+    } finally {
+      _isBusy = false;
+      _notify();
+    }
   }
 
   Future<List<models.Driver>> getAvailableDrivers() async {
     try {
       return await _firestoreService.getAvailableDrivers();
     } catch (e) {
-      // Don't call notifyListeners() here as it might be called during build
-      print('Error getting available drivers: $e');
+      debugPrint('Error getting available drivers: $e');
       return [];
     }
   }
 
   Future<void> assignDriverToOrder(String orderId, String driverId) async {
-    try {
-      _isLoading = true;
-      _error = null;
-      notifyListeners();
-
+    await _busy(() async {
       await _firestoreService.assignDriverToOrder(orderId, driverId);
-
       final index = _orders.indexWhere((order) => order.id == orderId);
       if (index != -1) {
         // The driver has only been offered the order (pendingDriverId);
@@ -148,15 +164,7 @@ class OrderProvider extends ChangeNotifier {
           updatedAt: DateTime.now(),
         );
       }
-
-      _isLoading = false;
-      notifyListeners();
-    } catch (e) {
-      _error = e.toString();
-      _isLoading = false;
-      notifyListeners();
-      print('Error assigning driver: $e');
-    }
+    });
   }
 
   Future<void> updateOrderStatus(
@@ -164,29 +172,22 @@ class OrderProvider extends ChangeNotifier {
     models.OrderStatus status,
   ) async {
     try {
-      _isLoading = true;
-      _error = null;
-      notifyListeners();
-
-      await _firestoreService.updateOrderStatus(
-        orderId,
-        status.toString().split('.').last,
-      );
-
-      final index = _orders.indexWhere((order) => order.id == orderId);
-      if (index != -1) {
-        _orders[index] = _orders[index].copyWith(
-          status: status,
-          updatedAt: DateTime.now(),
+      await _busy(() async {
+        await _firestoreService.updateOrderStatus(
+          orderId,
+          status.toString().split('.').last,
         );
-      }
-
-      _isLoading = false;
-      notifyListeners();
+        final index = _orders.indexWhere((order) => order.id == orderId);
+        if (index != -1) {
+          _orders[index] = _orders[index].copyWith(
+            status: status,
+            updatedAt: DateTime.now(),
+          );
+        }
+      });
     } catch (e) {
       _error = e.toString();
-      _isLoading = false;
-      notifyListeners();
+      _notify();
     }
   }
 
@@ -208,46 +209,30 @@ class OrderProvider extends ChangeNotifier {
 
   Future<bool> deleteOrder(String orderId) async {
     try {
-      _isLoading = true;
-      _error = null;
-      notifyListeners();
-
-      await _firestoreService.deleteOrder(orderId, 'restaurant');
-
-      // Remove from local list
-      _orders.removeWhere((order) => order.id == orderId);
-
-      _isLoading = false;
-      notifyListeners();
+      await _busy(() async {
+        await _firestoreService.deleteOrder(orderId, 'restaurant');
+        _orders.removeWhere((order) => order.id == orderId);
+      });
       return true;
     } catch (e) {
       _error = e.toString();
-      _isLoading = false;
-      notifyListeners();
+      _notify();
       return false;
     }
   }
 
   Future<bool> deleteMultipleOrders(List<String> orderIds) async {
     try {
-      _isLoading = true;
-      _error = null;
-      notifyListeners();
-
-      for (String orderId in orderIds) {
-        await _firestoreService.deleteOrder(orderId, 'restaurant');
-      }
-
-      // Remove from local list
-      _orders.removeWhere((order) => orderIds.contains(order.id));
-
-      _isLoading = false;
-      notifyListeners();
+      await _busy(() async {
+        for (final orderId in orderIds) {
+          await _firestoreService.deleteOrder(orderId, 'restaurant');
+        }
+        _orders.removeWhere((order) => orderIds.contains(order.id));
+      });
       return true;
     } catch (e) {
       _error = e.toString();
-      _isLoading = false;
-      notifyListeners();
+      _notify();
       return false;
     }
   }
@@ -260,29 +245,15 @@ class OrderProvider extends ChangeNotifier {
   /// Hide all orders from UI (does NOT delete - preserves analytics completely)
   /// This only affects the UI display, orders remain in database for analytics
   Future<bool> hideAllOrders() async {
-    try {
-      _isLoading = true;
-      _error = null;
-      notifyListeners();
-
-      // Mark all current orders as hidden (only affects UI, not database)
-      _hiddenOrderIds.addAll(_orders.map((order) => order.id));
-
-      _isLoading = false;
-      notifyListeners();
-      return true;
-    } catch (e) {
-      _error = e.toString();
-      _isLoading = false;
-      notifyListeners();
-      return false;
-    }
+    _hiddenOrderIds.addAll(_orders.map((order) => order.id));
+    _notify();
+    return true;
   }
 
   /// Show hidden orders again
   void showAllOrders() {
     _hiddenOrderIds.clear();
-    notifyListeners();
+    _notify();
   }
 
   /// Get visible orders (excluding hidden ones)
@@ -311,6 +282,6 @@ class OrderProvider extends ChangeNotifier {
 
   void clearError() {
     _error = null;
-    notifyListeners();
+    _notify();
   }
 }

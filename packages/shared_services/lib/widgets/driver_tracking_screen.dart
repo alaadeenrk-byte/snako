@@ -257,7 +257,9 @@ class _DriverTrackingScreenState extends State<DriverTrackingScreen> {
                       ),
                     )
                   else ...[
-                    if (_eta != null)
+                    if (_eta != null &&
+                        _status != 'delivered' &&
+                        _status != 'cancelled')
                       Text(
                         AppStrings.format(
                           context,

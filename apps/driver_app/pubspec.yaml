@@ -2,7 +2,7 @@ name: driver_app
 description: "Driver delivery application for the snako food delivery platform"
 publish_to: 'none'
 
-version: 1.0.20+21
+version: 1.0.27+28
 
 environment:
   sdk: ^3.7.2

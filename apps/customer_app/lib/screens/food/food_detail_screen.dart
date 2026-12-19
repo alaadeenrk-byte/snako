@@ -30,6 +30,9 @@ class _FoodDetailScreenState extends State<FoodDetailScreen> {
   bool _isLoading = true;
   String? _error;
   int _quantity = 1;
+
+  /// Drinks the customer ticked (dishes with drink choices).
+  final Set<String> _drinks = {};
   bool _isFavorite = false;
 
   @override
@@ -77,11 +80,16 @@ class _FoodDetailScreenState extends State<FoodDetailScreen> {
     if (_menuItem != null) {
       final orderProvider = context.read<OrderProvider>();
       // The quantity and the customer's note go with the dish.
+      // Drinks: one of each ticked drink, times the quantity.
+      final drinks = _menuItem!.drinkOptions.where(_drinks.contains).toList();
       orderProvider.addToCart(
         OrderItem.fromMenuItem(
           _menuItem!,
-          quantity: _quantity,
+          quantity: _quantity * (drinks.isEmpty ? 1 : drinks.length),
           note: _note.text,
+          customizations: [
+            for (final d in drinks) _quantity > 1 ? '$_quantity× $d' : d,
+          ],
         ),
       );
 
@@ -252,8 +260,12 @@ class _FoodDetailScreenState extends State<FoodDetailScreen> {
       );
     }
     final storeOpen = _restaurant?.isOpen ?? true;
-    final canOrder = item.isAvailable && storeOpen;
-    final total = Formatters.formatPrice(item.price * _quantity);
+    final needsDrink = item.hasDrinkChoices && _drinks.isEmpty;
+    final canOrder = item.isAvailable && storeOpen && !needsDrink;
+    final units =
+        _quantity *
+        (item.hasDrinkChoices && _drinks.isNotEmpty ? _drinks.length : 1);
+    final total = Formatters.formatPrice(item.price * units);
     return Scaffold(
       appBar: AppBar(
         title: Text(item.name),
@@ -330,6 +342,8 @@ class _FoodDetailScreenState extends State<FoodDetailScreen> {
                   child: Text(
                     canOrder
                         ? '${tr('Add to cart')} · $total'
+                        : needsDrink && item.isAvailable && storeOpen
+                        ? tr('Choose your drinks')
                         : tr(
                           storeOpen
                               ? 'This item is currently unavailable'
@@ -424,6 +438,43 @@ class _FoodDetailScreenState extends State<FoodDetailScreen> {
                             '/restaurant-detail',
                             arguments: _restaurant!.id,
                           ),
+                    ),
+                  ),
+                ],
+                // Drinks: tick the ones you want (the store's checklist).
+                if (item.hasDrinkChoices) ...[
+                  const SizedBox(height: 20),
+                  Text(
+                    tr('Choose your drinks'),
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  Text(
+                    tr('Tick one or more. The quantity is for each drink.'),
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                  const SizedBox(height: 4),
+                  Card(
+                    margin: EdgeInsets.zero,
+                    child: Column(
+                      children: [
+                        for (final drink in item.drinkOptions)
+                          CheckboxListTile(
+                            dense: true,
+                            value: _drinks.contains(drink),
+                            title: Text(tr(drink)),
+                            secondary: const Icon(Icons.local_drink),
+                            onChanged:
+                                (v) => setState(() {
+                                  if (v == true) {
+                                    _drinks.add(drink);
+                                  } else {
+                                    _drinks.remove(drink);
+                                  }
+                                }),
+                          ),
+                      ],
                     ),
                   ),
                 ],

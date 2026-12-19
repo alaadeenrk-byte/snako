@@ -30,3 +30,4 @@ export 'widgets/app_update_gate.dart';
 export 'widgets/blocked_account_panel.dart';
 export 'theme/snako_icons.dart';
 export 'widgets/weekly_hours_editor.dart';
+export 'widgets/vehicle_type_field.dart';

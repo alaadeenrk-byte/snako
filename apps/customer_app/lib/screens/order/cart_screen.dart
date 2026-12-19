@@ -79,8 +79,9 @@ class CartScreen extends StatelessWidget {
                       children: [
                         Text(AppStrings.translate(context, 'Delivery Fee:')),
                         Text(
-                          Formatters.formatPrice(
-                            AppConstants.defaultDeliveryFee,
+                          AppStrings.translate(
+                            context,
+                            'By distance, from 150 DA',
                           ),
                         ),
                       ],
@@ -90,7 +91,7 @@ class CartScreen extends StatelessWidget {
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Text(
-                          AppStrings.translate(context, 'Total:'),
+                          AppStrings.translate(context, 'Total (food):'),
                           style: TextStyle(
                             fontSize: 18,
                             fontWeight: FontWeight.bold,
@@ -99,7 +100,6 @@ class CartScreen extends StatelessWidget {
                         Text(
                           Formatters.formatPrice(
                             orderProvider.cartTotal +
-                                AppConstants.defaultDeliveryFee +
                                 (orderProvider.cartTotal *
                                     AppConstants.defaultTaxRate),
                           ),
@@ -175,9 +175,7 @@ class CartScreen extends StatelessWidget {
       (s, id) => s + discountOf(id),
     );
     final foodAfter = orderProvider.cartTotal - totalDiscount;
-    final deliveryFees = AppConstants.defaultDeliveryFee * subtotals.length;
     final tax = foodAfter * AppConstants.defaultTaxRate;
-    final totalAmount = foodAfter + deliveryFees + tax;
 
     if (!context.mounted) return;
     // Where to deliver: a saved address, or another place picked on the map.
@@ -187,6 +185,58 @@ class CartScreen extends StatelessWidget {
     final recipientName = TextEditingController();
     final recipientPhone = TextEditingController();
 
+    // The chosen place: a saved address or another place on the map.
+    ({String address, double lat, double lng})? chosenPlace() {
+      final other = otherPlace;
+      if (other != null) {
+        return (
+          address: other.address,
+          lat: other.latitude,
+          lng: other.longitude,
+        );
+      }
+      final matches = addressesProvider.addresses.where(
+        (a) => a.id == selectedId,
+      );
+      final a =
+          matches.isNotEmpty ? matches.first : addressesProvider.defaultAddress;
+      return a == null
+          ? null
+          : (address: a.address, lat: a.latitude, lng: a.longitude);
+    }
+
+    // Delivery fee and time from the Snako server (Google road distance).
+    DeliveryQuote? quote;
+    String? quoteError;
+    var quoting = false;
+    var quotedFor = '';
+    Future<void> requote(void Function(void Function()) setState) async {
+      final place = chosenPlace();
+      final key = place == null ? '' : '${place.lat},${place.lng}';
+      if (key == quotedFor) return;
+      quotedFor = key;
+      setState(() {
+        quote = null;
+        quoteError = null;
+        quoting = place != null;
+      });
+      if (place == null) return;
+      try {
+        final q = await DeliveryQuoteService().quote(
+          storeIds: subtotals.keys,
+          latitude: place.lat,
+          longitude: place.lng,
+        );
+        if (quotedFor == key) setState(() => quote = q);
+      } catch (e) {
+        if (quotedFor == key) {
+          setState(() => quoteError = '${(e as dynamic).message ?? e}');
+        }
+      } finally {
+        if (quotedFor == key) setState(() => quoting = false);
+      }
+    }
+
     final choice = await showDialog<bool>(
       context: context,
       builder:
@@ -194,6 +244,13 @@ class CartScreen extends StatelessWidget {
             builder: (dialogContext, setState) {
               String tr(String t) => AppStrings.translate(dialogContext, t);
               final addresses = addressesProvider.addresses;
+              if (quotedFor.isEmpty && !quoting && chosenPlace() != null) {
+                WidgetsBinding.instance.addPostFrameCallback(
+                  (_) => requote(setState),
+                );
+              }
+              final current = quote;
+              final fee = current?.fee;
               return AlertDialog(
                 title: Text(tr('Review Order')),
                 content: SingleChildScrollView(
@@ -220,13 +277,42 @@ class CartScreen extends StatelessWidget {
                       _buildOrderSummaryRow(
                         dialogContext,
                         'Delivery Fee',
-                        Formatters.formatPrice(deliveryFees),
+                        fee == null
+                            ? (quoting ? '…' : '—')
+                            : Formatters.formatPrice(fee),
                       ),
+                      if (current != null)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 6),
+                          child: Text(
+                            AppStrings.format(
+                              dialogContext,
+                              'About {minutes} min · {km} km by road',
+                              values: {
+                                'minutes': '${current.etaMin}',
+                                'km': current.distanceKm.toStringAsFixed(1),
+                              },
+                            ),
+                            style: Theme.of(dialogContext).textTheme.bodySmall,
+                          ),
+                        ),
+                      if (current != null && current.stores > 1)
+                        Text(
+                          tr('One driver picks up from all the stores.'),
+                          style: Theme.of(dialogContext).textTheme.bodySmall,
+                        ),
+                      if (quoteError != null)
+                        Text(
+                          tr(quoteError!),
+                          style: const TextStyle(color: SnakoColors.harissa),
+                        ),
                       const Divider(),
                       _buildOrderSummaryRow(
                         dialogContext,
                         'Total',
-                        Formatters.formatPrice(totalAmount),
+                        fee == null
+                            ? '—'
+                            : Formatters.formatPrice(foodAfter + fee + tax),
                         isTotal: true,
                       ),
                       const SizedBox(height: 16),
@@ -240,11 +326,13 @@ class CartScreen extends StatelessWidget {
                           dense: true,
                           value: a.id,
                           groupValue: otherPlace == null ? selectedId : null,
-                          onChanged:
-                              (v) => setState(() {
-                                selectedId = v;
-                                otherPlace = null;
-                              }),
+                          onChanged: (v) {
+                            setState(() {
+                              selectedId = v;
+                              otherPlace = null;
+                            });
+                            requote(setState);
+                          },
                           title: Text(a.title),
                           subtitle: Text(
                             a.address,
@@ -273,6 +361,7 @@ class CartScreen extends StatelessWidget {
                           );
                           if (picked != null) {
                             setState(() => otherPlace = picked);
+                            requote(setState);
                           }
                         },
                         icon: const Icon(Icons.add_location_alt_outlined),
@@ -316,7 +405,10 @@ class CartScreen extends StatelessWidget {
                   ),
                   CustomButton(
                     text: tr('Proceed to Payment'),
-                    onPressed: () => Navigator.of(dialogContext).pop(true),
+                    onPressed:
+                        current == null
+                            ? null
+                            : () => Navigator.of(dialogContext).pop(true),
                   ),
                 ],
               );
@@ -325,31 +417,16 @@ class CartScreen extends StatelessWidget {
     );
     if (choice != true || !context.mounted) return;
 
-    // The chosen place.
-    String? deliveryAddress;
-    double? lat;
-    double? lng;
-    if (otherPlace != null) {
-      deliveryAddress = otherPlace!.address;
-      lat = otherPlace!.latitude;
-      lng = otherPlace!.longitude;
-    } else {
-      final matches = addressesProvider.addresses.where(
-        (a) => a.id == selectedId,
-      );
-      final address =
-          matches.isNotEmpty ? matches.first : addressesProvider.defaultAddress;
-      if (address != null) {
-        deliveryAddress = address.address;
-        lat = address.latitude;
-        lng = address.longitude;
-      }
-    }
-    if (deliveryAddress == null || lat == null || lng == null) {
+    final place = chosenPlace();
+    final accepted = quote;
+    if (place == null || accepted == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            AppStrings.translate(context, 'Please add a delivery address first'),
+            AppStrings.translate(
+              context,
+              'Please add a delivery address first',
+            ),
           ),
           backgroundColor: SnakoColors.harissa,
         ),
@@ -358,8 +435,9 @@ class CartScreen extends StatelessWidget {
     }
     final name = forSomeoneElse ? recipientName.text.trim() : '';
     final phone = forSomeoneElse ? recipientPhone.text.trim() : '';
-    final location = firestore.GeoPoint(lat, lng);
-    final address = deliveryAddress;
+    final location = firestore.GeoPoint(place.lat, place.lng);
+    final address = place.address;
+    final totalAmount = foodAfter + accepted.fee + tax;
 
     Navigator.of(context).push(
       MaterialPageRoute(
@@ -386,6 +464,7 @@ class CartScreen extends StatelessWidget {
                         offers: offers,
                         recipientName: name.isEmpty ? null : name,
                         recipientPhone: phone.isEmpty ? null : phone,
+                        quote: accepted,
                       );
                   if (orderIds.isEmpty) {
                     throw Exception('Failed to create order');
@@ -582,6 +661,15 @@ class _CartItemCardState extends State<_CartItemCard> {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
+                  // Drinks ticked on the dish page.
+                  if (widget.item.customizations.isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 2),
+                      child: Text(
+                        '🥤 ${widget.item.customizations.join(', ')}',
+                        style: const TextStyle(fontWeight: FontWeight.w600),
+                      ),
+                    ),
                   if ((widget.item.specialInstructions ?? '').isNotEmpty)
                     Padding(
                       padding: const EdgeInsets.only(top: 2),

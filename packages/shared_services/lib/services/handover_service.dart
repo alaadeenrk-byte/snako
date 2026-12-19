@@ -80,6 +80,16 @@ class HandoverService {
     );
   }
 
+  /// Store: sends an order to every available driver near the store; the
+  /// first to accept takes it. Returns how many drivers were told.
+  Future<int> sendToNearbyDrivers(String orderId) async {
+    final result = await _functions
+        .httpsCallable('broadcastOrderToDrivers')
+        .call({'orderId': orderId});
+    final data = Map<String, dynamic>.from(result.data as Map);
+    return (data['drivers'] as num?)?.toInt() ?? 0;
+  }
+
   /// Confirms a handover. Drivers pass the scanned or typed [code], or
   /// [withoutCode] with a [reason]; the store and the customer confirm
   /// their own side with neither.

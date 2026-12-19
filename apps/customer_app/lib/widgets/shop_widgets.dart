@@ -86,7 +86,10 @@ class _PhotoGalleryState extends State<PhotoGallery> {
             bottom: 12,
             child: IgnorePointer(
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 6,
+                ),
                 decoration: BoxDecoration(
                   color: Colors.black54,
                   borderRadius: BorderRadius.circular(20),
@@ -94,7 +97,11 @@ class _PhotoGalleryState extends State<PhotoGallery> {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(Icons.zoom_out_map, color: Colors.white, size: 16),
+                    const Icon(
+                      Icons.zoom_out_map,
+                      color: Colors.white,
+                      size: 16,
+                    ),
                     if (images.length > 1) ...[
                       const SizedBox(width: 6),
                       Text(
@@ -225,9 +232,9 @@ class SectionHeader extends StatelessWidget {
               children: [
                 Text(
                   AppStrings.translate(context, title),
-                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.w800,
-                  ),
+                  style: Theme.of(
+                    context,
+                  ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
                 ),
                 if (subtitle != null)
                   Text(
@@ -503,6 +510,14 @@ class DishCard extends StatelessWidget {
 
 /// Adds one of [item] to the cart and confirms it briefly.
 void quickAdd(BuildContext context, MenuItem item) {
+  // Drinks with choices: the customer picks them on the dish page.
+  if (item.hasDrinkChoices) {
+    Navigator.of(context).pushNamed(
+      '/food-detail',
+      arguments: {'menuItemId': item.id, 'restaurantId': item.restaurantId},
+    );
+    return;
+  }
   context.read<OrderProvider>().addToCart(OrderItem.fromMenuItem(item));
   final messenger = ScaffoldMessenger.of(context);
   messenger.hideCurrentSnackBar();

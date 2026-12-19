@@ -68,6 +68,9 @@ class _HomeScreenState extends State<HomeScreen> {
     // Load driver's orders
     print('HomeScreen: Loading orders for driver ${authProvider.user!.id}');
     orderProvider.loadMyOrders(authProvider.user!.id);
+    // The dashboard counts available orders (and offers to this driver), so
+    // listen from the start, not only once the Available tab is opened.
+    orderProvider.loadAvailableOrders();
 
     // Also try loading after a delay to see if it's a timing issue
     Future.delayed(Duration(seconds: 2), () {
@@ -595,8 +598,11 @@ class _HomeTabState extends State<HomeTab> {
 
   double _calculateTotalEarnings(List<Order> completedOrders) {
     // Assuming a fixed delivery fee per order
-    const double deliveryFee = 500.0; // 500 DZD per delivery
-    return completedOrders.length * deliveryFee;
+    // The driver earns the whole delivery fee set by Snako (road distance).
+    return completedOrders.fold(
+      0.0,
+      (total, o) => total + (o.driverEarning ?? o.deliveryFee),
+    );
   }
 
   void _showHideAllConfirmation(BuildContext context, int orderCount) {

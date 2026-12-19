@@ -47,5 +47,23 @@
 	<true/>
 	<key>GMSApiKey</key>
 	<string>AIzaSyAe2Zz6gY3Wb0-HhfFzXwpg1cVok-xW3Ks</string>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Snako Partner uses your location to place your store at its exact position on the map.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>Snako Partner uses the camera so you can take photos of your store and menu items.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Snako Partner lets you choose photos of your store and menu items from your library.</string>
+	<key>LSApplicationQueriesSchemes</key>
+	<array>
+		<string>tel</string>
+		<string>https</string>
+		<string>comgooglemaps</string>
+	</array>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>remote-notification</string>
+	</array>
 </dict>
 </plist>

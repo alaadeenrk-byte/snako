@@ -136,6 +136,138 @@
           ]
         }
       }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:841716196771:android:8597c9c933b8b5e747e616",
+        "android_client_info": {
+          "package_name": "com.snako.customer"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "841716196771-manrk4ml6gf19tno7d36aq1gm8apkekg.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.snako.customer",
+            "certificate_hash": "1036dd9b4404964b0e11293404bc9f32f826550f"
+          }
+        },
+        {
+          "client_id": "841716196771-khbkrdls3ti2aeobmgf0fff20nje91b6.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBzkVVzovngwIlGK8QXG_FUGfs_FeMv34s"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "841716196771-khbkrdls3ti2aeobmgf0fff20nje91b6.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "841716196771-3olrjsqptbpea9j8277a2qbcfhj8a6q9.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.fooddelivery.customerApp"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:841716196771:android:682ba1ab04bb57e747e616",
+        "android_client_info": {
+          "package_name": "com.snako.driver"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "841716196771-mmu3mvashv991eri06qvfeput7ko054k.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.snako.driver",
+            "certificate_hash": "1036dd9b4404964b0e11293404bc9f32f826550f"
+          }
+        },
+        {
+          "client_id": "841716196771-khbkrdls3ti2aeobmgf0fff20nje91b6.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBzkVVzovngwIlGK8QXG_FUGfs_FeMv34s"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "841716196771-khbkrdls3ti2aeobmgf0fff20nje91b6.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "841716196771-3olrjsqptbpea9j8277a2qbcfhj8a6q9.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.fooddelivery.customerApp"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:841716196771:android:cb129d6086d8ac6a47e616",
+        "android_client_info": {
+          "package_name": "com.snako.partner"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "841716196771-7tl8njs49u5nkhhqg6caf2n94dptnpcm.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.snako.partner",
+            "certificate_hash": "1036dd9b4404964b0e11293404bc9f32f826550f"
+          }
+        },
+        {
+          "client_id": "841716196771-khbkrdls3ti2aeobmgf0fff20nje91b6.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBzkVVzovngwIlGK8QXG_FUGfs_FeMv34s"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "841716196771-khbkrdls3ti2aeobmgf0fff20nje91b6.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "841716196771-3olrjsqptbpea9j8277a2qbcfhj8a6q9.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.fooddelivery.customerApp"
+              }
+            }
+          ]
+        }
+      }
     }
   ],
   "configuration_version": "1"

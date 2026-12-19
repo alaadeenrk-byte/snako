@@ -207,25 +207,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 const SizedBox(height: 16),
 
                 // Vehicle Type Field
-                TextFormField(
-                  controller: _vehicleTypeController,
-                  decoration: InputDecoration(
-                    labelText: AppStrings.translate(
-                      context,
-                      'Vehicle Type (e.g., Car, Motorcycle, Bicycle)',
-                    ),
-                    prefixIcon: Icon(Icons.directions_car),
-                  ),
-                  validator: (value) {
-                    if (value == null || value.trim().isEmpty) {
-                      return AppStrings.translate(
-                        context,
-                        'Please enter vehicle type',
-                      );
-                    }
-                    return null;
-                  },
-                ),
+                VehicleTypeField(controller: _vehicleTypeController),
                 const SizedBox(height: 16),
 
                 // License Number Field

@@ -178,6 +178,44 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     ),
                   ),
                   const SizedBox(height: 16),
+                  // What customers and drivers say: answer once, or report
+                  // an abusive review to the Snako team.
+                  Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            AppStrings.translate(context, 'Customer reviews'),
+                            style: Theme.of(context).textTheme.titleMedium
+                                ?.copyWith(fontWeight: FontWeight.w800),
+                          ),
+                          const SizedBox(height: 6),
+                          RatingBadge(
+                            role: RatingRole.store,
+                            targetId: restaurant.id,
+                            showTags: true,
+                          ),
+                          ExpansionTile(
+                            tilePadding: EdgeInsets.zero,
+                            title: Text(
+                              AppStrings.translate(context, 'Reviews'),
+                            ),
+                            children: [
+                              ReviewsList(
+                                role: RatingRole.store,
+                                targetId: restaurant.id,
+                                canReply: true,
+                                canReport: true,
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
                 ],
 
                 // Account Information

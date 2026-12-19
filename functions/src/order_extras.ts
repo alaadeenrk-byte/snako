@@ -85,6 +85,11 @@ export const setOrderSpecialPrice = onCall({region: REGION}, async (request) => 
     const originalSubtotal = Number(order.originalSubtotal ?? order.subtotal ?? 0);
     const originalDeliveryFee = Number(order.originalDeliveryFee ?? order.deliveryFee ?? 0);
     const originalTotal = Number(order.originalTotal ?? order.total ?? 0);
+    // The delivery fee is set by Snako from the road distance: the store
+    // may lower the food price only.
+    if (order.deliveryPricing?.auto === true && Math.abs(deliveryFee - Number(order.deliveryFee ?? 0)) > 0.5) {
+      throw new HttpsError('failed-precondition', 'The delivery fee is set automatically and cannot be changed.');
+    }
     if (subtotal > originalSubtotal || deliveryFee > originalDeliveryFee) {
       throw new HttpsError('invalid-argument', 'A special price can only be lower than the original price.');
     }

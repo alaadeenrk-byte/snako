@@ -17,6 +17,10 @@ class MenuItem {
   final List<String> categories;
   final bool isAvailable;
   final List<String> allergens;
+
+  /// Drinks: the choices the store has (Hamoud, Coca-Cola, ...). The customer
+  /// ticks the ones they want. Empty for other dishes.
+  final List<String> drinkOptions;
   final int preparationTime; // in minutes
   final double rating;
   final int reviewCount;
@@ -36,6 +40,7 @@ class MenuItem {
     this.categories = const [],
     this.isAvailable = true,
     this.allergens = const [],
+    this.drinkOptions = const [],
     this.preparationTime = 15,
     this.rating = 0.0,
     this.reviewCount = 0,
@@ -58,6 +63,7 @@ class MenuItem {
       categories: List<String>.from(data['categories'] ?? []),
       isAvailable: data['isAvailable'] ?? true,
       allergens: List<String>.from(data['allergens'] ?? []),
+      drinkOptions: _strings(data['drinkOptions']),
       preparationTime: data['preparationTime'] ?? 15,
       rating: (data['rating'] ?? 0.0).toDouble(),
       reviewCount: data['reviewCount'] ?? 0,
@@ -78,6 +84,7 @@ class MenuItem {
       'categories': categories,
       'isAvailable': isAvailable,
       'allergens': allergens,
+      'drinkOptions': drinkOptions,
       'preparationTime': preparationTime,
       'rating': rating,
       'reviewCount': reviewCount,
@@ -104,17 +111,28 @@ class MenuItem {
       categories: List<String>.from(map['categories'] ?? []),
       isAvailable: map['isAvailable'] ?? true,
       allergens: List<String>.from(map['allergens'] ?? []),
+      drinkOptions: _strings(map['drinkOptions']),
       preparationTime: map['preparationTime'] ?? 15,
       rating: (map['rating'] ?? 0.0).toDouble(),
       reviewCount: map['reviewCount'] ?? 0,
-      createdAt: map['createdAt'] != null 
-          ? (map['createdAt'] as Timestamp).toDate()
-          : DateTime.now(),
-      updatedAt: map['updatedAt'] != null 
-          ? (map['updatedAt'] as Timestamp).toDate()
-          : DateTime.now(),
+      createdAt:
+          map['createdAt'] != null
+              ? (map['createdAt'] as Timestamp).toDate()
+              : DateTime.now(),
+      updatedAt:
+          map['updatedAt'] != null
+              ? (map['updatedAt'] as Timestamp).toDate()
+              : DateTime.now(),
     );
   }
+
+  static List<String> _strings(Object? value) =>
+      value is List
+          ? value.whereType<String>().where((s) => s.trim().isNotEmpty).toList()
+          : const [];
+
+  /// A drink with choices for the customer to tick.
+  bool get hasDrinkChoices => drinkOptions.isNotEmpty;
 
   static List<String> _urls(Object? value) =>
       value is List
@@ -141,6 +159,7 @@ class MenuItem {
     List<String>? categories,
     bool? isAvailable,
     List<String>? allergens,
+    List<String>? drinkOptions,
     int? preparationTime,
     double? rating,
     int? reviewCount,
@@ -160,6 +179,7 @@ class MenuItem {
       categories: categories ?? this.categories,
       isAvailable: isAvailable ?? this.isAvailable,
       allergens: allergens ?? this.allergens,
+      drinkOptions: drinkOptions ?? this.drinkOptions,
       preparationTime: preparationTime ?? this.preparationTime,
       rating: rating ?? this.rating,
       reviewCount: reviewCount ?? this.reviewCount,
@@ -168,5 +188,3 @@ class MenuItem {
     );
   }
 }
-
-

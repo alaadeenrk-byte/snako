@@ -189,104 +189,120 @@ class _MyOrdersScreenState extends State<MyOrdersScreen>
             highlighted: NotificationTapRouter.highlightedOrderId,
             child: Builder(
               builder: (context) {
-        final order = orders[index];
-        return Card(
-          margin: const EdgeInsets.only(bottom: 16),
-          child: ListTile(
-            leading: CircleAvatar(
-              backgroundColor: _getStatusColor(order.status),
-              child: Icon(_getStatusIcon(order.status), color: Colors.white),
-            ),
-            title: Text(
-              AppStrings.format(
-                context,
-                'Order #{id}',
-                values: {'id': order.id.substring(0, 8)},
-              ),
-            ),
-            subtitle: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  AppStrings.format(
-                    context,
-                    '{count} items',
-                    values: {'count': '${order.items.length}'},
-                  ),
-                ),
-                Text(
-                  AppStrings.format(
-                    context,
-                    'Total: {amount}',
-                    values: {
-                      'amount': Formatters.formatPrice(order.totalAmount),
-                    },
-                  ),
-                  style: const TextStyle(fontWeight: FontWeight.bold),
-                ),
-                Text(
-                  AppStrings.format(
-                    context,
-                    'Status: {status}',
-                    values: {
-                      'status': AppStrings.translate(
-                        context,
-                        Formatters.formatOrderStatus(order.status.name),
+                final order = orders[index];
+                return Card(
+                  margin: const EdgeInsets.only(bottom: 16),
+                  child: ListTile(
+                    leading: CircleAvatar(
+                      backgroundColor: _getStatusColor(order.status),
+                      child: Icon(
+                        _getStatusIcon(order.status),
+                        color: Colors.white,
                       ),
-                    },
-                  ),
-                  style: TextStyle(
-                    color: _getStatusColor(order.status),
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-              ],
-            ),
-            trailing: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (order.status == OrderStatus.ready ||
-                    order.status == OrderStatus.pickedup ||
-                    order.status == OrderStatus.pickedUp)
-                  IconButton(
-                    icon: const Icon(Icons.navigation),
-                    onPressed: () {
+                    ),
+                    title: Text(
+                      AppStrings.format(
+                        context,
+                        'Order #{id}',
+                        values: {'id': order.id.substring(0, 8)},
+                      ),
+                    ),
+                    subtitle: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          AppStrings.format(
+                            context,
+                            '{count} items',
+                            values: {'count': '${order.items.length}'},
+                          ),
+                        ),
+                        Text(
+                          AppStrings.format(
+                            context,
+                            'Total: {amount}',
+                            values: {
+                              'amount': Formatters.formatPrice(
+                                order.totalAmount,
+                              ),
+                            },
+                          ),
+                          style: const TextStyle(fontWeight: FontWeight.bold),
+                        ),
+                        Text(
+                          AppStrings.format(
+                            context,
+                            'Status: {status}',
+                            values: {
+                              'status': AppStrings.translate(
+                                context,
+                                Formatters.formatOrderStatus(order.status.name),
+                              ),
+                            },
+                          ),
+                          style: TextStyle(
+                            color: _getStatusColor(order.status),
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ],
+                    ),
+                    trailing: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        // The map from the moment the driver has the order: they head
+                        // to the store while it is being prepared.
+                        if (order.status == OrderStatus.confirmed ||
+                            order.status == OrderStatus.preparing ||
+                            order.status == OrderStatus.ready ||
+                            order.status == OrderStatus.pickedup ||
+                            order.status == OrderStatus.pickedUp)
+                          IconButton(
+                            icon: const Icon(Icons.navigation),
+                            onPressed: () {
+                              Navigator.of(
+                                context,
+                              ).pushNamed('/navigation', arguments: order.id);
+                            },
+                            tooltip: AppStrings.translate(context, 'Navigate'),
+                          ),
+                        _buildOrderActions(order),
+                        // Delete button - show for all orders except active ones (pending, confirmed, preparing, ready, pickedup)
+                        // Also check if order is already deleted
+                        if (!_isOrderActive(order) &&
+                            !_isOrderAlreadyDeleted(order))
+                          IconButton(
+                            icon: const Icon(
+                              Icons.delete_outline,
+                              color: SnakoColors.harissa,
+                            ),
+                            onPressed: () => _showDeleteConfirmation(order),
+                            tooltip: AppStrings.translate(
+                              context,
+                              'Delete Order',
+                            ),
+                          )
+                        else if (_isOrderActive(order))
+                          IconButton(
+                            icon: const Icon(
+                              Icons.delete_outline,
+                              color: Colors.grey,
+                            ),
+                            onPressed: null,
+                            tooltip: AppStrings.translate(
+                              context,
+                              'Cannot delete active order',
+                            ),
+                          ),
+                      ],
+                    ),
+                    onTap: () {
                       Navigator.of(
                         context,
-                      ).pushNamed('/navigation', arguments: order.id);
+                      ).pushNamed('/order-detail', arguments: order.id);
                     },
-                    tooltip: AppStrings.translate(context, 'Navigate'),
                   ),
-                _buildOrderActions(order),
-                // Delete button - show for all orders except active ones (pending, confirmed, preparing, ready, pickedup)
-                // Also check if order is already deleted
-                if (!_isOrderActive(order) && !_isOrderAlreadyDeleted(order))
-                  IconButton(
-                    icon: const Icon(
-                      Icons.delete_outline,
-                      color: SnakoColors.harissa,
-                    ),
-                    onPressed: () => _showDeleteConfirmation(order),
-                    tooltip: AppStrings.translate(context, 'Delete Order'),
-                  )
-                else if (_isOrderActive(order))
-                  IconButton(
-                    icon: const Icon(Icons.delete_outline, color: Colors.grey),
-                    onPressed: null,
-                    tooltip: AppStrings.translate(
-                      context,
-                      'Cannot delete active order',
-                    ),
-                  ),
-              ],
-            ),
-            onTap: () {
-              Navigator.of(
-                context,
-              ).pushNamed('/order-detail', arguments: order.id);
-            },
-          ),
-        );
+                );
               },
             ),
           ),

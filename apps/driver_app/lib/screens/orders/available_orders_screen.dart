@@ -73,7 +73,13 @@ class _AvailableOrdersScreenState extends State<AvailableOrdersScreen> {
               final orders = NotificationTapRouter.highlightedFirst(
                 myId == null
                     ? <shared_models.Order>[]
-                    : orderProvider.availableOrdersFor(myId),
+                    // Orders the store sent to everyone nearby come first:
+                    // the first driver to accept takes them.
+                    : ([...orderProvider.availableOrdersFor(myId)]..sort(
+                      (a, b) =>
+                          (b.driverBroadcastAt != null ? 1 : 0) -
+                          (a.driverBroadcastAt != null ? 1 : 0),
+                    )),
                 NotificationTapRouter.highlightedOrderId.value,
                 (order) => order.id,
               );
@@ -156,212 +162,249 @@ class _AvailableOrdersScreenState extends State<AvailableOrdersScreen> {
                       highlighted: NotificationTapRouter.highlightedOrderId,
                       child: Builder(
                         builder: (context) {
-                  final order = orders[index];
-                  final offeredToMe =
-                      myId != null && order.pendingDriverId == myId;
-                  return Card(
-                    margin: const EdgeInsets.only(bottom: 16),
-                    child: Padding(
-                      padding: const EdgeInsets.all(16),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              Expanded(
-                                child: Text(
-                                  AppStrings.format(
-                                    context,
-                                    'Order #{id}',
-                                    values: {'id': order.id.substring(0, 8)},
-                                  ),
-                                  style: Theme.of(context).textTheme.titleLarge
-                                      ?.copyWith(fontWeight: FontWeight.bold),
-                                ),
-                              ),
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 8,
-                                  vertical: 4,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: SnakoColors.harissa,
-                                  borderRadius: BorderRadius.circular(12),
-                                ),
-                                child: Text(
-                                  AppStrings.translate(
-                                    context,
-                                    offeredToMe
-                                        ? 'Offered to you'
-                                        : 'Available',
-                                  ),
-                                  style: TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w500,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 8),
-                          Row(
-                            children: [
-                              const Icon(
-                                Icons.restaurant,
-                                size: 16,
-                                color: Colors.grey,
-                              ),
-                              const SizedBox(width: 8),
-                              Text(
-                                AppStrings.format(
-                                  context,
-                                  'From: {name}',
-                                  values: {
-                                    'name': order.restaurantName ?? 'Unknown',
-                                  },
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 4),
-                          Row(
-                            children: [
-                              const Icon(
-                                Icons.person,
-                                size: 16,
-                                color: Colors.grey,
-                              ),
-                              const SizedBox(width: 8),
-                              Text(
-                                AppStrings.format(
-                                  context,
-                                  'To: {name}',
-                                  values: {
-                                    'name': order.customerName ?? 'Unknown',
-                                  },
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 4),
-                          Row(
-                            children: [
-                              const Icon(
-                                Icons.location_on,
-                                size: 16,
-                                color: Colors.grey,
-                              ),
-                              const SizedBox(width: 8),
-                              Expanded(
-                                child: Text(
-                                  order.deliveryAddress,
-                                  style: TextStyle(color: Colors.grey[600]),
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 12),
-                          Row(
-                            children: [
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      AppStrings.format(
-                                        context,
-                                        '{count} items',
-                                        values: {
-                                          'count': '${order.items.length}',
-                                        },
-                                      ),
-                                    ),
-                                    Text(
-                                      AppStrings.format(
-                                        context,
-                                        'Total: {amount}',
-                                        values: {
-                                          'amount': Formatters.formatPrice(
-                                            order.totalAmount,
-                                          ),
-                                        },
-                                      ),
-                                      style: TextStyle(
-                                        fontWeight: FontWeight.bold,
-                                        color:
-                                            Theme.of(
-                                              context,
-                                            ).colorScheme.onSurface,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              Column(
-                                crossAxisAlignment: CrossAxisAlignment.end,
+                          final order = orders[index];
+                          final offeredToMe =
+                              myId != null && order.pendingDriverId == myId;
+                          return Card(
+                            margin: const EdgeInsets.only(bottom: 16),
+                            child: Padding(
+                              padding: const EdgeInsets.all(16),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Text(
-                                    AppStrings.format(
-                                      context,
-                                      'Delivery Fee: {amount}',
-                                      values: {
-                                        'amount': Formatters.formatPrice(500.0),
-                                      },
-                                    ),
-                                    style: TextStyle(
-                                      fontWeight: FontWeight.bold,
-                                      color:
-                                          Theme.of(context).colorScheme.primary,
-                                    ),
+                                  Row(
+                                    children: [
+                                      Expanded(
+                                        child: Text(
+                                          AppStrings.format(
+                                            context,
+                                            'Order #{id}',
+                                            values: {
+                                              'id': order.id.substring(0, 8),
+                                            },
+                                          ),
+                                          style: Theme.of(
+                                            context,
+                                          ).textTheme.titleLarge?.copyWith(
+                                            fontWeight: FontWeight.bold,
+                                          ),
+                                        ),
+                                      ),
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 8,
+                                          vertical: 4,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: SnakoColors.harissa,
+                                          borderRadius: BorderRadius.circular(
+                                            12,
+                                          ),
+                                        ),
+                                        child: Text(
+                                          AppStrings.translate(
+                                            context,
+                                            offeredToMe
+                                                ? 'Offered to you'
+                                                : order.driverBroadcastAt !=
+                                                    null
+                                                ? 'Open to nearby drivers'
+                                                : 'Available',
+                                          ),
+                                          style: TextStyle(
+                                            color: Colors.white,
+                                            fontSize: 12,
+                                            fontWeight: FontWeight.w500,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 8),
+                                  Row(
+                                    children: [
+                                      const Icon(
+                                        Icons.restaurant,
+                                        size: 16,
+                                        color: Colors.grey,
+                                      ),
+                                      const SizedBox(width: 8),
+                                      Text(
+                                        AppStrings.format(
+                                          context,
+                                          'From: {name}',
+                                          values: {
+                                            'name':
+                                                order.restaurantName ??
+                                                'Unknown',
+                                          },
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Row(
+                                    children: [
+                                      const Icon(
+                                        Icons.person,
+                                        size: 16,
+                                        color: Colors.grey,
+                                      ),
+                                      const SizedBox(width: 8),
+                                      Text(
+                                        AppStrings.format(
+                                          context,
+                                          'To: {name}',
+                                          values: {
+                                            'name':
+                                                order.customerName ?? 'Unknown',
+                                          },
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Row(
+                                    children: [
+                                      const Icon(
+                                        Icons.location_on,
+                                        size: 16,
+                                        color: Colors.grey,
+                                      ),
+                                      const SizedBox(width: 8),
+                                      Expanded(
+                                        child: Text(
+                                          order.deliveryAddress,
+                                          style: TextStyle(
+                                            color: Colors.grey[600],
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 12),
+                                  Row(
+                                    children: [
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            Text(
+                                              AppStrings.format(
+                                                context,
+                                                '{count} items',
+                                                values: {
+                                                  'count':
+                                                      '${order.items.length}',
+                                                },
+                                              ),
+                                            ),
+                                            Text(
+                                              AppStrings.format(
+                                                context,
+                                                'Total: {amount}',
+                                                values: {
+                                                  'amount':
+                                                      Formatters.formatPrice(
+                                                        order.totalAmount,
+                                                      ),
+                                                },
+                                              ),
+                                              style: TextStyle(
+                                                fontWeight: FontWeight.bold,
+                                                color:
+                                                    Theme.of(
+                                                      context,
+                                                    ).colorScheme.onSurface,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                      Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.end,
+                                        children: [
+                                          Text(
+                                            AppStrings.format(
+                                              context,
+                                              'Delivery Fee: {amount}',
+                                              values: {
+                                                'amount':
+                                                    Formatters.formatPrice(
+                                                      order.driverEarning ??
+                                                          order.deliveryFee,
+                                                    ) +
+                                                    (order.isGroupDelivery
+                                                        ? ' · ${order.deliveryGroupStores.length} 🏪'
+                                                        : ''),
+                                              },
+                                            ),
+                                            style: TextStyle(
+                                              fontWeight: FontWeight.bold,
+                                              color:
+                                                  Theme.of(
+                                                    context,
+                                                  ).colorScheme.primary,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 16),
+                                  Row(
+                                    children: [
+                                      Expanded(
+                                        child: OutlinedButton.icon(
+                                          onPressed: () {
+                                            Navigator.of(context).pushNamed(
+                                              '/order-detail',
+                                              arguments: order.id,
+                                            );
+                                          },
+                                          icon: const Icon(Icons.info),
+                                          label: Text(
+                                            AppStrings.translate(
+                                              context,
+                                              'Details',
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                      if (offeredToMe) ...[
+                                        const SizedBox(width: 8),
+                                        Expanded(
+                                          child: OutlinedButton(
+                                            onPressed: () => _decline(order),
+                                            child: Text(
+                                              AppStrings.translate(
+                                                context,
+                                                'Decline',
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                      const SizedBox(width: 8),
+                                      Expanded(
+                                        child: FilledButton(
+                                          onPressed: () => _accept(order),
+                                          child: Text(
+                                            AppStrings.translate(
+                                              context,
+                                              'Accept',
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ],
                                   ),
                                 ],
                               ),
-                            ],
-                          ),
-                          const SizedBox(height: 16),
-                          Row(
-                            children: [
-                              Expanded(
-                                child: OutlinedButton.icon(
-                                  onPressed: () {
-                                    Navigator.of(context).pushNamed(
-                                      '/order-detail',
-                                      arguments: order.id,
-                                    );
-                                  },
-                                  icon: const Icon(Icons.info),
-                                  label: Text(
-                                    AppStrings.translate(context, 'Details'),
-                                  ),
-                                ),
-                              ),
-                              if (offeredToMe) ...[
-                                const SizedBox(width: 8),
-                                Expanded(
-                                  child: OutlinedButton(
-                                    onPressed: () => _decline(order),
-                                    child: Text(
-                                      AppStrings.translate(context, 'Decline'),
-                                    ),
-                                  ),
-                                ),
-                              ],
-                              const SizedBox(width: 8),
-                              Expanded(
-                                child: FilledButton(
-                                  onPressed: () => _accept(order),
-                                  child: Text(
-                                    AppStrings.translate(context, 'Accept'),
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
-                    ),
-                  );
+                            ),
+                          );
                         },
                       ),
                     ),

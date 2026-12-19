@@ -2,7 +2,7 @@ name: customer_app
 description: "Customer mobile application for the snako food delivery platform"
 publish_to: 'none'
 
-version: 1.0.19+20
+version: 1.0.26+27
 
 environment:
   sdk: ^3.7.2

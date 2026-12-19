@@ -12,6 +12,7 @@ import 'package:shared_services/shared_services.dart';
 import '../../providers/location_provider.dart';
 import '../../providers/order_provider.dart';
 import '../../providers/auth_provider.dart';
+import '../../widgets/finished_order_view.dart';
 
 class OrderTrackingScreen extends StatefulWidget {
   final String orderId;
@@ -289,9 +290,9 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
           });
       await ReasonDialog.save(order.id, 'customer_cancel', reason);
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(_tr('Your order was cancelled.'))),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(_tr('Your order was cancelled.'))));
       _loadOrder();
     } catch (error) {
       if (!mounted) return;
@@ -310,7 +311,13 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text(_tr('Order Tracking')),
+        title: Text(
+          _tr(
+            _order != null && isOrderFinished(_order!)
+                ? 'Order details'
+                : 'Order Tracking',
+          ),
+        ),
         centerTitle: true,
         backgroundColor: SnakoColors.harissa,
         foregroundColor: Colors.white,
@@ -318,6 +325,9 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
       body:
           _order == null
               ? const Center(child: CircularProgressIndicator())
+              // Delivered or cancelled: its history, not a live map.
+              : isOrderFinished(_order!)
+              ? FinishedOrderView(order: _order!)
               : Column(
                 children: [
                   // Order Status Card

@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:shared_services/shared_services.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_widgets/shared_widgets.dart';
 import 'package:shared_utils/shared_utils.dart';
@@ -7,6 +9,8 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../providers/order_provider.dart';
 import 'assign_driver_screen.dart';
 import '../../widgets/order_actions.dart';
+import '../../widgets/delivery_info.dart';
+import '../../widgets/nearby_drivers_button.dart';
 
 class OrderDetailScreen extends StatefulWidget {
   const OrderDetailScreen({super.key});
@@ -16,23 +20,16 @@ class OrderDetailScreen extends StatefulWidget {
 }
 
 class _OrderDetailScreenState extends State<OrderDetailScreen> {
+  /// The order as it is now: the provider keeps it live, so the status, the
+  /// driver and the buttons change as soon as the order does.
   Order? _order;
 
   @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    final orderId = ModalRoute.of(context)?.settings.arguments as String?;
-    if (orderId != null) {
-      final orderProvider = context.read<OrderProvider>();
-      _order = orderProvider.orders.firstWhere(
-        (order) => order.id == orderId,
-        orElse: () => throw Exception('Order not found'),
-      );
-    }
-  }
-
-  @override
   Widget build(BuildContext context) {
+    final orderId = ModalRoute.of(context)?.settings.arguments as String?;
+    final orders = context.watch<OrderProvider>().orders;
+    final match = orders.where((order) => order.id == orderId);
+    _order = match.isEmpty ? null : match.first;
     if (_order == null) {
       return Scaffold(
         appBar: AppBar(
@@ -93,7 +90,8 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                               context,
                               'Order placed {time}',
                               values: {
-                                'time': Formatters.formatRelativeTime(
+                                'time': AppStrings.relativeTime(
+                                  context,
                                   _order!.createdAt,
                                 ),
                               },
@@ -136,7 +134,14 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                       ),
                     ],
                   ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 8),
+                  // The customer's score from stores and drivers (no comments).
+                  RatingBadge(
+                    role: RatingRole.customer,
+                    targetId: _order!.customerId,
+                    showTags: true,
+                  ),
+                  const SizedBox(height: 8),
                   _buildCustomerInfoRow(
                     'Name',
                     _order!.customerName ?? 'Not provided',
@@ -169,8 +174,9 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                     ),
                   ],
                   const SizedBox(height: 16),
-                  // Quick Actions
-                  if (_order!.customerPhone != null)
+                  // Quick Actions (only while the order is live).
+                  if (_order!.customerPhone != null &&
+                      !isOrderFinished(_order!))
                     Row(
                       children: [
                         Expanded(
@@ -189,24 +195,25 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                           ),
                         ),
                         const SizedBox(width: 12),
-                        Expanded(
-                          child: OutlinedButton.icon(
-                            onPressed: () => _assignDriver(),
-                            icon: const Icon(Icons.person_add, size: 18),
-                            label: Text(
-                              AppStrings.translate(context, 'Assign Driver'),
-                            ),
-                            style: OutlinedButton.styleFrom(
-                              foregroundColor: SnakoColors.harissa,
-                              side: const BorderSide(
-                                color: SnakoColors.harissa,
-                              ),
-                              padding: const EdgeInsets.symmetric(vertical: 12),
-                            ),
-                          ),
-                        ),
+                        Expanded(child: _driverButton()),
                       ],
                     ),
+                  if (_order!.driverId == null &&
+                      _order!.pendingDriverId == null &&
+                      _isOpen(_order!.status)) ...[
+                    const SizedBox(height: 10),
+                    isGroupFollower(_order!)
+                        ? const GroupFollowerNote()
+                        : _order!.driverBroadcastAt == null
+                        ? NearbyDriversButton(orderId: _order!.id)
+                        : Text(
+                          AppStrings.translate(
+                            context,
+                            'Sent to nearby drivers: the first to accept takes it.',
+                          ),
+                          style: const TextStyle(fontWeight: FontWeight.w600),
+                        ),
+                  ],
                 ],
               ),
             ),
@@ -240,6 +247,28 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                 context,
               ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
             ),
+            DeliveryInfoCard(order: _order!),
+            // Finished: its history, the ratings given and what the
+            // customer said (rate the driver and the customer here).
+            if (isOrderFinished(_order!))
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                child: OrderHistorySection(
+                  order: _order!,
+                  viewer: RatingRole.store,
+                  targets: [
+                    if (_order!.driverId != null)
+                      RatingTarget(
+                        RatingRole.driver,
+                        AppStrings.translate(context, 'The driver'),
+                      ),
+                    RatingTarget(
+                      RatingRole.customer,
+                      _order!.customerName ?? '',
+                    ),
+                  ],
+                ),
+              ),
             const SizedBox(height: 8),
             Card(
               child: Padding(
@@ -360,6 +389,15 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                   item.name,
                   style: const TextStyle(fontWeight: FontWeight.w500),
                 ),
+                // Drinks the customer ticked.
+                if (item.customizations.isNotEmpty)
+                  Text(
+                    '🥤 ${item.customizations.join(', ')}',
+                    style: const TextStyle(
+                      color: SnakoColors.harissa,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
                 if (item.specialInstructions?.isNotEmpty == true)
                   Text(
                     item.specialInstructions ?? '',
@@ -423,7 +461,9 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                     context,
                     orderId: _order!.id,
                     cancel:
-                        () => context.read<OrderProvider>().cancelOrder(_order!.id),
+                        () => context.read<OrderProvider>().cancelOrder(
+                          _order!.id,
+                        ),
                   ),
               tooltip: AppStrings.translate(context, 'Cancel Order'),
             ),
@@ -558,46 +598,87 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     );
   }
 
-  void _callCustomer(String phoneNumber) async {
-    try {
-      // Remove any non-digit characters except + for international numbers
-      final cleanNumber = phoneNumber.replaceAll(RegExp(r'[^\d+]'), '');
-      final Uri phoneUri = Uri(scheme: 'tel', path: cleanNumber);
+  static bool _isOpen(OrderStatus status) =>
+      status == OrderStatus.pending ||
+      status == OrderStatus.confirmed ||
+      status == OrderStatus.preparing ||
+      status == OrderStatus.ready;
 
-      if (await canLaunchUrl(phoneUri)) {
-        await launchUrl(phoneUri);
-      } else {
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(
-                AppStrings.format(
-                  context,
-                  'Cannot make phone call to {phone}',
-                  values: {'phone': phoneNumber},
-                ),
-              ),
-              backgroundColor: SnakoColors.harissa,
-            ),
-          );
-        }
-      }
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              AppStrings.format(
-                context,
-                'Error calling customer: {error}',
-                values: {'error': '$e'},
-              ),
-            ),
-            backgroundColor: SnakoColors.harissa,
-          ),
+  /// No driver yet: assign one (or wait for the one asked). A driver on the
+  /// order: the pickup code to scan when they arrive, then their position.
+  Widget _driverButton() {
+    final order = _order!;
+    final style = OutlinedButton.styleFrom(
+      foregroundColor: SnakoColors.harissa,
+      side: const BorderSide(color: SnakoColors.harissa),
+      padding: const EdgeInsets.symmetric(vertical: 12),
+    );
+    if (order.driverId != null) {
+      if (!_isOpen(order.status)) {
+        return OutlinedButton.icon(
+          onPressed: () => DriverTrackingScreen.open(context, order.id),
+          icon: const Icon(Icons.delivery_dining, size: 18),
+          label: Text(AppStrings.translate(context, 'Driver on the way')),
+          style: style,
         );
       }
+      return OutlinedButton.icon(
+        onPressed:
+            () => HandoverCodeSheet.show(
+              context,
+              orderId: order.id,
+              stage: HandoverStage.pickup,
+            ),
+        icon: const Icon(Icons.qr_code_2, size: 18),
+        label: Text(AppStrings.translate(context, 'Pickup code')),
+        style: style,
+      );
     }
+    return OutlinedButton.icon(
+      onPressed:
+          _isOpen(order.status) && order.pendingDriverId == null
+              ? _assignDriver
+              : null,
+      icon: const Icon(Icons.person_add, size: 18),
+      label: Text(
+        AppStrings.translate(
+          context,
+          order.pendingDriverId != null
+              ? 'Waiting for the driver to accept'
+              : 'Assign Driver',
+        ),
+        textAlign: TextAlign.center,
+      ),
+      style: style,
+    );
+  }
+
+  Future<void> _callCustomer(String phoneNumber) async {
+    // Keep digits and a leading + only.
+    final cleanNumber = phoneNumber.replaceAll(RegExp(r'[^d+]'), '');
+    try {
+      // Opened directly: asking Android first (canLaunchUrl) says no on
+      // phones that hide the dialer from apps.
+      final opened = await launchUrl(
+        Uri(scheme: 'tel', path: cleanNumber),
+        mode: LaunchMode.externalApplication,
+      );
+      if (opened) return;
+    } catch (_) {}
+    // No dialer (tablet, browser): copy the number so it can be dialled.
+    await Clipboard.setData(ClipboardData(text: cleanNumber));
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          AppStrings.format(
+            context,
+            'Phone number copied: {phone}',
+            values: {'phone': cleanNumber},
+          ),
+        ),
+      ),
+    );
   }
 
   Color _getStatusColor(OrderStatus status) {

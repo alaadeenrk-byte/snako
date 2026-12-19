@@ -123,6 +123,10 @@ class OrderProvider extends ChangeNotifier {
       // Same dish again: add the quantity; a new note replaces the old one.
       _cartItems[existingIndex] = _cartItems[existingIndex].copyWith(
         quantity: _cartItems[existingIndex].quantity + item.quantity,
+        customizations: [
+          ..._cartItems[existingIndex].customizations,
+          ...item.customizations,
+        ],
         specialInstructions:
             item.specialInstructions ??
             _cartItems[existingIndex].specialInstructions,
@@ -272,6 +276,7 @@ class OrderProvider extends ChangeNotifier {
     Map<String, StoreOffer> offers = const {},
     String? recipientName,
     String? recipientPhone,
+    DeliveryQuote? quote,
   }) async {
     _setLoading(true);
     _clearError();
@@ -314,7 +319,11 @@ class OrderProvider extends ChangeNotifier {
         // The store's running offer comes off the food price.
         final offer = offers[restaurantId];
         final discount = offer?.discountFor(subtotal) ?? 0;
-        final deliveryFee = AppConstants.defaultDeliveryFee;
+        // The delivery fee comes from the server quote (road distance); one
+        // cart is one driver, so only the first store's order carries it.
+        // The server checks and sets it again when the order is created.
+        final lead = quote == null || quote.leadStoreId == restaurantId;
+        final deliveryFee = quote == null ? 0.0 : (lead ? quote.fee : 0.0);
         final tax = (subtotal - discount) * AppConstants.defaultTaxRate;
         final total = subtotal - discount + deliveryFee + tax;
 
@@ -339,8 +348,12 @@ class OrderProvider extends ChangeNotifier {
           specialInstructions: specialInstructions,
           paymentMethod: paymentMethod,
           estimatedDeliveryTime: DateTime.now().add(
-            const Duration(minutes: AppConstants.defaultEstimatedDeliveryTime),
+            Duration(
+              minutes:
+                  quote?.etaMin ?? AppConstants.defaultEstimatedDeliveryTime,
+            ),
           ),
+          deliveryQuoteId: quote?.quoteId,
           createdAt: DateTime.now(),
           updatedAt: DateTime.now(),
           customerName: customerName ?? 'Customer',

@@ -10,6 +10,7 @@ import 'package:shared_services/shared_services.dart';
 import 'package:geocoding/geocoding.dart';
 import '../../providers/order_provider.dart';
 import '../../config/env_config.dart';
+import '../../widgets/finished_order_view.dart';
 
 class LiveTrackingScreen extends StatefulWidget {
   final String orderId;
@@ -892,6 +893,14 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
             ],
           ),
         ),
+      );
+    }
+
+    // Delivered or cancelled (also while watching): its history, no map.
+    if (_order != null && isOrderFinished(_order!)) {
+      return Scaffold(
+        appBar: AppBar(title: Text(_tr('Order details'))),
+        body: FinishedOrderView(order: _order!),
       );
     }
 

@@ -255,8 +255,8 @@ abstract final class AppStrings {
     'Pay {amount}': 'ادفع {amount}',
     'Your payment information is secure and encrypted.':
         'معلومات الدفع الخاصة بك آمنة ومشفرة.',
-    'Order confirmed! Payment will be collected on delivery.':
-        'تم تأكيد الطلب! سيتم تحصيل المبلغ عند التوصيل.',
+    'Order sent to the store. You pay cash on delivery.':
+        'أُرسل الطلب إلى المحل. تدفع نقدا عند الاستلام.',
     'Payment successful! Transaction ID: {id}':
         'تم الدفع بنجاح! رقم المعاملة: {id}',
     'Payment failed: {error}': 'فشلت عملية الدفع: {error}',
@@ -343,10 +343,10 @@ abstract final class AppStrings {
     'Contacting support...': 'جارٍ التواصل مع الدعم...',
     'Order Placed Successfully!': 'تم تقديم الطلب بنجاح!',
     '{count} orders': '{count} طلبات',
-    'Your order has been confirmed and will be prepared soon.':
-        'تم تأكيد طلبك وسيتم تحضيره قريبًا.',
-    'Your orders have been confirmed and will be prepared soon.':
-        'تم تأكيد طلباتك وسيتم تحضيرها قريبًا.',
+    'Your order was sent to the store. We will tell you as soon as it accepts it.':
+        'أُرسل طلبك إلى المحل. سنخبرك فور قبوله.',
+    'Your orders were sent to the stores. We will tell you as soon as they accept them.':
+        'أُرسلت طلباتك إلى المحلات. سنخبرك فور قبولها.',
     'Continue Shopping': 'متابعة التسوق',
     'Live Tracking': 'التتبع المباشر',
     'All items have free delivery!': 'جميع الأصناف توصيلها مجاني!',
@@ -370,11 +370,14 @@ abstract final class AppStrings {
     'No food items available': 'لا توجد أطباق متاحة',
     'CLOSED': 'مغلق',
     '{fee} delivery': 'التوصيل {fee}',
-    'Order pending - waiting for confirmation': 'الطلب قيد الانتظار - في انتظار التأكيد',
-    'Order confirmed - restaurant is preparing': 'تم تأكيد الطلب - المطعم يحضّره',
+    'Order pending - waiting for confirmation':
+        'الطلب قيد الانتظار - في انتظار التأكيد',
+    'Order confirmed - restaurant is preparing':
+        'تم تأكيد الطلب - المطعم يحضّره',
     'Restaurant is preparing your order': 'المطعم يحضّر طلبك',
     'Order is ready - driver is on the way': 'الطلب جاهز - السائق في الطريق',
-    'Driver has picked up your order - delivering now': 'استلم السائق طلبك - جارٍ التوصيل',
+    'Driver has picked up your order - delivering now':
+        'استلم السائق طلبك - جارٍ التوصيل',
     'Order was cancelled': 'تم إلغاء الطلب',
     'Auto-follow ON': 'المتابعة التلقائية مفعّلة',
     'Auto-follow OFF': 'المتابعة التلقائية متوقفة',
@@ -383,7 +386,8 @@ abstract final class AppStrings {
     'Orders Placed': 'الطلبات المرسلة',
     'Total Amount': 'المبلغ الإجمالي',
     'Support': 'الدعم',
-    'Order placed, waiting for confirmation': 'تم إرسال الطلب، في انتظار التأكيد',
+    'Order placed, waiting for confirmation':
+        'تم إرسال الطلب، في انتظار التأكيد',
     'Order confirmed by restaurant': 'أكّد المطعم الطلب',
     'Order is ready for pickup': 'الطلب جاهز للاستلام',
     'Driver is on the way to you': 'السائق في الطريق إليك',
@@ -392,9 +396,11 @@ abstract final class AppStrings {
     'Driver ID: {id}': 'رقم السائق: {id}',
     'Speed: {speed} km/h': 'السرعة: {speed} كم/س',
     'Version {version}': 'الإصدار {version}',
-    'Cash on delivery. Dahabiya and CIB card payments are coming soon.': 'الدفع نقدًا عند الاستلام. الدفع ببطاقة الذهبية وCIB قريبًا.',
+    'Cash on delivery. Dahabiya and CIB card payments are coming soon.':
+        'الدفع نقدًا عند الاستلام. الدفع ببطاقة الذهبية وCIB قريبًا.',
     'Tap to view full map': 'اضغط لعرض الخريطة كاملة',
-    'This restaurant has no menu items available': 'لا توجد أطباق متاحة في هذا المطعم',
+    'This restaurant has no menu items available':
+        'لا توجد أطباق متاحة في هذا المطعم',
     'Delicious food delivered to your door': 'طعام لذيذ يصل إلى بابك',
     'Your Order is Being Delivered': 'طلبك في الطريق إليك',
     'Driver assigned': 'تم تعيين السائق',
@@ -404,11 +410,14 @@ abstract final class AppStrings {
     'Driver is delivering your order': 'السائق يوصل طلبك',
     'Order in progress': 'الطلب قيد التنفيذ',
     'Restaurant is currently closed': 'المطعم مغلق حاليًا',
-    'This restaurant is not accepting orders at the moment': 'هذا المطعم لا يستقبل الطلبات حاليًا',
-    'This restaurant is currently closed and not accepting orders': 'هذا المطعم مغلق حاليًا ولا يستقبل الطلبات',
+    'This restaurant is not accepting orders at the moment':
+        'هذا المطعم لا يستقبل الطلبات حاليًا',
+    'This restaurant is currently closed and not accepting orders':
+        'هذا المطعم مغلق حاليًا ولا يستقبل الطلبات',
     'Create Driver Account': 'إنشاء حساب سائق',
     'Unknown error': 'خطأ غير معروف',
-    'Restaurant location not available. Please check the order details.': 'موقع المطعم غير متوفر. يرجى التحقق من تفاصيل الطلب.',
+    'Restaurant location not available. Please check the order details.':
+        'موقع المطعم غير متوفر. يرجى التحقق من تفاصيل الطلب.',
     'To Customer': 'إلى الزبون',
     'To Restaurant': 'إلى المطعم',
     'Loading map and locations...': 'جارٍ تحميل الخريطة والمواقع...',
@@ -419,35 +428,48 @@ abstract final class AppStrings {
     'Cash on delivery': 'الدفع عند الاستلام',
     'Paid by card': 'مدفوع بالبطاقة',
     'Waiting for the driver to accept': 'في انتظار قبول السائق',
-    'Error: Restaurant location not found. Please check restaurant settings.': 'خطأ: لم يتم العثور على موقع المطعم. يرجى التحقق من إعدادات المطعم.',
+    'Error: Restaurant location not found. Please check restaurant settings.':
+        'خطأ: لم يتم العثور على موقع المطعم. يرجى التحقق من إعدادات المطعم.',
     'Manage your restaurant or store': 'أدر مطعمك أو متجرك',
     'Reviews': 'التقييمات',
     'Accepting orders from customers': 'يستقبل الطلبات من الزبائن',
     'Not accepting orders from customers': 'لا يستقبل الطلبات من الزبائن',
     'Copy this link': 'انسخ هذا الرابط',
-    'You signed up with Google. Add a password to also sign in with your email. Google sign-in keeps working.': 'سجّلت بحساب Google. أضف كلمة مرور لتدخل أيضا ببريدك. يبقى الدخول بـ Google يعمل.',
+    'You signed up with Google. Add a password to also sign in with your email. Google sign-in keeps working.':
+        'سجّلت بحساب Google. أضف كلمة مرور لتدخل أيضا ببريدك. يبقى الدخول بـ Google يعمل.',
     'Password added': 'تمت إضافة كلمة المرور',
-    'You can now sign in with {email} and this password, or with Google.': 'يمكنك الآن الدخول بـ {email} وهذه الكلمة، أو بحساب Google.',
+    'You can now sign in with {email} and this password, or with Google.':
+        'يمكنك الآن الدخول بـ {email} وهذه الكلمة، أو بحساب Google.',
     'Google confirmation was cancelled.': 'تم إلغاء التأكيد بحساب Google.',
-    'Another account already uses this email with a password.': 'حساب آخر يستعمل هذا البريد مع كلمة مرور.',
-    'For {email}. You will also be able to sign in with this email and password.': 'للحساب {email}. ستتمكن أيضا من الدخول بهذا البريد وكلمة المرور.',
+    'Another account already uses this email with a password.':
+        'حساب آخر يستعمل هذا البريد مع كلمة مرور.',
+    'For {email}. You will also be able to sign in with this email and password.':
+        'للحساب {email}. ستتمكن أيضا من الدخول بهذا البريد وكلمة المرور.',
     'Save password': 'حفظ كلمة المرور',
     'Security': 'الأمان',
     'You sign in with: {methods}': 'تسجّل الدخول بـ: {methods}',
     'Email and password': 'البريد وكلمة المرور',
     'Change password': 'تغيير كلمة المرور',
     'Forgot your current password?': 'نسيت كلمة المرور الحالية؟',
-    'We email you a link to choose a new one': 'نرسل لك رابطا إلى بريدك لاختيار كلمة جديدة',
+    'We email you a link to choose a new one':
+        'نرسل لك رابطا إلى بريدك لاختيار كلمة جديدة',
     'Set a password': 'إنشاء كلمة مرور',
-    'You signed up with Google. Add a password to also sign in with your email. We email you a link to choose it.': 'سجّلت بحساب Google. أضف كلمة مرور لتدخل أيضا ببريدك. نرسل لك رابطا إلى بريدك لاختيارها.',
-    'We sent a link to {email}. Open it and choose your password. Then you can also sign in with your email and this password.': 'أرسلنا رابطا إلى {email}. افتحه واختر كلمة المرور. بعدها يمكنك الدخول أيضا ببريدك وهذه الكلمة.',
-    'We sent a link to {email}. Open it and choose a new password. Check your spam folder if you do not see it.': 'أرسلنا رابطا إلى {email}. افتحه واختر كلمة مرور جديدة. تحقق من مجلد الرسائل غير المرغوبة إن لم تجده.',
-    'Could not send the email. Check your connection and try again.': 'تعذر إرسال البريد. تحقق من الاتصال وحاول مجددا.',
+    'You signed up with Google. Add a password to also sign in with your email. We email you a link to choose it.':
+        'سجّلت بحساب Google. أضف كلمة مرور لتدخل أيضا ببريدك. نرسل لك رابطا إلى بريدك لاختيارها.',
+    'We sent a link to {email}. Open it and choose your password. Then you can also sign in with your email and this password.':
+        'أرسلنا رابطا إلى {email}. افتحه واختر كلمة المرور. بعدها يمكنك الدخول أيضا ببريدك وهذه الكلمة.',
+    'We sent a link to {email}. Open it and choose a new password. Check your spam folder if you do not see it.':
+        'أرسلنا رابطا إلى {email}. افتحه واختر كلمة مرور جديدة. تحقق من مجلد الرسائل غير المرغوبة إن لم تجده.',
+    'Could not send the email. Check your connection and try again.':
+        'تعذر إرسال البريد. تحقق من الاتصال وحاول مجددا.',
     'Your current password is not correct.': 'كلمة المرور الحالية غير صحيحة.',
-    'Too many tries. Wait a few minutes and try again.': 'محاولات كثيرة. انتظر بضع دقائق ثم حاول مجددا.',
+    'Too many tries. Wait a few minutes and try again.':
+        'محاولات كثيرة. انتظر بضع دقائق ثم حاول مجددا.',
     'Choose a stronger password.': 'اختر كلمة مرور أقوى.',
-    'No connection. Check your internet and try again.': 'لا يوجد اتصال. تحقق من الإنترنت وحاول مجددا.',
-    'For your safety, sign out and sign in again, then retry.': 'لأمانك، سجّل الخروج ثم الدخول من جديد وأعد المحاولة.',
+    'No connection. Check your internet and try again.':
+        'لا يوجد اتصال. تحقق من الإنترنت وحاول مجددا.',
+    'For your safety, sign out and sign in again, then retry.':
+        'لأمانك، سجّل الخروج ثم الدخول من جديد وأعد المحاولة.',
     'Something went wrong. Please try again.': 'حدث خطأ. حاول مجددا.',
     'Your password was changed.': 'تم تغيير كلمة المرور.',
     'Current password': 'كلمة المرور الحالية',
@@ -456,79 +478,126 @@ abstract final class AppStrings {
     'Enter your current password': 'أدخل كلمة المرور الحالية',
     'Use at least 8 characters': 'استعمل 8 أحرف على الأقل',
     'Use letters and numbers': 'استعمل حروفا وأرقاما',
-    'Choose a password different from the current one': 'اختر كلمة مرور مختلفة عن الحالية',
-    'The two new passwords are not the same': 'كلمتا المرور الجديدتان غير متطابقتين',
+    'Choose a password different from the current one':
+        'اختر كلمة مرور مختلفة عن الحالية',
+    'The two new passwords are not the same':
+        'كلمتا المرور الجديدتان غير متطابقتين',
     'Save new password': 'حفظ كلمة المرور الجديدة',
     'Opening the store for the Snako team…': 'جارٍ فتح المتجر لفريق سناكو…',
-    'This setup link is not valid any more. Open the store again from the admin panel.': 'رابط الإعداد هذا لم يعد صالحا. افتح المتجر مجددا من لوحة الإدارة.',
-    'Finish and ask the partner to review?': 'إنهاء الإعداد وطلب المراجعة من الشريك؟',
-    'The partner gets a notification to check the store and menu you set up, and to confirm it.': 'يصل الشريك إشعار ليراجع المتجر والقائمة التي جهزتها ويؤكدها.',
+    'This setup link is not valid any more. Open the store again from the admin panel.':
+        'رابط الإعداد هذا لم يعد صالحا. افتح المتجر مجددا من لوحة الإدارة.',
+    'Finish and ask the partner to review?':
+        'إنهاء الإعداد وطلب المراجعة من الشريك؟',
+    'The partner gets a notification to check the store and menu you set up, and to confirm it.':
+        'يصل الشريك إشعار ليراجع المتجر والقائمة التي جهزتها ويؤكدها.',
     'Note for the partner (optional)': 'ملاحظة للشريك (اختياري)',
     'Finish and notify': 'إنهاء وإشعار الشريك',
-    'Admin mode ({admin}): changes are saved to this partner\'s store.': 'وضع الإدارة ({admin}): التغييرات تُحفظ في متجر هذا الشريك.',
+    'Admin mode ({admin}): changes are saved to this partner\'s store.':
+        'وضع الإدارة ({admin}): التغييرات تُحفظ في متجر هذا الشريك.',
     'Exit': 'خروج',
     'Finish setup': 'إنهاء الإعداد',
-    'Admin session ended. You can close this tab.': 'انتهت جلسة الإدارة. يمكنك إغلاق هذه الصفحة.',
+    'Admin session ended. You can close this tab.':
+        'انتهت جلسة الإدارة. يمكنك إغلاق هذه الصفحة.',
     'The Snako team set up your store': 'جهّز فريق سناكو متجرك',
-    'Check your dishes, prices, photos and opening hours. Change anything that is not right, then confirm.': 'راجع أطباقك وأسعارك وصورك وأوقات العمل. عدّل أي شيء غير صحيح، ثم أكّد.',
+    'Check your dishes, prices, photos and opening hours. Change anything that is not right, then confirm.':
+        'راجع أطباقك وأسعارك وصورك وأوقات العمل. عدّل أي شيء غير صحيح، ثم أكّد.',
     'Review menu': 'مراجعة القائمة',
     'Confirm, all is correct': 'تأكيد، كل شيء صحيح',
     'Outside delivery': 'توصيل خارج سناكو',
-    'Your QR codes include your affiliate link: stores and drivers who join from them count for you.': 'رموز QR الخاصة بك تحمل رابط التسويق بالعمولة: المحلات والسائقون الذين ينضمون منها يُحسبون لك.',
-    'Normal QR codes. Join the affiliate program in Profile to earn from people who join from them.': 'رموز QR عادية. انضم إلى برنامج التسويق بالعمولة من الملف الشخصي لتربح من الذين ينضمون منها.',
+    'Your QR codes include your affiliate link: stores and drivers who join from them count for you.':
+        'رموز QR الخاصة بك تحمل رابط التسويق بالعمولة: المحلات والسائقون الذين ينضمون منها يُحسبون لك.',
+    'Normal QR codes. Join the affiliate program in Profile to earn from people who join from them.':
+        'رموز QR عادية. انضم إلى برنامج التسويق بالعمولة من الملف الشخصي لتربح من الذين ينضمون منها.',
     'Open outside deliveries': 'فتح توصيلات خارج سناكو',
     'Important for iPhone users': 'مهم لمستخدمي iPhone',
-    'Watch this short video to set up Snako on your iPhone, so it works well and you get your notifications.': 'شاهد هذا الفيديو القصير لإعداد سناكو على iPhone حتى يعمل جيدا وتصلك الإشعارات.',
+    'Watch this short video to set up Snako on your iPhone, so it works well and you get your notifications.':
+        'شاهد هذا الفيديو القصير لإعداد سناكو على iPhone حتى يعمل جيدا وتصلك الإشعارات.',
     'Don\'t show this again': 'لا تظهر هذا مجددا',
     'Welcome to Snako Driver': 'مرحبا بك في سناكو للسائقين',
-    'Watch this short video to see how to register as a Snako driver step by step.': 'شاهد هذا الفيديو القصير لتعرف كيف تسجّل كسائق في سناكو خطوة بخطوة.',
-    'Watch how the affiliate program works': 'شاهد كيف يعمل برنامج التسويق بالعمولة',
-    'Location (GPS) is off on this phone. Turn it on, then try again.': 'الموقع (GPS) متوقف في هذا الهاتف. فعّله ثم حاول مجددا.',
-    'Location is blocked for this website. Allow it in your browser settings, then try again.': 'الموقع محظور لهذا الموقع. اسمح به من إعدادات المتصفح ثم حاول مجددا.',
-    'Snako is not allowed to use your location. Tap Allow, then try again.': 'سناكو غير مسموح له باستخدام موقعك. اضغط سماح ثم حاول مجددا.',
-    'Location is blocked for Snako. Open settings > Permissions > Location > Allow.': 'الموقع محظور لسناكو. افتح الإعدادات > الأذونات > الموقع > سماح.',
-    'Could not find your position. Go near a window or search your address above.': 'تعذر تحديد موقعك. اقترب من نافذة أو ابحث عن عنوانك في الأعلى.',
+    'Watch this short video to see how to register as a Snako driver step by step.':
+        'شاهد هذا الفيديو القصير لتعرف كيف تسجّل كسائق في سناكو خطوة بخطوة.',
+    'Watch how the affiliate program works':
+        'شاهد كيف يعمل برنامج التسويق بالعمولة',
+    'Location (GPS) is off on this phone. Turn it on, then try again.':
+        'الموقع (GPS) متوقف في هذا الهاتف. فعّله ثم حاول مجددا.',
+    'Location is blocked for this website. Allow it in your browser settings, then try again.':
+        'الموقع محظور لهذا الموقع. اسمح به من إعدادات المتصفح ثم حاول مجددا.',
+    'Snako is not allowed to use your location. Tap Allow, then try again.':
+        'سناكو غير مسموح له باستخدام موقعك. اضغط سماح ثم حاول مجددا.',
+    'Location is blocked for Snako. Open settings > Permissions > Location > Allow.':
+        'الموقع محظور لسناكو. افتح الإعدادات > الأذونات > الموقع > سماح.',
+    'Could not find your position. Go near a window or search your address above.':
+        'تعذر تحديد موقعك. اقترب من نافذة أو ابحث عن عنوانك في الأعلى.',
     'Turn on location': 'تفعيل الموقع',
     'Open settings': 'فتح الإعدادات',
     'Try again': 'حاول مجددا',
     'Allow location on your iPhone': 'اسمح بالموقع على iPhone',
-    'Snako needs your location for delivery. Location is blocked for this website.': 'يحتاج سناكو إلى موقعك من أجل التوصيل. الموقع محظور لهذا الموقع.',
-    'Open Settings > Privacy & Security > Location Services and make sure it is on.': 'افتح الإعدادات > الخصوصية والأمن > خدمات الموقع وتأكد أنها مفعّلة.',
-    'In the same list, tap "Safari Websites" and choose "While Using the App".': 'في نفس القائمة اضغط "مواقع Safari" واختر "أثناء استخدام التطبيق".',
-    'In Safari: tap "aA" in the address bar > Website Settings > Location > Allow.': 'في Safari: اضغط "aA" في شريط العنوان > إعدادات الموقع > الموقع > سماح.',
+    'Snako needs your location for delivery. Location is blocked for this website.':
+        'يحتاج سناكو إلى موقعك من أجل التوصيل. الموقع محظور لهذا الموقع.',
+    'Open Settings > Privacy & Security > Location Services and make sure it is on.':
+        'افتح الإعدادات > الخصوصية والأمن > خدمات الموقع وتأكد أنها مفعّلة.',
+    'In the same list, tap "Safari Websites" and choose "While Using the App".':
+        'في نفس القائمة اضغط "مواقع Safari" واختر "أثناء استخدام التطبيق".',
+    'In Safari: tap "aA" in the address bar > Website Settings > Location > Allow.':
+        'في Safari: اضغط "aA" في شريط العنوان > إعدادات الموقع > الموقع > سماح.',
     'Allow location in your browser': 'اسمح بالموقع في متصفحك',
-    'Open Permissions (or Site settings) > Location.': 'افتح الأذونات (أو إعدادات الموقع) > الموقع.',
-    'Check that location (GPS) is turned on in your phone settings.': 'تأكد أن الموقع (GPS) مفعّل في إعدادات الهاتف.',
-    'On iPhone: add Snako to your Home Screen to get notifications': 'على iPhone: أضف سناكو إلى الشاشة الرئيسية لتصلك الإشعارات',
-    'Update your iPhone to iOS 16.4 or newer': 'حدّث iPhone إلى iOS 16.4 أو أحدث',
+    'Open Permissions (or Site settings) > Location.':
+        'افتح الأذونات (أو إعدادات الموقع) > الموقع.',
+    'Check that location (GPS) is turned on in your phone settings.':
+        'تأكد أن الموقع (GPS) مفعّل في إعدادات الهاتف.',
+    'On iPhone: add Snako to your Home Screen to get notifications':
+        'على iPhone: أضف سناكو إلى الشاشة الرئيسية لتصلك الإشعارات',
+    'Update your iPhone to iOS 16.4 or newer':
+        'حدّث iPhone إلى iOS 16.4 أو أحدث',
     'This browser cannot show notifications': 'هذا المتصفح لا يدعم الإشعارات',
-    'Blocked in iPhone Settings. Tap to see how to allow them.': 'الإشعارات محظورة في إعدادات iPhone. اضغط لمعرفة طريقة السماح بها.',
-    'Blocked in browser settings. Tap to see how to allow them.': 'الإشعارات محظورة في إعدادات المتصفح. اضغط لمعرفة طريقة السماح بها.',
+    'Blocked in iPhone Settings. Tap to see how to allow them.':
+        'الإشعارات محظورة في إعدادات iPhone. اضغط لمعرفة طريقة السماح بها.',
+    'Blocked in browser settings. Tap to see how to allow them.':
+        'الإشعارات محظورة في إعدادات المتصفح. اضغط لمعرفة طريقة السماح بها.',
     'Add Snako to your Home Screen': 'أضف سناكو إلى الشاشة الرئيسية',
-    'iPhone only allows notifications for websites added to the Home Screen. It takes 30 seconds:': 'لا يسمح iPhone بالإشعارات إلا للمواقع المضافة إلى الشاشة الرئيسية. يستغرق الأمر 30 ثانية:',
-    'In Safari, tap the Share button (the square with an arrow) at the bottom of the screen.': 'في Safari، اضغط على زر المشاركة (المربع والسهم) أسفل الشاشة.',
-    'Scroll down, tap "Add to Home Screen", then tap "Add".': 'مرّر للأسفل واضغط "إضافة إلى الشاشة الرئيسية" ثم "إضافة".',
-    'Close Safari and open {app} from the new icon on your Home Screen.': 'أغلق Safari وافتح {app} من الأيقونة الجديدة على الشاشة الرئيسية.',
-    'Sign in again (the Home Screen app has its own login).': 'سجّل الدخول من جديد (تطبيق الشاشة الرئيسية له تسجيل دخول خاص).',
-    'Tap "Allow" for notifications, then "Allow" on the iPhone prompt.': 'اضغط "سماح" للإشعارات، ثم "سماح" في نافذة iPhone.',
+    'iPhone only allows notifications for websites added to the Home Screen. It takes 30 seconds:':
+        'لا يسمح iPhone بالإشعارات إلا للمواقع المضافة إلى الشاشة الرئيسية. يستغرق الأمر 30 ثانية:',
+    'In Safari, tap the Share button (the square with an arrow) at the bottom of the screen.':
+        'في Safari، اضغط على زر المشاركة (المربع والسهم) أسفل الشاشة.',
+    'Scroll down, tap "Add to Home Screen", then tap "Add".':
+        'مرّر للأسفل واضغط "إضافة إلى الشاشة الرئيسية" ثم "إضافة".',
+    'Close Safari and open {app} from the new icon on your Home Screen.':
+        'أغلق Safari وافتح {app} من الأيقونة الجديدة على الشاشة الرئيسية.',
+    'Sign in again (the Home Screen app has its own login).':
+        'سجّل الدخول من جديد (تطبيق الشاشة الرئيسية له تسجيل دخول خاص).',
+    'Tap "Allow" for notifications, then "Allow" on the iPhone prompt.':
+        'اضغط "سماح" للإشعارات، ثم "سماح" في نافذة iPhone.',
     'Update your iPhone': 'حدّث جهاز iPhone',
-    'Website notifications need iOS 16.4 or newer.': 'إشعارات المواقع تحتاج iOS 16.4 أو أحدث.',
-    'Open Settings > General > Software Update and install the update.': 'افتح الإعدادات > عام > تحديث البرامج وثبّت التحديث.',
-    'Then, in Safari, add Snako to your Home Screen and open it from there.': 'ثم من Safari أضف سناكو إلى الشاشة الرئيسية وافتحه من هناك.',
+    'Website notifications need iOS 16.4 or newer.':
+        'إشعارات المواقع تحتاج iOS 16.4 أو أحدث.',
+    'Open Settings > General > Software Update and install the update.':
+        'افتح الإعدادات > عام > تحديث البرامج وثبّت التحديث.',
+    'Then, in Safari, add Snako to your Home Screen and open it from there.':
+        'ثم من Safari أضف سناكو إلى الشاشة الرئيسية وافتحه من هناك.',
     'Notifications are not available here': 'الإشعارات غير متاحة هنا',
-    'This browser cannot show Snako notifications.': 'هذا المتصفح لا يستطيع عرض إشعارات سناكو.',
-    'Open Snako in Chrome (Android, computer) or Safari (iPhone, Mac).': 'افتح سناكو في Chrome (أندرويد، الحاسوب) أو Safari (iPhone، Mac).',
-    'On Android you can also install the Snako app.': 'على أندرويد يمكنك أيضا تثبيت تطبيق سناكو.',
-    'Allow notifications in iPhone Settings': 'اسمح بالإشعارات من إعدادات iPhone',
-    'Notifications for Snako were turned off on this iPhone.': 'إشعارات سناكو متوقفة على هذا الجهاز.',
+    'This browser cannot show Snako notifications.':
+        'هذا المتصفح لا يستطيع عرض إشعارات سناكو.',
+    'Open Snako in Chrome (Android, computer) or Safari (iPhone, Mac).':
+        'افتح سناكو في Chrome (أندرويد، الحاسوب) أو Safari (iPhone، Mac).',
+    'On Android you can also install the Snako app.':
+        'على أندرويد يمكنك أيضا تثبيت تطبيق سناكو.',
+    'Allow notifications in iPhone Settings':
+        'اسمح بالإشعارات من إعدادات iPhone',
+    'Notifications for Snako were turned off on this iPhone.':
+        'إشعارات سناكو متوقفة على هذا الجهاز.',
     'Open the iPhone Settings app.': 'افتح تطبيق الإعدادات في iPhone.',
-    'Tap Notifications, then {app} in the list.': 'اضغط الإشعارات، ثم {app} في القائمة.',
-    'Turn on "Allow Notifications" (and Sounds).': 'فعّل "السماح بالإشعارات" (والأصوات).',
-    'Come back to {app} and tap "Check again".': 'ارجع إلى {app} واضغط "تحقق مجددا".',
+    'Tap Notifications, then {app} in the list.':
+        'اضغط الإشعارات، ثم {app} في القائمة.',
+    'Turn on "Allow Notifications" (and Sounds).':
+        'فعّل "السماح بالإشعارات" (والأصوات).',
+    'Come back to {app} and tap "Check again".':
+        'ارجع إلى {app} واضغط "تحقق مجددا".',
     'Allow notifications in your browser': 'اسمح بالإشعارات في متصفحك',
     'Notifications for this website are blocked.': 'إشعارات هذا الموقع محظورة.',
-    'Tap the lock or settings icon to the left of the website address.': 'اضغط على أيقونة القفل أو الإعدادات بجانب عنوان الموقع.',
-    'Open Permissions (or Site settings) > Notifications.': 'افتح الأذونات (أو إعدادات الموقع) > الإشعارات.',
+    'Tap the lock or settings icon to the left of the website address.':
+        'اضغط على أيقونة القفل أو الإعدادات بجانب عنوان الموقع.',
+    'Open Permissions (or Site settings) > Notifications.':
+        'افتح الأذونات (أو إعدادات الموقع) > الإشعارات.',
     'Choose "Allow".': 'اختر "سماح".',
     'Come back here and tap "Check again".': 'ارجع هنا واضغط "تحقق مجددا".',
     'Check again': 'تحقق مجددا',
@@ -536,7 +605,8 @@ abstract final class AppStrings {
     'How?': 'كيف؟',
     'What do you want to eat?': 'ماذا تريد أن تأكل؟',
     'Offers': 'العروض',
-    'Discounts applied automatically in your cart': 'تخفيضات تُطبَّق تلقائيا في سلّتك',
+    'Discounts applied automatically in your cart':
+        'تخفيضات تُطبَّق تلقائيا في سلّتك',
     'Most ordered': 'الأكثر طلبا',
     'Tap + to add it to your cart': 'اضغط + لإضافته إلى سلّتك',
     '🔥 Top': '🔥 الأفضل',
@@ -553,8 +623,10 @@ abstract final class AppStrings {
     'The store is closed': 'المحل مغلق',
     'See the full menu': 'عرض القائمة كاملة',
     'Your note for this dish': 'ملاحظتك على هذا الطبق',
-    'For example: no onions, extra sauce, well done…': 'مثلا: بدون بصل، صلصة إضافية، مطهو جيدا…',
-    'Up to 3 photos. The first one is the main photo.': 'حتى 3 صور. الصورة الأولى هي الرئيسية.',
+    'For example: no onions, extra sauce, well done…':
+        'مثلا: بدون بصل، صلصة إضافية، مطهو جيدا…',
+    'Up to 3 photos. The first one is the main photo.':
+        'حتى 3 صور. الصورة الأولى هي الرئيسية.',
     'A dish can have up to 3 photos.': 'يمكن إضافة 3 صور للطبق كحد أقصى.',
     'Main': 'الرئيسية',
     'Remove photo': 'حذف الصورة',
@@ -576,35 +648,45 @@ abstract final class AppStrings {
     'The store was closed': 'المحل كان مغلقا',
     'Internet problem': 'مشكلة في الإنترنت',
     'Why do you want to cancel?': 'لماذا تريد الإلغاء؟',
-    'Your order will be cancelled. Tell us why so we can improve.': 'سيتم إلغاء طلبك. أخبرنا السبب لنتحسن.',
+    'Your order will be cancelled. Tell us why so we can improve.':
+        'سيتم إلغاء طلبك. أخبرنا السبب لنتحسن.',
     'Your order was cancelled.': 'تم إلغاء طلبك.',
-    'Could not cancel the order. It may already be on its way.': 'تعذر إلغاء الطلب. ربما هو في الطريق.',
+    'Could not cancel the order. It may already be on its way.':
+        'تعذر إلغاء الطلب. ربما هو في الطريق.',
     'Why are you cancelling this order?': 'لماذا تلغي هذا الطلب؟',
-    'The customer is told the order was cancelled. Your reason helps the Snako team.': 'سيُبلَّغ الزبون بإلغاء الطلب. سببك يساعد فريق سناكو.',
+    'The customer is told the order was cancelled. Your reason helps the Snako team.':
+        'سيُبلَّغ الزبون بإلغاء الطلب. سببك يساعد فريق سناكو.',
     'Why are you declining this order?': 'لماذا ترفض هذا الطلب؟',
     'You missed an order': 'فاتك طلب',
-    'Order #{id} was cancelled because nobody answered within 5 minutes. Why could you not answer it?': 'أُلغي الطلب #{id} لأن لا أحد ردّ خلال 5 دقائق. لماذا لم تتمكن من الرد؟',
+    'Order #{id} was cancelled because nobody answered within 5 minutes. Why could you not answer it?':
+        'أُلغي الطلب #{id} لأن لا أحد ردّ خلال 5 دقائق. لماذا لم تتمكن من الرد؟',
     'Special price for this customer': 'سعر خاص لهذا الزبون',
-    'Type the final prices for order #{id}. They can only be lower than now.': 'اكتب الأسعار النهائية للطلب #{id}. يمكن فقط أن تكون أقل من الحالية.',
+    'Type the final prices for order #{id}. They can only be lower than now.':
+        'اكتب الأسعار النهائية للطلب #{id}. يمكن فقط أن تكون أقل من الحالية.',
     'Food price (DZD)': 'سعر الأكل (دج)',
     'Delivery fee (DZD)': 'سعر التوصيل (دج)',
     'Now: {amount}': 'الآن: {amount}',
     'Message to the customer (optional)': 'رسالة إلى الزبون (اختياري)',
     'New total: {new} (was {old})': 'المجموع الجديد: {new} (كان {old})',
     'Give this price': 'اعتماد هذا السعر',
-    'Special price saved. The customer was notified.': 'تم حفظ السعر الخاص وإبلاغ الزبون.',
+    'Special price saved. The customer was notified.':
+        'تم حفظ السعر الخاص وإبلاغ الزبون.',
     '🎁 Special price: {new} (was {old})': '🎁 سعر خاص: {new} (كان {old})',
-    '🎁 Special price from the store: {new} (was {old})': '🎁 سعر خاص من المحل: {new} (كان {old})',
+    '🎁 Special price from the store: {new} (was {old})':
+        '🎁 سعر خاص من المحل: {new} (كان {old})',
     '🔥 Offer {title}: -{amount}': '🔥 عرض {title}: -{amount}',
     'Deliver to': 'التوصيل إلى',
-    'A special price can only be lower than the original price.': 'السعر الخاص يجب أن يكون أقل من السعر الأصلي.',
+    'A special price can only be lower than the original price.':
+        'السعر الخاص يجب أن يكون أقل من السعر الأصلي.',
     'Offers & store note': 'العروض وملاحظة المحل',
     'New offer': 'عرض جديد',
     'Your offers': 'عروضك',
-    'Customers see running offers on your store page, the discount is applied in their cart, and they get a notification when an offer starts.': 'يرى الزبائن العروض الجارية في صفحة محلك، ويُطبَّق التخفيض في سلّتهم، ويصلهم إشعار عند بدء العرض.',
+    'Customers see running offers on your store page, the discount is applied in their cart, and they get a notification when an offer starts.':
+        'يرى الزبائن العروض الجارية في صفحة محلك، ويُطبَّق التخفيض في سلّتهم، ويصلهم إشعار عند بدء العرض.',
     'Could not load your offers.': 'تعذر تحميل عروضك.',
     'No offers yet': 'لا توجد عروض بعد',
-    'Tap “New offer” to give customers a discount.': 'اضغط «عرض جديد» لتمنح الزبائن تخفيضا.',
+    'Tap “New offer” to give customers a discount.':
+        'اضغط «عرض جديد» لتمنح الزبائن تخفيضا.',
     'Paused': 'متوقف',
     'Running': 'جارٍ',
     'Scheduled': 'مبرمج',
@@ -631,13 +713,17 @@ abstract final class AppStrings {
     'Now': 'الآن',
     'Change': 'تغيير',
     'Ends': 'ينتهي',
-    'No end date (until you pause or delete it)': 'بدون نهاية (حتى توقفه أو تحذفه)',
+    'No end date (until you pause or delete it)':
+        'بدون نهاية (حتى توقفه أو تحذفه)',
     'Create offer': 'إنشاء العرض',
     'Note to customers': 'ملاحظة للزبائن',
-    'Shown on your store page, for example when you are very busy.': 'تظهر في صفحة محلك، مثلا عندما تكون مشغولا جدا.',
+    'Shown on your store page, for example when you are very busy.':
+        'تظهر في صفحة محلك، مثلا عندما تكون مشغولا جدا.',
     'Delete note': 'حذف الملاحظة',
-    'It may take longer than usual, we are very busy.': 'قد يتأخر الطلب أكثر من المعتاد، نحن مشغولون جدا.',
-    'We are overloaded right now, thank you for your patience.': 'لدينا ضغط كبير الآن، شكرا على صبركم.',
+    'It may take longer than usual, we are very busy.':
+        'قد يتأخر الطلب أكثر من المعتاد، نحن مشغولون جدا.',
+    'We are overloaded right now, thank you for your patience.':
+        'لدينا ضغط كبير الآن، شكرا على صبركم.',
     'Some dishes are not available today.': 'بعض الأطباق غير متوفرة اليوم.',
     'We close early today.': 'نغلق مبكرا اليوم.',
     'Your note': 'ملاحظتك',
@@ -648,7 +734,8 @@ abstract final class AppStrings {
     'Today (24 hours)': 'اليوم (24 ساعة)',
     'Show note': 'عرض الملاحظة',
     'Replace note': 'استبدال الملاحظة',
-    'Discounts for a time or open-ended, and a note to customers': 'تخفيضات لمدة محددة أو مفتوحة، وملاحظة للزبائن',
+    'Discounts for a time or open-ended, and a note to customers':
+        'تخفيضات لمدة محددة أو مفتوحة، وملاحظة للزبائن',
     'Applied automatically in your cart.': 'يُطبَّق تلقائيا في سلّتك.',
     'Another location': 'مكان آخر',
     'Deliver to another location': 'التوصيل إلى مكان آخر',
@@ -678,40 +765,55 @@ abstract final class AppStrings {
         'سجّل الدخول لتطلب وتتابع توصيلاتك.',
     'Your cart is kept. After you sign in, you come back here to finish your order.':
         'سلّتك محفوظة. بعد تسجيل الدخول تعود إلى هنا لإكمال طلبك.',
-    'Snako stopped your account because some of your information is wrong or not real. Correct it below to use the app again.': 'أوقف سناكو حسابك لأن بعض معلوماتك غير صحيحة أو غير حقيقية. صحّحها في الأسفل لتستعمل التطبيق من جديد.',
-    'Block {count} of {max}. A third block deletes your account for good and your email and phone can never be used on Snako again.': 'إيقاف {count} من {max}. الإيقاف الثالث يحذف حسابك نهائيا، ولن يمكن استعمال بريدك أو هاتفك في سناكو مرة أخرى.',
+    'Snako stopped your account because some of your information is wrong or not real. Correct it below to use the app again.':
+        'أوقف سناكو حسابك لأن بعض معلوماتك غير صحيحة أو غير حقيقية. صحّحها في الأسفل لتستعمل التطبيق من جديد.',
+    'Block {count} of {max}. A third block deletes your account for good and your email and phone can never be used on Snako again.':
+        'إيقاف {count} من {max}. الإيقاف الثالث يحذف حسابك نهائيا، ولن يمكن استعمال بريدك أو هاتفك في سناكو مرة أخرى.',
     'Correct my information': 'تصحيح معلوماتي',
     'Think we made a mistake? Contact us:': 'تظن أننا أخطأنا؟ تواصل معنا:',
-    'Thank you. Your account works again while our team checks it.': 'شكرا. حسابك يعمل من جديد بينما يراجعه فريقنا.',
+    'Thank you. Your account works again while our team checks it.':
+        'شكرا. حسابك يعمل من جديد بينما يراجعه فريقنا.',
     'This field is required': 'هذا الحقل مطلوب',
-    'Enter your real information. False information again can lead to a permanent ban.': 'أدخل معلوماتك الحقيقية. تكرار المعلومات الخاطئة قد يؤدي إلى حظر نهائي.',
+    'Enter your real information. False information again can lead to a permanent ban.':
+        'أدخل معلوماتك الحقيقية. تكرار المعلومات الخاطئة قد يؤدي إلى حظر نهائي.',
     'Full name': 'الاسم الكامل',
     'Store owner name': 'اسم صاحب المحل',
     'Phone number': 'رقم الهاتف',
     'Enter a valid phone number.': 'أدخل رقم هاتف صحيحا.',
     'Photos': 'الصور',
-    'Add clear photos of your vehicle (with its plate) and of your license.': 'أضف صورا واضحة لمركبتك (مع لوحة الترقيم) ولرخصتك.',
-    'Add clear photos of your store: the front with its sign, and the inside.': 'أضف صورا واضحة لمحلك: الواجهة مع اللافتة، والداخل.',
+    'Add clear photos of your vehicle (with its plate) and of your license.':
+        'أضف صورا واضحة لمركبتك (مع لوحة الترقيم) ولرخصتك.',
+    'Add clear photos of your store: the front with its sign, and the inside.':
+        'أضف صورا واضحة لمحلك: الواجهة مع اللافتة، والداخل.',
     'Add photos': 'إضافة صور',
     'Sending…': 'جار الإرسال…',
     'Enter your real name.': 'أدخل اسمك الحقيقي.',
-    'Enter your vehicle type and license number.': 'أدخل نوع مركبتك ورقم رخصتك.',
+    'Enter your vehicle type and license number.':
+        'أدخل نوع مركبتك ورقم رخصتك.',
     'This phone number is banned.': 'رقم الهاتف هذا محظور.',
-    'This account is permanently banned on Snako. If you think this is a mistake, contact deen@enginex.ink.': 'هذا الحساب محظور نهائيا في سناكو. إذا كنت تظن أن هذا خطأ، تواصل معنا على deen@enginex.ink.',
+    'This account is permanently banned on Snako. If you think this is a mistake, contact deen@enginex.ink.':
+        'هذا الحساب محظور نهائيا في سناكو. إذا كنت تظن أن هذا خطأ، تواصل معنا على deen@enginex.ink.',
     'Your account is blocked': 'تم إيقاف حسابك',
-    'Snako stopped your account because some of your information is wrong or not real. Contact us at hello@enginex.ink to correct it.': 'أوقف سناكو حسابك لأن بعض معلوماتك غير صحيحة أو غير حقيقية. تواصل معنا على hello@enginex.ink لتصحيحها.',
+    'Snako stopped your account because some of your information is wrong or not real. Contact us at hello@enginex.ink to correct it.':
+        'أوقف سناكو حسابك لأن بعض معلوماتك غير صحيحة أو غير حقيقية. تواصل معنا على hello@enginex.ink لتصحيحها.',
     'Welcome to Snako Partner': 'مرحبا بك في سناكو شريك',
-    'Watch this short video to see how to create your Snako Partner account step by step.': 'شاهد هذا الفيديو القصير لتعرف كيف تنشئ حساب سناكو شريك خطوة بخطوة.',
+    'Watch this short video to see how to create your Snako Partner account step by step.':
+        'شاهد هذا الفيديو القصير لتعرف كيف تنشئ حساب سناكو شريك خطوة بخطوة.',
     'Watch the video': 'شاهد الفيديو',
     'A new version of Snako is available.': 'نسخة جديدة من سناكو متوفرة.',
     'Later': 'لاحقا',
-    'Notifications are blocked for Snako in your browser or device settings. Allow them there, then retry.': 'الإشعارات محظورة لسناكو في إعدادات المتصفح أو الجهاز. فعّلها هناك ثم أعد المحاولة.',
-    'Snako could not enable notifications on this device. Check the app or browser settings and retry.': 'تعذر على سناكو تفعيل الإشعارات على هذا الجهاز. تحقق من إعدادات التطبيق أو المتصفح وأعد المحاولة.',
-    'Location access is required. Allow it in your browser or device settings, then retry.': 'الوصول إلى الموقع مطلوب. فعّله في إعدادات المتصفح أو الجهاز ثم أعد المحاولة.',
-    'Snako could not save setup. Check your connection and retry.': 'تعذر حفظ الإعداد. تحقق من اتصالك وأعد المحاولة.',
+    'Notifications are blocked for Snako in your browser or device settings. Allow them there, then retry.':
+        'الإشعارات محظورة لسناكو في إعدادات المتصفح أو الجهاز. فعّلها هناك ثم أعد المحاولة.',
+    'Snako could not enable notifications on this device. Check the app or browser settings and retry.':
+        'تعذر على سناكو تفعيل الإشعارات على هذا الجهاز. تحقق من إعدادات التطبيق أو المتصفح وأعد المحاولة.',
+    'Location access is required. Allow it in your browser or device settings, then retry.':
+        'الوصول إلى الموقع مطلوب. فعّله في إعدادات المتصفح أو الجهاز ثم أعد المحاولة.',
+    'Snako could not save setup. Check your connection and retry.':
+        'تعذر حفظ الإعداد. تحقق من اتصالك وأعد المحاولة.',
     'Set up Snako': 'إعداد سناكو',
     'Allow Snako to work on this device': 'اسمح لسناكو بالعمل على هذا الجهاز',
-    'Snako needs notifications for your orders and location for delivery. The app works only after you allow both.': 'يحتاج سناكو إلى الإشعارات من أجل طلباتك وإلى الموقع من أجل التوصيل. لا يعمل التطبيق إلا بعد السماح بالاثنين.',
+    'Snako needs notifications for your orders and location for delivery. The app works only after you allow both.':
+        'يحتاج سناكو إلى الإشعارات من أجل طلباتك وإلى الموقع من أجل التوصيل. لا يعمل التطبيق إلا بعد السماح بالاثنين.',
     'Location': 'الموقع',
     'Allowed on this device': 'مسموح على هذا الجهاز',
     'Please wait…': 'يرجى الانتظار…',
@@ -721,22 +823,29 @@ abstract final class AppStrings {
     'Test the Snako order sound': 'جرّب صوت طلبات سناكو',
     'New order!': 'طلب جديد!',
     '{count} new orders!': '{count} طلبات جديدة!',
-    'Tap anywhere to turn on the order sound.': 'اضغط في أي مكان لتفعيل صوت الطلبات.',
-    'Answer before the timer ends, or Snako cancels the order and counts a missed order.': 'أجب قبل انتهاء الوقت، وإلا يلغي سناكو الطلب ويحسبه طلبا فائتا.',
+    'Tap anywhere to turn on the order sound.':
+        'اضغط في أي مكان لتفعيل صوت الطلبات.',
+    'Answer before the timer ends, or Snako cancels the order and counts a missed order.':
+        'أجب قبل انتهاء الوقت، وإلا يلغي سناكو الطلب ويحسبه طلبا فائتا.',
     'Accept order': 'قبول الطلب',
     'Decline this order?': 'رفض هذا الطلب؟',
-    'The customer will be told that you cannot take it.': 'سيتم إخبار الزبون أنك لا تستطيع تلبيته.',
+    'The customer will be told that you cannot take it.':
+        'سيتم إخبار الزبون أنك لا تستطيع تلبيته.',
     'Back': 'رجوع',
-    'Could not update the order. Try again.': 'تعذر تحديث الطلب. حاول مرة أخرى.',
+    'Could not update the order. Try again.':
+        'تعذر تحديث الطلب. حاول مرة أخرى.',
     'Store temporarily closed': 'المحل مغلق مؤقتا',
     'Reopens after': 'يعاد الفتح بعد',
     'Opening hours': 'أوقات العمل',
     'Save opening hours': 'حفظ أوقات العمل',
     'Open and close automatically': 'الفتح والإغلاق تلقائيا',
-    'Snako opens your store at the opening time and closes it at the closing time, every day (Algeria time).': 'يفتح سناكو محلك في وقت الفتح ويغلقه في وقت الإغلاق كل يوم (بتوقيت الجزائر).',
-    'A closing time earlier than the opening time runs past midnight, for example 18:00 to 02:00.': 'إذا كان وقت الإغلاق قبل وقت الفتح فإن الدوام يمتد بعد منتصف الليل، مثلا من 18:00 إلى 02:00.',
+    'Snako opens your store at the opening time and closes it at the closing time, every day (Algeria time).':
+        'يفتح سناكو محلك في وقت الفتح ويغلقه في وقت الإغلاق كل يوم (بتوقيت الجزائر).',
+    'A closing time earlier than the opening time runs past midnight, for example 18:00 to 02:00.':
+        'إذا كان وقت الإغلاق قبل وقت الفتح فإن الدوام يمتد بعد منتصف الليل، مثلا من 18:00 إلى 02:00.',
     'Copied {day} to every day': 'تم نسخ {day} إلى كل الأيام',
-    'Open at least one day, or turn off automatic opening.': 'افتح يوما واحدا على الأقل، أو أوقف الفتح التلقائي.',
+    'Open at least one day, or turn off automatic opening.':
+        'افتح يوما واحدا على الأقل، أو أوقف الفتح التلقائي.',
     'Opening hours saved': 'تم حفظ أوقات العمل',
     // Cashier mode (Mode Caisse)
     'Cashier mode': 'وضع الكاشير',
@@ -788,15 +897,19 @@ abstract final class AppStrings {
     'Save work mode': 'حفظ طريقة العمل',
     'Work mode saved': 'تم حفظ طريقة العمل',
     'Manual': 'يدوي',
-    'You go online and offline yourself with the switch on the dashboard. You stay online until you switch off.': 'تشغّل وتوقف العمل بنفسك من الزر في لوحة التحكم. تبقى متصلا حتى توقفه.',
-    'Snako puts you online during your work hours and offline outside them (Algeria time). You can still switch online or offline by hand; that lasts until your next shift starts or ends.': 'يجعلك سناكو متصلا خلال أوقات عملك وغير متصل خارجها (بتوقيت الجزائر). يمكنك دائما التشغيل أو الإيقاف يدويا، ويبقى ذلك حتى بداية أو نهاية دوامك التالي.',
+    'You go online and offline yourself with the switch on the dashboard. You stay online until you switch off.':
+        'تشغّل وتوقف العمل بنفسك من الزر في لوحة التحكم. تبقى متصلا حتى توقفه.',
+    'Snako puts you online during your work hours and offline outside them (Algeria time). You can still switch online or offline by hand; that lasts until your next shift starts or ends.':
+        'يجعلك سناكو متصلا خلال أوقات عملك وغير متصل خارجها (بتوقيت الجزائر). يمكنك دائما التشغيل أو الإيقاف يدويا، ويبقى ذلك حتى بداية أو نهاية دوامك التالي.',
     'Work hours': 'أوقات الدوام',
     'Starts at': 'يبدأ على',
     'Ends at': 'ينتهي على',
     'Working': 'يوم عمل',
     'Day off': 'يوم راحة',
-    'An end time earlier than the start time runs past midnight, for example 18:00 to 02:00.': 'إذا كان وقت النهاية قبل وقت البداية فإن الدوام يمتد بعد منتصف الليل، مثلا من 18:00 إلى 02:00.',
-    'While you are on a delivery your status does not change; it follows your work mode after the delivery.': 'أثناء التوصيل لا تتغير حالتك؛ تتبع طريقة عملك بعد انتهاء التوصيل.',
+    'An end time earlier than the start time runs past midnight, for example 18:00 to 02:00.':
+        'إذا كان وقت النهاية قبل وقت البداية فإن الدوام يمتد بعد منتصف الليل، مثلا من 18:00 إلى 02:00.',
+    'While you are on a delivery your status does not change; it follows your work mode after the delivery.':
+        'أثناء التوصيل لا تتغير حالتك؛ تتبع طريقة عملك بعد انتهاء التوصيل.',
     'Choose at least one working day.': 'اختر يوم عمل واحدا على الأقل.',
     'Manual: online until you switch off': 'يدوي: متصل حتى توقف',
     'Manual: offline until you switch on': 'يدوي: غير متصل حتى تشغّل',
@@ -819,11 +932,14 @@ abstract final class AppStrings {
     'Thursday': 'الخميس',
     'Friday': 'الجمعة',
     'Close the store now?': 'إغلاق المحل الآن؟',
-    'Customers will not be able to order until you reopen. Your opening hours are paused meanwhile.': 'لن يتمكن الزبائن من الطلب حتى تعيد الفتح. يتم إيقاف أوقات العمل خلال ذلك.',
+    'Customers will not be able to order until you reopen. Your opening hours are paused meanwhile.':
+        'لن يتمكن الزبائن من الطلب حتى تعيد الفتح. يتم إيقاف أوقات العمل خلال ذلك.',
     'Close now': 'أغلق الآن',
-    'Could not change the store status. Try again.': 'تعذر تغيير حالة المحل. حاول مرة أخرى.',
+    'Could not change the store status. Try again.':
+        'تعذر تغيير حالة المحل. حاول مرة أخرى.',
     'Closed by you until you reopen': 'مغلق من طرفك حتى تعيد الفتح',
-    'Opening hours not set: you open and close by hand': 'أوقات العمل غير محددة: تفتح وتغلق يدويا',
+    'Opening hours not set: you open and close by hand':
+        'أوقات العمل غير محددة: تفتح وتغلق يدويا',
     'Open now, closes at {time}': 'مفتوح الآن، يغلق على {time}',
     'Closed all week': 'مغلق طوال الأسبوع',
     'Closed now, opens {day} at {time}': 'مغلق الآن، يفتح {day} على {time}',
@@ -832,30 +948,39 @@ abstract final class AppStrings {
     'Set the days and times your store opens': 'حدد أيام وأوقات فتح محلك',
     'Opens {day} at {time}': 'يفتح {day} على {time}',
     'Set your shop on the map': 'حدد موقع محلك على الخريطة',
-    'Drivers and customers cannot find your shop yet. Tap here and choose your address on Google Maps.': 'لا يستطيع السائقون والزبائن العثور على محلك بعد. اضغط هنا واختر عنوانك على خرائط Google.',
+    'Drivers and customers cannot find your shop yet. Tap here and choose your address on Google Maps.':
+        'لا يستطيع السائقون والزبائن العثور على محلك بعد. اضغط هنا واختر عنوانك على خرائط Google.',
     'Share': 'مشاركة',
     'Scan with a phone camera': 'امسحه بكاميرا الهاتف',
     'Copy': 'نسخ',
     'More apps': 'تطبيقات أخرى',
     'Link copied. Paste it in {app}.': 'تم نسخ الرابط. الصقه في {app}.',
-    'Copy the link above, then paste it in {app}.': 'انسخ الرابط أعلاه ثم الصقه في {app}.',
+    'Copy the link above, then paste it in {app}.':
+        'انسخ الرابط أعلاه ثم الصقه في {app}.',
     'Could not open {app}': 'تعذر فتح {app}',
     'Snako app QR codes': 'رموز QR لتطبيقات سناكو',
     'Show QR codes': 'عرض رموز QR',
     'One code per app, for quick scanning': 'رمز لكل تطبيق للمسح السريع',
     'Press and hold the link to copy it': 'اضغط مطولا على الرابط لنسخه',
     'Choose address': 'اختر العنوان',
-    'Address search is unavailable. Check your connection.': 'البحث عن العنوان غير متاح. تحقق من اتصالك.',
-    'Could not load this address. Try another one.': 'تعذر تحميل هذا العنوان. جرّب عنوانا آخر.',
-    'Location is off. Turn it on in your browser or phone settings.': 'الموقع متوقف. فعّله من إعدادات المتصفح أو الهاتف.',
-    'Search for your address or tap the map to place the pin.': 'ابحث عن عنوانك أو اضغط على الخريطة لوضع الدبوس.',
-    'Give this address a name, like Home or Work.': 'أعط هذا العنوان اسما، مثل المنزل أو العمل.',
+    'Address search is unavailable. Check your connection.':
+        'البحث عن العنوان غير متاح. تحقق من اتصالك.',
+    'Could not load this address. Try another one.':
+        'تعذر تحميل هذا العنوان. جرّب عنوانا آخر.',
+    'Location is off. Turn it on in your browser or phone settings.':
+        'الموقع متوقف. فعّله من إعدادات المتصفح أو الهاتف.',
+    'Search for your address or tap the map to place the pin.':
+        'ابحث عن عنوانك أو اضغط على الخريطة لوضع الدبوس.',
+    'Give this address a name, like Home or Work.':
+        'أعط هذا العنوان اسما، مثل المنزل أو العمل.',
     'Search on Google Maps': 'ابحث في خرائط Google',
     'Use my current location': 'استخدام موقعي الحالي',
-    'Address (add building, floor or landmark)': 'العنوان (أضف العمارة أو الطابق أو معلما قريبا)',
+    'Address (add building, floor or landmark)':
+        'العنوان (أضف العمارة أو الطابق أو معلما قريبا)',
     'Confirm address': 'تأكيد العنوان',
     'Tap to choose on Google Maps': 'اضغط للاختيار على خرائط Google',
-    'Live location is not available for this order.': 'الموقع المباشر غير متاح لهذا الطلب.',
+    'Live location is not available for this order.':
+        'الموقع المباشر غير متاح لهذا الطلب.',
     'On the way to the customer': 'في الطريق إلى الزبون',
     'On the way to the store': 'في الطريق إلى المحل',
     'Track driver': 'تتبع السائق',
@@ -866,14 +991,18 @@ abstract final class AppStrings {
     'Updated {minutes} min ago': 'محدّث منذ {minutes} دقيقة',
     'Confirm pickup': 'تأكيد الاستلام',
     'Confirm delivery': 'تأكيد التسليم',
-    'Confirm that the driver has taken this order?': 'هل تؤكد أن السائق استلم هذا الطلب؟',
+    'Confirm that the driver has taken this order?':
+        'هل تؤكد أن السائق استلم هذا الطلب؟',
     'Confirm that you received your order?': 'هل تؤكد أنك استلمت طلبك؟',
     'Confirm': 'تأكيد',
     'Pickup code': 'رمز الاستلام',
     'Delivery code': 'رمز التسليم',
-    'The driver scans this code when taking the order.': 'يمسح السائق هذا الرمز عند استلام الطلب.',
-    'Show this to your driver only when you have your food.': 'أظهره للسائق فقط عندما يكون طعامك بين يديك.',
-    'Never share this code by phone or message.': 'لا تشارك هذا الرمز أبدا عبر الهاتف أو الرسائل.',
+    'The driver scans this code when taking the order.':
+        'يمسح السائق هذا الرمز عند استلام الطلب.',
+    'Show this to your driver only when you have your food.':
+        'أظهره للسائق فقط عندما يكون طعامك بين يديك.',
+    'Never share this code by phone or message.':
+        'لا تشارك هذا الرمز أبدا عبر الهاتف أو الرسائل.',
     'The driver has the order': 'السائق استلم الطلب',
     'I received my order': 'استلمت طلبي',
     'Order picked up': 'تم استلام الطلب',
@@ -881,22 +1010,27 @@ abstract final class AppStrings {
     'This QR code is not for this order.': 'رمز QR هذا لا يخص هذا الطلب.',
     'Enter the 6-digit code.': 'أدخل الرمز المكون من 6 أرقام.',
     'Confirm without a code': 'التأكيد بدون رمز',
-    'Use this only if the code cannot be shown. Snako will review this order.': 'استخدم هذا فقط إذا تعذر إظهار الرمز. سيراجع سناكو هذا الطلب.',
+    'Use this only if the code cannot be shown. Snako will review this order.':
+        'استخدم هذا فقط إذا تعذر إظهار الرمز. سيراجع سناكو هذا الطلب.',
     'Reason': 'السبب',
     'e.g. customer phone is off': 'مثلا: هاتف الزبون مغلق',
     'Explain why there is no code.': 'اشرح سبب عدم وجود الرمز.',
     'Scan pickup code': 'امسح رمز الاستلام',
     'Scan delivery code': 'امسح رمز التسليم',
-    'Ask the store to open the order and tap "Pickup code", then scan it.': 'اطلب من المحل فتح الطلب والضغط على «رمز الاستلام» ثم امسحه.',
-    'Ask the customer to tap "Show my delivery code" in the Snako app, then scan it.': 'اطلب من الزبون الضغط على «عرض رمز التسليم» في تطبيق سناكو ثم امسحه.',
-    'Camera is not available. Type the code below.': 'الكاميرا غير متاحة. اكتب الرمز أدناه.',
+    'Ask the store to open the order and tap "Pickup code", then scan it.':
+        'اطلب من المحل فتح الطلب والضغط على «رمز الاستلام» ثم امسحه.',
+    'Ask the customer to tap "Show my delivery code" in the Snako app, then scan it.':
+        'اطلب من الزبون الضغط على «عرض رمز التسليم» في تطبيق سناكو ثم امسحه.',
+    'Camera is not available. Type the code below.':
+        'الكاميرا غير متاحة. اكتب الرمز أدناه.',
     'Hide camera': 'إخفاء الكاميرا',
     'Scan with camera': 'المسح بالكاميرا',
     'Or type the 6-digit code': 'أو اكتب الرمز المكون من 6 أرقام',
     'No code? Confirm without it': 'لا يوجد رمز؟ أكّد بدونه',
     'Outside deliveries': 'توصيلات خارج سناكو',
     'New delivery': 'توصيل جديد',
-    'Delivering for a store or customer not on Snako? Create a delivery here. At the store, show the pickup QR code; at the door, show the delivery QR code. They scan it with their phone camera to confirm, and get a link to join Snako.': 'توصّل لمحل أو زبون غير مسجل في سناكو؟ أنشئ توصيلا هنا. في المحل أظهر رمز QR للاستلام، وعند الباب أظهر رمز QR للتسليم. يمسحونه بكاميرا الهاتف للتأكيد ويحصلون على رابط للانضمام إلى سناكو.',
+    'Delivering for a store or customer not on Snako? Create a delivery here. At the store, show the pickup QR code; at the door, show the delivery QR code. They scan it with their phone camera to confirm, and get a link to join Snako.':
+        'توصّل لمحل أو زبون غير مسجل في سناكو؟ أنشئ توصيلا هنا. في المحل أظهر رمز QR للاستلام، وعند الباب أظهر رمز QR للتسليم. يمسحونه بكاميرا الهاتف للتأكيد ويحصلون على رابط للانضمام إلى سناكو.',
     'No outside deliveries yet.': 'لا توجد توصيلات خارجية بعد.',
     'Picked up': 'تم الاستلام',
     'Waiting for pickup': 'في انتظار الاستلام',
@@ -906,15 +1040,19 @@ abstract final class AppStrings {
     'Create': 'إنشاء',
     'Pickup (store)': 'الاستلام (المحل)',
     'Delivery (customer)': 'التسليم (الزبون)',
-    'The store scans this with its phone camera to confirm it handed you the order.': 'يمسح المحل هذا الرمز بكاميرا الهاتف لتأكيد تسليمك الطلب.',
-    'The customer scans this with their phone camera to confirm they received the order.': 'يمسح الزبون هذا الرمز بكاميرا الهاتف لتأكيد استلامه الطلب.',
-    'QR proof for stores and customers not on Snako': 'إثبات بـ QR للمحلات والزبائن غير المسجلين في سناكو',
+    'The store scans this with its phone camera to confirm it handed you the order.':
+        'يمسح المحل هذا الرمز بكاميرا الهاتف لتأكيد تسليمك الطلب.',
+    'The customer scans this with their phone camera to confirm they received the order.':
+        'يمسح الزبون هذا الرمز بكاميرا الهاتف لتأكيد استلامه الطلب.',
+    'QR proof for stores and customers not on Snako':
+        'إثبات بـ QR للمحلات والزبائن غير المسجلين في سناكو',
     'Legal': 'قانوني',
     'By creating an account you accept the': 'بإنشاء حساب فإنك تقبل',
     'and the': 'و',
     'November 2026': 'نوفمبر 2026',
     'Web, Android & iOS': 'الويب وأندرويد وiOS',
-    'When the driver arrives, tap "Pickup code" on the order and let the driver scan it. You can also tap "The driver has the order" to confirm yourself.': 'عند وصول السائق، اضغط على «رمز الاستلام» في الطلب ودعه يمسحه. يمكنك أيضا الضغط على «السائق استلم الطلب» للتأكيد بنفسك.',
+    'When the driver arrives, tap "Pickup code" on the order and let the driver scan it. You can also tap "The driver has the order" to confirm yourself.':
+        'عند وصول السائق، اضغط على «رمز الاستلام» في الطلب ودعه يمسحه. يمكنك أيضا الضغط على «السائق استلم الطلب» للتأكيد بنفسك.',
     'Link copied': 'تم نسخ الرابط',
     'Public profile unavailable': 'الملف الشخصي العام غير متاح',
     'Public restaurant page unavailable': 'صفحة المطعم العامة غير متاحة',
@@ -1667,6 +1805,652 @@ abstract final class AppStrings {
         '• ستتم إزالة جميع الطلبات من سجل طلباتك\n'
         '• ستظل بيانات التحليلات والأعمال محفوظة\n'
         '• لا يمكن التراجع عن هذا الإجراء',
+    // Send an order to all nearby drivers; orders list and order details.
+    'Send to all nearby drivers': 'إرسال لكل السائقين القريبين',
+    'Send to all nearby drivers?': 'إرسال الطلب لكل السائقين القريبين؟',
+    'Every available driver near your store gets this order. The first one to accept takes it.':
+        'يصل الطلب لكل سائق متاح قريب من محلك، وأول من يقبله يأخذه.',
+    'Sent to {count} nearby drivers. The first to accept takes it.':
+        'أُرسل الطلب إلى {count} سائق قريب. أول من يقبل يأخذه.',
+    'No driver is near your store right now. The order stays open, so any driver can still take it.':
+        'لا يوجد سائق قريب من محلك الآن. يبقى الطلب مفتوحا ويمكن لأي سائق أخذه.',
+    'Could not send the order: {error}': 'تعذر إرسال الطلب: {error}',
+    'No favourite driver? Send it to everyone nearby: the first to accept takes it.':
+        'ما عندكش سائق مفضل؟ أرسل الطلب لكل السائقين القريبين، وأول من يقبل يأخذه.',
+    'Sent to nearby drivers: the first to accept takes it.':
+        'أُرسل للسائقين القريبين: أول من يقبل يأخذ الطلب.',
+    'Send again': 'إرسال مرة أخرى',
+    'New order near you': 'طلب جديد قريب منك',
+    'Open to nearby drivers': 'مفتوح للسائقين القريبين',
+    'Phone number copied: {phone}': 'تم نسخ رقم الهاتف: {phone}',
+    'Orders are taking too long to load. Check your internet connection and try again.':
+        'الطلبات تأخذ وقتا طويلا للتحميل. تحقق من اتصال الإنترنت ثم أعد المحاولة.',
+    'Set your store location first (Profile > Store location).':
+        'حدد موقع محلك أولا (الملف الشخصي > موقع المحل).',
+    'A driver already has this order.': 'هذا الطلب عند سائق بالفعل.',
+    'This order can no longer be delivered.':
+        'لم يعد بالإمكان توصيل هذا الطلب.',
+    'This order belongs to another store.': 'هذا الطلب تابع لمحل آخر.',
+    'Choose an order.': 'اختر طلبا.',
+    'This order no longer exists.': 'هذا الطلب لم يعد موجودا.',
+    'Sign in first.': 'سجّل الدخول أولا.',
+    'Choose a driver': 'اختر سائقا',
+    'My orders':
+        'طلباتي',
+    'Sign in to follow your orders':
+        'سجّل الدخول لمتابعة طلباتك',
+    'Your orders and their delivery appear here.':
+        'تظهر هنا طلباتك وتوصيلها.',
+    'Could not load your orders. Pull to try again.':
+        'تعذر تحميل طلباتك. أعد المحاولة.',
+    'No order on the way right now.':
+        'لا يوجد طلب في الطريق الآن.',
+    'Past orders':
+        'الطلبات السابقة',
+    'Waiting for the store':
+        'في انتظار المحل',
+    'Accepted by the store':
+        'قبله المحل',
+    'Being prepared':
+        'قيد التحضير',
+    'Ready, waiting for the driver':
+        'جاهز، في انتظار السائق',
+    'On the way to you':
+        'في الطريق إليك',
+    'You':
+        'أنت',
+    'Your order':
+        'طلبك',
+    'The map shows your driver as soon as one takes the order.':
+        'تُظهر الخريطة سائقك فور استلامه للطلب.',
+    'Waiting for the driver location...':
+        'في انتظار موقع السائق...',
+    'Your driver':
+        'سائقك',
+    'Call the driver':
+        'اتصل بالسائق',
+    'Full map':
+        'الخريطة كاملة',
+    'Driver: {min} min away · {distance}':
+        'السائق: على بعد {min} د · {distance}',
+    'Driver to the store: {min} min · {distance}':
+        'السائق نحو المحل: {min} د · {distance}',
+    'Motorcycle':
+        'دراجة نارية',
+    'Scooter':
+        'سكوتر',
+    'Car':
+        'سيارة',
+    'Bicycle':
+        'دراجة هوائية',
+    'Electric scooter':
+        'تروتينات كهربائية',
+    'Van':
+        'شاحنة صغيرة (فورقون)',
+    'Truck':
+        'شاحنة',
+    'Tricycle':
+        'دراجة ثلاثية',
+    'On foot':
+        'مشيا على الأقدام',
+    'Choose your vehicle':
+        'اختر مركبتك',
+    'Please choose your vehicle':
+        'يرجى اختيار مركبتك',
+    'Drinks you have':
+        'المشروبات المتوفرة عندك',
+    'Tick the drinks you sell. Customers tick the ones they want.':
+        'أشّر على المشروبات التي تبيعها. يختار الزبون منها ما يريد.',
+    'Another drink':
+        'مشروب آخر',
+    '{count} drinks ticked':
+        'تم اختيار {count} مشروبات',
+    'Choose your drinks':
+        'اختر مشروباتك',
+    'Tick one or more. The quantity is for each drink.':
+        'اختر واحدا أو أكثر. الكمية لكل مشروب.',
+    'Coffee':
+        'قهوة',
+    'Tea':
+        'شاي',
+    'Lben':
+        'لبن',
+    'Raïb':
+        'رايب',
+    'Owner mode':
+        'وضع المالك',
+    'Change PIN':
+        'تغيير الرمز',
+    'Lock':
+        'قفل',
+    'Purchases':
+        'المشتريات',
+    'Workers':
+        'العمال',
+    'Reports':
+        'التقارير',
+    'Zakat':
+        'الزكاة',
+    '4 to 6 digits':
+        'من 4 إلى 6 أرقام',
+    'Current PIN':
+        'الرمز الحالي',
+    'New PIN':
+        'الرمز الجديد',
+    'Repeat the new PIN':
+        'أعد كتابة الرمز الجديد',
+    'The two PINs are different.':
+        'الرمزان غير متطابقين.',
+    'Owner PIN saved.':
+        'تم حفظ رمز المالك.',
+    'The PIN must be 4 to 6 digits.':
+        'يجب أن يتكون الرمز من 4 إلى 6 أرقام.',
+    'Forgot your owner PIN?':
+        'نسيت رمز المالك؟',
+    'For safety, sign out and sign in again with your account password, then come back here within 5 minutes to set a new PIN.':
+        'للأمان، سجّل الخروج ثم ادخل من جديد بكلمة سر حسابك، وارجع هنا خلال 5 دقائق لتضع رمزا جديدا.',
+    'Enter your owner PIN':
+        'أدخل رمز المالك',
+    'Create your owner PIN. Only you should know it: the cashier cannot open owner mode.':
+        'أنشئ رمز المالك. يجب أن تعرفه أنت فقط: الكاشير لا يستطيع فتح وضع المالك.',
+    'PIN':
+        'الرمز',
+    'Save PIN and open':
+        'احفظ الرمز وافتح',
+    'Forgot PIN?':
+        'نسيت الرمز؟',
+    'Wrong PIN.':
+        'رمز خاطئ.',
+    'Wrong current PIN.':
+        'الرمز الحالي خاطئ.',
+    'Set your owner PIN first.':
+        'ضع رمز المالك أولا.',
+    'Owner mode is not switched on for this store.':
+        'وضع المالك غير مفعّل لهذا المحل.',
+    'Owner mode is only for the store owner.':
+        'وضع المالك لصاحب المحل فقط.',
+    'Previous day':
+        'اليوم السابق',
+    'Next day':
+        'اليوم التالي',
+    'Total price (DA)':
+        'السعر الإجمالي (دج)',
+    'Saved':
+        'تم الحفظ',
+    'Catering':
+        'طلبيات خارجية',
+    'Rent':
+        'الكراء',
+    'Electricity':
+        'الكهرباء',
+    'Water':
+        'الماء',
+    'Repairs':
+        'تصليحات',
+    'Transport':
+        'النقل',
+    'Net profit of the day':
+        'صافي ربح اليوم',
+    'Cash left in the drawer':
+        'المتبقي في الصندوق',
+    'Cash in':
+        'المداخيل',
+    'Counter sales':
+        'مبيعات الكاونتر',
+    'Snako orders':
+        'طلبات سناكو',
+    'Other income':
+        'مداخيل أخرى',
+    'Total in':
+        'مجموع المداخيل',
+    'Add income':
+        'إضافة مدخول',
+    'Cash out':
+        'المصاريف',
+    'Expenses':
+        'مصاريف أخرى',
+    'Workers\' pay':
+        'أجرة العمال',
+    'Total out':
+        'مجموع المصاريف',
+    'Advances to workers':
+        'تسبيقات العمال',
+    'Add expense':
+        'إضافة مصروف',
+    'Workers today':
+        'العمال اليوم',
+    'Add your workers in the Workers tab.':
+        'أضف عمالك في تبويب العمال.',
+    'Present':
+        'حاضر',
+    'Half day':
+        'نصف يوم',
+    'Absent':
+        'غائب',
+    'Advance':
+        'تسبيق',
+    'Give an advance':
+        'إعطاء تسبيق',
+    'Amount (DA), 0 to remove':
+        'المبلغ (دج)، 0 للحذف',
+    'What did you buy? Tap an item.':
+        'ماذا اشتريت؟ اضغط على صنف.',
+    'This day\'s purchases':
+        'مشتريات هذا اليوم',
+    'Nothing bought yet.':
+        'لم تُسجل مشتريات بعد.',
+    'Meat':
+        'اللحم',
+    'Chicken':
+        'الدجاج',
+    'Bread':
+        'الخبز',
+    'Oil':
+        'الزيت',
+    'Gas':
+        'الغاز',
+    'Cheese':
+        'الجبن',
+    'Vegetables':
+        'الخضر',
+    'Potatoes':
+        'البطاطا',
+    'Drinks':
+        'المشروبات',
+    'Sauces':
+        'الصلصات',
+    'Packaging':
+        'التغليف',
+    'kg':
+        'كغ',
+    'piece':
+        'قطعة',
+    'L':
+        'لتر',
+    'bottle':
+        'قارورة',
+    'Add a worker':
+        'إضافة عامل',
+    'Edit worker':
+        'تعديل العامل',
+    'Daily pay (DA)':
+        'الأجرة اليومية (دج)',
+    'Daily pay':
+        'الأجرة اليومية',
+    'Past days keep their pay in the reports. From today this worker is not paid.':
+        'تبقى أجور الأيام السابقة في التقارير. ابتداء من اليوم لا يتقاضى هذا العامل أجرا.',
+    'Add your workers with their daily pay. Each day, mark who came in the Today tab.':
+        'أضف عمالك مع أجرتهم اليومية. كل يوم، حدد من حضر في تبويب اليوم.',
+    'Former workers':
+        'عمال سابقون',
+    'Left on':
+        'غادر في',
+    'Month':
+        'الشهر',
+    'Net profit':
+        'صافي الربح',
+    'Best day':
+        'أفضل يوم',
+    'Weakest day':
+        'أضعف يوم',
+    'Days with activity':
+        'أيام العمل',
+    'Where the money went':
+        'أين ذهبت الأموال',
+    'By month':
+        'حسب الشهر',
+    'By day':
+        'حسب اليوم',
+    'In':
+        'دخل',
+    'Out':
+        'خرج',
+    'Your zakat day (Hijri)':
+        'يوم زكاتك (هجري)',
+    'Zakat year':
+        'سنة الزكاة',
+    'Net profit in this zakat year so far':
+        'صافي الربح في سنة الزكاة هذه حتى الآن',
+    'On your zakat day, enter what the store owns:':
+        'في يوم زكاتك، أدخل ما يملكه المحل:',
+    'Cash (drawer, bank, CCP)':
+        'السيولة (الصندوق، البنك، CCP)',
+    'Value of the stock (at cost)':
+        'قيمة السلع المخزنة (بسعر الشراء)',
+    'Money owed to you':
+        'الديون التي لك',
+    'Your debts to pay':
+        'الديون التي عليك',
+    'Gold price per gram today':
+        'سعر غرام الذهب اليوم',
+    'Zakat base':
+        'وعاء الزكاة',
+    'Nisab (85 g of gold)':
+        'النصاب (85 غ من الذهب)',
+    'Enter the gold price to know the nisab.':
+        'أدخل سعر الذهب لمعرفة النصاب.',
+    'Zakat to pay (2.5%)':
+        'الزكاة الواجبة (2.5%)',
+    'Below the nisab: no zakat due.':
+        'أقل من النصاب: لا زكاة واجبة.',
+    'Save this year':
+        'حفظ هذه السنة',
+    'This is an estimate to help you. For your own case, ask a scholar.':
+        'هذا تقدير لمساعدتك. لحالتك الخاصة، اسأل أهل العلم.',
+    'Purchases & stock':
+        'المشتريات والمخزون',
+    'wrong PIN tries since you last opened owner mode. If it was not you, change your PIN.':
+        'محاولات برمز خاطئ منذ آخر مرة فتحت فيها وضع المالك. إن لم تكن أنت، غيّر الرمز.',
+    'Owner mode was locked. Enter your PIN again.':
+        'تم قفل وضع المالك. أدخل الرمز مرة أخرى.',
+    'Amount (DA)':
+        'المبلغ (دج)',
+    'Contact the Snako team: after checking it is you, they remove the old PIN. Your books are kept, and you create a new PIN here.':
+        'تواصل مع فريق سناكو: بعد التأكد من هويتك يحذفون الرمز القديم. تبقى حساباتك كما هي، وتنشئ رمزاً جديداً هنا.',
+    'Not paid yet (credit)':
+        'لم يُدفع بعد (كريدي)',
+    'The supplier is paid later; the money stays in the drawer until then.':
+        'يُدفع للمورد لاحقاً؛ يبقى المال في الدرج حتى ذلك الحين.',
+    'Supplier':
+        'المورد',
+    'Supplier payment':
+        'دفع للمورد',
+    'Enter the price.':
+        'أدخل السعر.',
+    'Write the supplier name.':
+        'اكتب اسم المورد.',
+    'This record will be removed from the books.':
+        'سيُحذف هذا السجل من الحسابات.',
+    'Credit':
+        'كريدي',
+    'Day report':
+        'تقرير اليوم',
+    'Cash expected in the drawer':
+        'المال المتوقع في الدرج',
+    'Counted':
+        'المعدود',
+    'Copy the day report':
+        'نسخ تقرير اليوم',
+    'Report copied: paste it in WhatsApp or SMS.':
+        'تم نسخ التقرير: الصقه في واتساب أو رسالة.',
+    'Costs':
+        'التكاليف',
+    'The drawer':
+        'الدرج (الكاسة)',
+    'Paid in cash':
+        'مدفوع نقداً',
+    'Bought on credit (not paid yet)':
+        'مشتريات بالكريدي (لم تُدفع بعد)',
+    'Pay of workers paid later':
+        'أجرة عمال تُدفع لاحقاً',
+    'Pay handed to workers':
+        'أجرة سُلّمت للعمال',
+    'Paid to suppliers':
+        'مدفوع للموردين',
+    'Missing':
+        'ناقص',
+    'Extra':
+        'زائد',
+    'Matches':
+        'مطابق',
+    'Count the drawer':
+        'عدّ الدرج',
+    'Count again':
+        'عدّ من جديد',
+    'Cash counted in the drawer':
+        'المال المعدود في الدرج',
+    'Count the money in the drawer at closing. Leave empty to remove the count.':
+        'عدّ المال في الدرج عند الإغلاق. اتركه فارغاً لحذف العدّ.',
+    'Count':
+        'عدّ',
+    'How much is left now?':
+        'كم بقي الآن؟',
+    'Stock':
+        'المخزون',
+    'Last count plus what you bought since. Tap an item to count what is left.':
+        'آخر عدّ زائد ما اشتريته بعده. اضغط على مادة لعدّ ما بقي.',
+    'Stock appears here when you record purchases with a quantity.':
+        'يظهر المخزون هنا عندما تسجل مشتريات مع الكمية.',
+    'Not counted yet':
+        'لم يُعدّ بعد',
+    'Counted on':
+        'عُدّ في',
+    'Debts to suppliers':
+        'ديون الموردين',
+    'No debts. When you buy on credit, the supplier appears here.':
+        'لا ديون. عندما تشتري بالكريدي يظهر المورد هنا.',
+    'You paid more than you owe':
+        'دفعت أكثر مما عليك',
+    'Still to pay':
+        'الباقي للدفع',
+    'Paid every day in cash':
+        'يُدفع له كل يوم نقداً',
+    'The pay leaves the drawer each day.':
+        'تخرج الأجرة من الدرج كل يوم.',
+    'The pay adds up; you pay it later (week or month).':
+        'تتجمع الأجرة وتدفعها لاحقاً (أسبوع أو شهر).',
+    'Write the name and the daily pay.':
+        'اكتب الاسم والأجرة اليومية.',
+    'Paid on this day (total)':
+        'المدفوع في هذا اليوم (المجموع)',
+    'Owed to the worker':
+        'المستحق للعامل',
+    'paid every day':
+        'يُدفع يومياً',
+    'paid later':
+        'يُدفع لاحقاً',
+    'This month':
+        'هذا الشهر',
+    'Days worked':
+        'أيام العمل',
+    'Earned':
+        'المستحق',
+    'Advances':
+        'التسبيقات',
+    'Pay handed over':
+        'الأجرة المسلّمة',
+    'The worker owes you':
+        'العامل مدين لك',
+    'Summary':
+        'الملخص',
+    'Highlights':
+        'أبرز الأرقام',
+    'Nothing recorded in this period.':
+        'لا شيء مسجل في هذه الفترة.',
+    'No income or expense yet. Purchases are in the Purchases tab.':
+        'لا مداخيل ولا مصاريف بعد. المشتريات في تبويب المشتريات.',
+    'From your books':
+        'من حساباتك',
+    'Too many wrong PINs. Try again later.':
+        'محاولات خاطئة كثيرة. حاول لاحقاً.',
+    'Choose a partner.':
+        'اختر شريكاً.',
+    'This partner has not set up the store yet.':
+        'هذا الشريك لم يجهز متجره بعد.',
+    'By distance, from 150 DA':
+        'حسب المسافة، من 150 دج',
+    'Total (food):':
+        'المجموع (الأكل):',
+    'About {minutes} min · {km} km by road':
+        'حوالي {minutes} دقيقة · {km} كم عبر الطريق',
+    'One driver picks up from all the stores.':
+        'سائق واحد يستلم من كل المحلات.',
+    'Delivery fee':
+        'سعر التوصيل',
+    'Set automatically by Snako from the road distance.':
+        'يحدده سناكو تلقائياً حسب مسافة الطريق.',
+    'Delivery fee and time are automatic':
+        'سعر ووقت التوصيل تلقائيان',
+    'Snako calculates them from the road distance, and learns your preparation time from your orders.':
+        'سناكو يحسبهما حسب مسافة الطريق، ويتعلم وقت تحضيرك من طلباتك.',
+    'Preparation time':
+        'وقت التحضير',
+    'Order accepted. It is part of a multi-store delivery: the driver of the first store picks it up here.':
+        'تم قبول الطلب. هو جزء من توصيل متعدد المحلات: سائق المحل الأول يستلمه من هنا.',
+    'Multi-store delivery: one driver, chosen by the first store, picks up here too.':
+        'توصيل متعدد المحلات: سائق واحد يختاره المحل الأول، ويستلم من هنا أيضاً.',
+    'km by road':
+        'كم عبر الطريق',
+    'Preparation':
+        'التحضير',
+    'Delivery in':
+        'التوصيل خلال',
+    'Delivery set automatically by Snako':
+        'التوصيل يحدده سناكو تلقائياً',
+    'Multi-store delivery ({count} stores): your order carries the delivery fee and you choose the driver.':
+        'توصيل متعدد المحلات ({count} محلات): طلبك يحمل سعر التوصيل وأنت تختار السائق.',
+    'Multi-store delivery: the delivery fee is on the first store\'s order.':
+        'توصيل متعدد المحلات: سعر التوصيل على طلب المحل الأول.',
+    'You earn':
+        'تربح',
+    'Multi-store pickup: {count} stores, one trip to the customer.':
+        'استلام من عدة محلات: {count} محلات، رحلة واحدة للزبون.',
+    'You earn the whole delivery fee of each order. Snako sets it from the road distance (150 to 300 DZD for one store, more for multi-store orders). Your earnings are in the Earnings section.':
+        'تربح كامل سعر التوصيل لكل طلب. سناكو يحدده حسب مسافة الطريق (من 150 إلى 300 دج لمحل واحد، وأكثر للطلبات من عدة محلات). أرباحك في قسم الأرباح.',
+    'Arrives in about {minutes} min':
+        'يصل خلال حوالي {minutes} دقيقة',
+    'one driver for all your stores':
+        'سائق واحد لكل محلاتك',
+    'Choose your delivery address on the map.':
+        'اختر عنوان التوصيل على الخريطة.',
+    'A store in your cart has no location.':
+        'أحد المحلات في سلتك ليس له موقع.',
+    'The delivery fee is set automatically and cannot be changed.':
+        'سعر التوصيل يُحدد تلقائياً ولا يمكن تغييره.',
+    'This order is part of a multi-store delivery: the driver of the first store picks it up.':
+        'هذا الطلب جزء من توصيل متعدد المحلات: سائق المحل الأول يستلمه.',
+    'from':
+        'من',
+    'Customer reviews':
+        'آراء الزبائن',
+    'No reviews yet.':
+        'لا توجد آراء بعد.',
+    'A store':
+        'محل',
+    'A driver':
+        'سائق',
+    'A customer':
+        'زبون',
+    'Report':
+        'إبلاغ',
+    'Why is this review abusive?':
+        'لماذا هذا الرأي مسيء؟',
+    'Store answer':
+        'رد المحل',
+    'Answer':
+        'رد',
+    'Your answer':
+        'ردك',
+    'Sent':
+        'تم الإرسال',
+    'Rated':
+        'تم التقييم',
+    'Rate this order':
+        'قيّم هذا الطلب',
+    'How was it?':
+        'كيف كانت التجربة؟',
+    'The store':
+        'المحل',
+    'The driver':
+        'السائق',
+    'The customer':
+        'الزبون',
+    'Comment (optional)':
+        'تعليق (اختياري)',
+    'Send rating':
+        'أرسل التقييم',
+    'Thank you for your rating!':
+        'شكراً على تقييمك!',
+    'Order details':
+        'تفاصيل الطلب',
+    'Receipt':
+        'الفاتورة',
+    'Ratings':
+        'التقييمات',
+    'Order placed':
+        'تم إرسال الطلب',
+    'Discount':
+        'تخفيض',
+    'Order completed':
+        'اكتمل الطلب',
+    'Picked up by the driver':
+        'استلمه السائق',
+    'Delivered in {minutes} min':
+        'وصل في {minutes} دقيقة',
+    'You rated {who}':
+        'قيّمت {who}',
+    'the store':
+        'المحل',
+    'the driver':
+        'السائق',
+    'the customer':
+        'الزبون',
+    'The customer rated your store':
+        'قيّم الزبون محلك',
+    'Finished orders':
+        'الطلبات المنتهية',
+    'My rating':
+        'تقييمي',
+    'Sort by rating':
+        'ترتيب حسب التقييم',
+    'Food hot':
+        'الأكل ساخن',
+    'Tasty':
+        'لذيذ',
+    'Good portion':
+        'كمية جيدة',
+    'Well packed':
+        'تغليف جيد',
+    'Ready fast':
+        'جاهز بسرعة',
+    'Polite':
+        'محترم',
+    'Food cold':
+        'الأكل بارد',
+    'Wrong order':
+        'طلب خاطئ',
+    'Missing item':
+        'ناقص شيء',
+    'Slow':
+        'بطيء',
+    'Rude':
+        'غير محترم',
+    'Fast':
+        'سريع',
+    'On time':
+        'في الوقت',
+    'Careful with the food':
+        'يحافظ على الأكل',
+    'Late':
+        'متأخر',
+    'Food damaged':
+        'الأكل متضرر',
+    'Hard to reach':
+        'صعب التواصل',
+    'Ready on time':
+        'جاهز في الوقت',
+    'Easy to find':
+        'سهل الإيجاد',
+    'Customer not there':
+        'الزبون غير موجود',
+    'Wrong address':
+        'عنوان خاطئ',
+    'Refused the order':
+        'رفض الطلب',
+    'Choose 1 to 5 stars.':
+        'اختر من 1 إلى 5 نجوم.',
+    'You can rate once the order is delivered.':
+        'يمكنك التقييم بعد توصيل الطلب.',
+    'Ratings are open for 48 hours after delivery.':
+        'التقييم متاح لمدة 48 ساعة بعد التوصيل.',
+    'You already changed this rating once.':
+        'لقد غيّرت هذا التقييم مرة من قبل.',
+    'You were not part of this order.':
+        'لست طرفاً في هذا الطلب.',
+    'You already answered this review.':
+        'لقد رددت على هذا الرأي من قبل.',
+    'Delivered: rate the driver and the customer':
+        'تم التوصيل: قيّم السائق والزبون',
   };
 
   static String translate(BuildContext context, String english) {
@@ -1690,5 +2474,25 @@ abstract final class AppStrings {
       localized = localized.replaceAll('{${entry.key}}', entry.value);
     }
     return localized;
+  }
+
+  /// "5 min ago" in the app's language, for "Order placed {time}".
+  static String relativeTime(BuildContext context, DateTime time) {
+    final ago = DateTime.now().difference(time);
+    final arabic = Localizations.localeOf(context).languageCode == 'ar';
+    if (ago.inDays > 7) {
+      return '${time.day.toString().padLeft(2, '0')}/'
+          '${time.month.toString().padLeft(2, '0')}/${time.year}';
+    }
+    if (ago.inDays > 0) {
+      return arabic ? 'منذ ${ago.inDays} يوم' : '${ago.inDays}d ago';
+    }
+    if (ago.inHours > 0) {
+      return arabic ? 'منذ ${ago.inHours} سا' : '${ago.inHours}h ago';
+    }
+    if (ago.inMinutes > 0) {
+      return arabic ? 'منذ ${ago.inMinutes} د' : '${ago.inMinutes}m ago';
+    }
+    return arabic ? 'الآن' : 'just now';
   }
 }

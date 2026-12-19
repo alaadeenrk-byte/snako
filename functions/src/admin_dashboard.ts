@@ -63,7 +63,7 @@ export const deleteAccountNow = onCall({region: REGION, timeoutSeconds: 300}, as
   return {deleted: true};
 });
 
-/** Records when each status was reached and when a driver turns an offer down. */
+/** Records when a driver turns an offer down, and counts delivered dishes. */
 export const trackOrderEvents = onDocumentUpdated(
   {document: 'orders/{orderId}', region: REGION},
   async (event) => {
@@ -73,9 +73,9 @@ export const trackOrderEvents = onDocumentUpdated(
     const updates: Record<string, unknown> = {};
     const oldStatus = String(before.status ?? '').toLowerCase();
     const newStatus = String(after.status ?? '').toLowerCase();
-    if (newStatus && oldStatus !== newStatus) {
-      updates[`statusTimes.${newStatus}`] = FieldValue.serverTimestamp();
-    }
+    // Status times are kept in statusAt (trackOrderDelivery). Writing a second
+    // copy here cost one more order write, and one more round of every
+    // order trigger, at each status change.
     const offeredTo = typeof before.pendingDriverId === 'string' ? before.pendingDriverId : '';
     if (offeredTo && !after.pendingDriverId && !after.driverId && newStatus !== 'cancelled') {
       updates.driverDeclineCount = FieldValue.increment(1);
@@ -215,7 +215,7 @@ export const getAdminAnalytics = onCall({region: REGION, timeoutSeconds: 120}, a
     if (status === 'delivered') {
       m.delivered++;
       m.revenue += total;
-      const deliveredAt = millisOf(o.statusTimes?.delivered);
+      const deliveredAt = millisOf(o.statusAt?.delivered ?? o.statusTimes?.delivered);
       if (deliveredAt && deliveredAt > created) {
         m.deliveryMinutesSum += (deliveredAt - created) / 60000;
         m.deliveryMinutesCount++;

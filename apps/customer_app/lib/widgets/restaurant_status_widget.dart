@@ -300,14 +300,23 @@ class RestaurantCardWithStatus extends StatelessWidget {
                     Expanded(
                       child: _buildDetailItem(
                         Icons.access_time,
-                        '${restaurant.estimatedDeliveryTime} min',
+                        '~${restaurant.typicalPrepMin + 10} min',
                         SnakoColors.harissa,
                       ),
                     ),
                     Expanded(
                       child: _buildDetailItem(
+                        Icons.star_rounded,
+                        restaurant.reviewCount == 0
+                            ? AppStrings.translate(context, 'New')
+                            : '${restaurant.rating.toStringAsFixed(1)} (${restaurant.reviewCount})',
+                        SnakoColors.semoule,
+                      ),
+                    ),
+                    Expanded(
+                      child: _buildDetailItem(
                         Icons.local_shipping,
-                        Formatters.formatPrice(restaurant.deliveryFee),
+                        '${AppStrings.translate(context, 'from')} ${Formatters.formatPrice(150)}',
                         SnakoColors.mintTea,
                       ),
                     ),

@@ -15,7 +15,14 @@ class Restaurant {
   final double rating;
   final int reviewCount;
   final double deliveryFee;
-  final int estimatedDeliveryTime; // in minutes
+  final int estimatedDeliveryTime; // in minutes (old, typed by the store)
+
+  /// Preparation time learned by Snako from this store's orders (minutes);
+  /// null until the first orders are ready.
+  final double? prepAvgMin;
+
+  /// The preparation time to show (learned, else the usual 15 min).
+  int get typicalPrepMin => (prepAvgMin ?? 15).round();
   final bool isOpen;
   final List<String> categories;
   final GeoPoint location;
@@ -47,6 +54,7 @@ class Restaurant {
     this.reviewCount = 0,
     this.deliveryFee = _defaultDeliveryFee,
     this.estimatedDeliveryTime = 30,
+    this.prepAvgMin,
     this.isOpen = true,
     this.categories = const [],
     this.menuItems = const [],
@@ -78,6 +86,7 @@ class Restaurant {
               ? _defaultDeliveryFee
               : (data['deliveryFee'] ?? _defaultDeliveryFee).toDouble(),
       estimatedDeliveryTime: data['estimatedDeliveryTime'] ?? 30,
+      prepAvgMin: (data['prepAvgMin'] as num?)?.toDouble(),
       isOpen: data['isOpen'] ?? true,
       categories: List<String>.from(data['categories'] ?? []),
       menuItems:
@@ -165,6 +174,7 @@ class Restaurant {
       deliveryFee: deliveryFee ?? this.deliveryFee,
       estimatedDeliveryTime:
           estimatedDeliveryTime ?? this.estimatedDeliveryTime,
+      prepAvgMin: prepAvgMin,
       isOpen: isOpen ?? this.isOpen,
       categories: categories ?? this.categories,
       menuItems: menuItems ?? this.menuItems,

@@ -30,13 +30,11 @@ Future<bool> cancelOrderWithReason(
 }
 
 /// The store gives this customer a special price: it types the final food
-/// price and delivery fee (only lower than the original).
+/// price (only lower than the original). The delivery fee is set by Snako
+/// from the road distance and cannot be changed here.
 Future<void> showSpecialPriceDialog(BuildContext context, Order order) async {
   String tr(String text) => AppStrings.translate(context, text);
   final food = TextEditingController(text: order.subtotal.round().toString());
-  final delivery = TextEditingController(
-    text: order.deliveryFee.round().toString(),
-  );
   final note = TextEditingController();
   String? error;
   var saving = false;
@@ -46,7 +44,7 @@ Future<void> showSpecialPriceDialog(BuildContext context, Order order) async {
       return StatefulBuilder(
         builder: (dialogContext, setState) {
           final f = double.tryParse(food.text.trim()) ?? -1;
-          final d = double.tryParse(delivery.text.trim()) ?? -1;
+          final d = order.deliveryFee;
           final taxRate = order.subtotal > 0 ? order.tax / order.subtotal : 0;
           final newTotal = f >= 0 && d >= 0 ? f + d + f * taxRate : null;
           return AlertDialog(
@@ -74,27 +72,22 @@ Future<void> showSpecialPriceDialog(BuildContext context, Order order) async {
                       helperText: AppStrings.format(
                         dialogContext,
                         'Now: {amount}',
-                        values: {'amount': Formatters.formatPrice(order.subtotal)},
+                        values: {
+                          'amount': Formatters.formatPrice(order.subtotal),
+                        },
                       ),
                       border: const OutlineInputBorder(),
                     ),
                   ),
                   const SizedBox(height: 12),
-                  TextField(
-                    controller: delivery,
-                    keyboardType: TextInputType.number,
-                    inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                    onChanged: (_) => setState(() {}),
-                    decoration: InputDecoration(
-                      labelText: tr('Delivery fee (DZD)'),
-                      helperText: AppStrings.format(
-                        dialogContext,
-                        'Now: {amount}',
-                        values: {
-                          'amount': Formatters.formatPrice(order.deliveryFee),
-                        },
-                      ),
-                      border: const OutlineInputBorder(),
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: const Icon(Icons.local_shipping_outlined),
+                    title: Text(
+                      '${tr('Delivery fee')}: ${Formatters.formatPrice(order.deliveryFee)}',
+                    ),
+                    subtitle: Text(
+                      tr('Set automatically by Snako from the road distance.'),
                     ),
                   ),
                   const SizedBox(height: 12),
@@ -227,7 +220,10 @@ Widget orderPriceNotes(BuildContext context, Order order) {
   if (lines.isEmpty) return const SizedBox.shrink();
   return Padding(
     padding: const EdgeInsets.only(bottom: 8),
-    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: lines),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: lines,
+    ),
   );
 }
 

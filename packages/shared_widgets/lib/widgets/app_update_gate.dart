@@ -1,5 +1,7 @@
+import 'dart:async';
 import 'dart:convert';
 
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
@@ -29,11 +31,25 @@ class AppUpdateGate extends StatefulWidget {
 class _AppUpdateGateState extends State<AppUpdateGate> {
   String? _downloadUrl;
   bool _dismissed = false;
+  StreamSubscription<User?>? _auth;
 
   @override
   void initState() {
     super.initState();
-    if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) _check();
+    if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
+      _check();
+      // Again after signing in: test builds depend on the account.
+      _auth = FirebaseAuth.instance
+          .authStateChanges()
+          .skip(1)
+          .listen((_) => _check());
+    }
+  }
+
+  @override
+  void dispose() {
+    _auth?.cancel();
+    super.dispose();
   }
 
   Future<void> _check() async {
@@ -45,12 +61,29 @@ class _AppUpdateGateState extends State<AppUpdateGate> {
           .timeout(const Duration(seconds: 10));
       if (response.statusCode != 200) return;
       final data = jsonDecode(response.body);
-      final entry = data is Map ? data[widget.app] : null;
-      if (entry is! Map) return;
-      final latest = (entry['build'] as num?)?.toInt() ?? 0;
-      final url = entry['url'] as String?;
-      if (latest > installed && url != null && mounted) {
-        setState(() => _downloadUrl = url);
+      if (data is! Map) return;
+      // Test builds: only the accounts listed under "testers" see them, e.g.
+      // {"testers": {"emails": ["a@b.c"], "partner": {"build": 24, "url": …}}}.
+      final email = FirebaseAuth.instance.currentUser?.email?.toLowerCase();
+      final testers = data['testers'];
+      final isTester =
+          email != null &&
+          testers is Map &&
+          testers['emails'] is List &&
+          (testers['emails'] as List).any(
+            (e) => '$e'.toLowerCase().trim() == email,
+          );
+      for (final entry in [
+        if (isTester) testers[widget.app],
+        data[widget.app],
+      ]) {
+        if (entry is! Map) continue;
+        final latest = (entry['build'] as num?)?.toInt() ?? 0;
+        final url = entry['url'] as String?;
+        if (latest > installed && url != null) {
+          if (mounted) setState(() => _downloadUrl = url);
+          return;
+        }
       }
     } catch (_) {
       // No connection or no version file: try again next time the app opens.
