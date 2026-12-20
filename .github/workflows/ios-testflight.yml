@@ -21,6 +21,10 @@ on:
         description: Upload to App Store Connect after the simulator test
         type: boolean
         default: true
+      simulator_test:
+        description: Run the simulator smoke test first
+        type: boolean
+        default: true
 
 env:
   FLUTTER_VERSION: 3.35.7
@@ -83,12 +87,12 @@ jobs:
 
       # ---- Smoke test: the app must start on the simulator and stay running.
       - name: Build for the iPhone simulator
-        if: steps.pick.outputs.run == 'true'
+        if: steps.pick.outputs.run == 'true' && inputs.simulator_test
         working-directory: ${{ matrix.dir }}
         run: flutter build ios --simulator --debug
 
       - name: Launch on the simulator and check it stays up
-        if: steps.pick.outputs.run == 'true'
+        if: steps.pick.outputs.run == 'true' && inputs.simulator_test
         working-directory: ${{ matrix.dir }}
         run: |
           set -e
@@ -108,7 +112,7 @@ jobs:
           echo "${{ matrix.name }} started and is still running."
 
       - name: Save the simulator screenshot
-        if: always() && steps.pick.outputs.run == 'true'
+        if: always() && steps.pick.outputs.run == 'true' && inputs.simulator_test
         uses: actions/upload-artifact@v4
         with:
           name: simulator-${{ matrix.key }}
@@ -129,13 +133,14 @@ jobs:
           mkdir -p "$RUNNER_TEMP/asc"
           printf '%s\n' "$ASC_KEY_P8" > "$RUNNER_TEMP/asc/AuthKey_$ASC_KEY_ID.p8"
 
-      - name: Build the release app (unsigned)
+      - name: Prepare the release build settings
         if: steps.pick.outputs.run == 'true' && inputs.upload
         working-directory: ${{ matrix.dir }}
         run: |
           BUILD=$(date -u +%Y%m%d%H%M)
           echo "BUILD=$BUILD" >> "$GITHUB_ENV"
-          flutter build ios --release --no-codesign --build-number="$BUILD"
+          # Writes Generated.xcconfig (version, build number, Dart release flags); the archive step compiles.
+          flutter build ios --release --config-only --no-codesign --build-number="$BUILD"
 
       - name: Archive with automatic signing
         if: steps.pick.outputs.run == 'true' && inputs.upload
