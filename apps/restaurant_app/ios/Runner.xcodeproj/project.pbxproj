@@ -372,6 +372,8 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
+				CLANG_ALLOW_NON_MODULAR_INCLUDES_IN_FRAMEWORK_MODULES = YES;
+				CLANG_ENABLE_EXPLICIT_MODULES = NO;
 				CODE_SIGN_ENTITLEMENTS = Runner/Runner.entitlements;
 				PRODUCT_BUNDLE_IDENTIFIER = com.snako.partner;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -552,6 +554,8 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
+				CLANG_ALLOW_NON_MODULAR_INCLUDES_IN_FRAMEWORK_MODULES = YES;
+				CLANG_ENABLE_EXPLICIT_MODULES = NO;
 				CODE_SIGN_ENTITLEMENTS = Runner/Runner.entitlements;
 				PRODUCT_BUNDLE_IDENTIFIER = com.snako.partner;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -575,6 +579,8 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
+				CLANG_ALLOW_NON_MODULAR_INCLUDES_IN_FRAMEWORK_MODULES = YES;
+				CLANG_ENABLE_EXPLICIT_MODULES = NO;
 				CODE_SIGN_ENTITLEMENTS = Runner/Runner.entitlements;
 				PRODUCT_BUNDLE_IDENTIFIER = com.snako.partner;
 				PRODUCT_NAME = "$(TARGET_NAME)";
