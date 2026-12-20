@@ -102,6 +102,24 @@ dialog .row a{background:var(--harissa);color:#fff}
 dialog .row button{background:var(--chip);color:var(--ink)}
 footer{margin-top:40px;padding:26px 0 calc(26px + env(safe-area-inset-bottom));border-top:1px solid var(--line);color:var(--muted);font-size:.88rem;text-align:center}
 footer .links{display:flex;justify-content:center;gap:16px;flex-wrap:wrap;margin-bottom:8px}
+#su form{display:grid;gap:12px}
+#su .sub{color:var(--muted);font-size:.94rem;margin-top:-4px}
+#su .lbl{font-weight:800;font-size:.9rem}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg button{font:inherit;font-weight:800;font-size:.9rem;border:2px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:7px 14px;cursor:pointer;min-height:40px}
+.seg button[aria-pressed=true]{border-color:var(--harissa);background:color-mix(in srgb,var(--harissa) 12%,var(--bg))}
+#suEmail{font:inherit;font-size:1rem;width:100%;border:2px solid var(--line);border-radius:14px;padding:12px 14px;background:var(--bg);color:var(--ink);min-height:50px;direction:ltr;text-align:left}
+#suEmail:focus{border-color:var(--harissa);outline:none}
+#su .err{color:var(--harissa);font-weight:800;font-size:.9rem;min-height:1.2em}
+#su .row .primary,#su .row a.primary{background:var(--harissa);color:#fff}
+#su .note{color:var(--muted);font-size:.8rem}
+.wait{display:grid;justify-items:center;gap:16px;text-align:center;padding:18px 4px}
+.spin{width:54px;height:54px;border-radius:50%;border:5px solid var(--chip);border-top-color:var(--harissa);animation:spin .9s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.spin{animation-duration:2.5s}}
+.wait p{font-weight:800}
+.wait small{color:var(--muted)}
+[hidden]{display:none!important}
 :focus-visible{outline:3px solid var(--semoule);outline-offset:3px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
 </style>
@@ -121,7 +139,7 @@ footer .links{display:flex;justify-content:center;gap:16px;flex-wrap:wrap;margin
   <h1 data-i18n-html="heroTitle"></h1>
   <p data-i18n="heroSub"></p>
   <div class="cta">
-    <a class="main" href="#apps" data-i18n="ctaApps"></a>
+    <a class="main" id="ctaMain" href="#apps" data-i18n="ctaApps"></a>
     <a class="ghost" href="https://food-delivery-mvp-2026-customer.web.app/" data-i18n="ctaOrder"></a>
   </div>
   <div class="notice" id="inapp"><div class="row"><span data-i18n="inappText"></span><a id="chrome" href="#" data-i18n="inappButton"></a></div></div>
@@ -175,6 +193,39 @@ footer .links{display:flex;justify-content:center;gap:16px;flex-wrap:wrap;margin
 
 <dialog id="tip"><h4 id="tipTitle"></h4><ol id="tipSteps"></ol><div class="row"><a id="tipGo" href="#" target="_blank" rel="noopener"></a><button type="button" id="tipClose"></button></div></dialog>
 
+<dialog id="su" aria-labelledby="suTitle">
+  <form id="suForm" novalidate>
+    <h4 id="suTitle" data-i18n="suTitle"></h4>
+    <p class="sub" data-i18n="suSub"></p>
+    <span class="lbl" data-i18n="suWhichApp"></span>
+    <div class="seg" id="suApps" role="group">
+      <button type="button" data-app="customer" data-i18n="navCustomer"></button>
+      <button type="button" data-app="driver" data-i18n="navDriver"></button>
+      <button type="button" data-app="partner" data-i18n="navPartner"></button>
+    </div>
+    <span class="lbl" data-i18n="suWhichPhone"></span>
+    <div class="seg" id="suPlat" role="group">
+      <button type="button" data-plat="android" data-i18n="android"></button>
+      <button type="button" data-plat="ios" data-i18n="iphone"></button>
+    </div>
+    <label class="lbl" for="suEmail" id="suEmailLbl"></label>
+    <input type="email" id="suEmail" autocomplete="email" inputmode="email" spellcheck="false" maxlength="254" placeholder="name@gmail.com" required>
+    <small class="note" id="suEmailNote"></small>
+    <p class="err" id="suErr" role="alert"></p>
+    <div class="row"><button type="submit" class="primary" id="suGo" data-i18n="suGo"></button><button type="button" id="suCancel" data-i18n="close"></button></div>
+  </form>
+  <div class="wait" id="suWait" hidden aria-live="polite">
+    <div class="spin" role="progressbar" aria-label="Loading"></div>
+    <p id="suWaitText"></p>
+    <small id="suWaitSub"></small>
+  </div>
+  <div id="suDone" hidden aria-live="polite">
+    <h4 id="suDoneTitle"></h4>
+    <p id="suDoneText" class="sub" style="margin:8px 0 16px"></p>
+    <div class="row"><a id="suDoneGo" class="primary" href="#"></a><button type="button" id="suDoneClose" data-i18n="close"></button></div>
+  </div>
+</dialog>
+
 <script>
 (function () {
   var T = {
@@ -206,7 +257,23 @@ footer .links{display:flex;justify-content:center;gap:16px;flex-wrap:wrap;margin
       sIphone: 'آيفون وآيباد', i1: 'افتح التطبيق في Safari.', i2: 'اضغط زر المشاركة ⬆️ ثم «إضافة إلى الشاشة الرئيسية».', i3: 'افتحه من أيقونته واسمح بالإشعارات والموقع.',
       sDesktop: 'ويندوز وماك', w1: 'اضغط «ويندوز» أو «ماك» في التطبيق الذي تحتاجه.', w2: 'اضغط «تثبيت»: يفتح في نافذته الخاصة مع أيقونة في قائمة ابدأ أو Dock، والإشعارات تعمل.', w3: 'على ماك مع Safari: ملف ← إضافة إلى Dock.',
       tipIphone: 'التثبيت على الآيفون', tipMac: 'التثبيت على الماك', tipWindows: 'التثبيت على ويندوز', open: 'افتح التطبيق', close: 'إغلاق',
-      terms: 'شروط الخدمة', privacy: 'سياسة الخصوصية', switchTo: 'English', title: 'سناكو · Snako'
+      terms: 'شروط الخدمة', privacy: 'سياسة الخصوصية', switchTo: 'English', title: 'سناكو · Snako',
+      play: 'Google Play', playS: 'النسخة التجريبية من المتجر',
+      appstore: 'App Store', appstoreS: 'النسخة التجريبية عبر TestFlight',
+      suTitle: 'حمّل سناكو', suSub: 'اكتب بريدك، نضيفك للنسخة التجريبية ونفتح لك المتجر مباشرة.',
+      suWhichApp: 'أي تطبيق؟', suWhichPhone: 'أي هاتف؟', suGo: 'متابعة',
+      suEmailAndroid: 'بريد Gmail المستعمل في Google Play', suEmailIos: 'بريدك الإلكتروني (Apple ID)',
+      suNoteAndroid: 'استعمل نفس حساب Google المفتوح في هاتفك.', suNoteIos: 'ستصلك دعوة TestFlight على هذا البريد.',
+      suBadEmail: 'اكتب بريداً إلكترونياً صحيحاً.', suTooMany: 'محاولات كثيرة بهذا البريد، حاول غداً.',
+      suFailed: 'تعذّر التسجيل الآن، تحقق من الاتصال وحاول مجدداً.',
+      suWait: 'جارٍ إضافتك للنسخة التجريبية…', suWaitSub: 'لحظات فقط',
+      suOpenPlay: 'جارٍ فتح Google Play…', suOpenTf: 'جارٍ فتح TestFlight…',
+      suJoinHint: 'اضغط «Join group»، ثم افتح رابط «كن مختبِراً» وثبّت التطبيق.',
+      suOptInHint: 'اضغط «Become a tester» ثم ثبّت التطبيق من Google Play.',
+      suTfLinkHint: 'ثبّت TestFlight إن لم يكن عندك، ثم اضغط «Accept» و«Install».',
+      suTfEmailHint: 'ثبّت TestFlight، ثم افتح دعوة البريد التي أرسلناها لك.',
+      suListTitle: 'تم تسجيلك ✓', suListText: 'النسخة التجريبية تفتح قريباً، سنراسلك على بريدك. يمكنك الآن استعمال التطبيق مباشرة:',
+      suUseNow: 'استعمل التطبيق الآن', suContinue: 'متابعة'
     },
     en: {
       navCustomer: 'Customers', navDriver: 'Drivers', navPartner: 'Stores',
@@ -236,7 +303,23 @@ footer .links{display:flex;justify-content:center;gap:16px;flex-wrap:wrap;margin
       sIphone: 'iPhone & iPad', i1: 'Open the app in Safari.', i2: 'Tap Share ⬆️, then “Add to Home Screen”.', i3: 'Open it from its icon and allow notifications and location.',
       sDesktop: 'Windows & Mac', w1: 'Click “Windows” or “Mac” on the app you need.', w2: 'Click Install: it opens in its own window, with an icon in Start or the Dock, and notifications work.', w3: 'On a Mac with Safari: File → Add to Dock.',
       tipIphone: 'Install on iPhone', tipMac: 'Install on Mac', tipWindows: 'Install on Windows', open: 'Open the app', close: 'Close',
-      terms: 'Terms of Service', privacy: 'Privacy Policy', switchTo: 'العربية', title: 'Snako · سناكو'
+      terms: 'Terms of Service', privacy: 'Privacy Policy', switchTo: 'العربية', title: 'Snako · سناكو',
+      play: 'Google Play', playS: 'Test version from the store',
+      appstore: 'App Store', appstoreS: 'Test version through TestFlight',
+      suTitle: 'Get Snako', suSub: 'Enter your email: we add you to the test version and open the store for you.',
+      suWhichApp: 'Which app?', suWhichPhone: 'Which phone?', suGo: 'Continue',
+      suEmailAndroid: 'The Gmail you use on Google Play', suEmailIos: 'Your email (Apple ID)',
+      suNoteAndroid: 'Use the same Google account that is signed in on your phone.', suNoteIos: 'Your TestFlight invite is sent to this email.',
+      suBadEmail: 'Enter a valid email address.', suTooMany: 'Too many tries with this email. Try again tomorrow.',
+      suFailed: 'Could not sign you up right now. Check your connection and try again.',
+      suWait: 'Adding you to the test version…', suWaitSub: 'Just a moment',
+      suOpenPlay: 'Opening Google Play…', suOpenTf: 'Opening TestFlight…',
+      suJoinHint: 'Tap “Join group”, then open the “Become a tester” link and install the app.',
+      suOptInHint: 'Tap “Become a tester”, then install the app from Google Play.',
+      suTfLinkHint: 'Install TestFlight if you do not have it, then tap Accept and Install.',
+      suTfEmailHint: 'Install TestFlight, then open the invite we emailed you.',
+      suListTitle: 'You are on the list ✓', suListText: 'The test version opens soon and we will email you. You can use the app right now:',
+      suUseNow: 'Use the app now', suContinue: 'Continue'
     }
   };
   var dl = 'https://food-delivery-mvp-2026-customer.web.app/download/';
@@ -252,6 +335,10 @@ footer .links{display:flex;justify-content:center;gap:16px;flex-wrap:wrap;margin
     windows: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 5.5l7.5-1v7H3v-6zm0 13l7.5 1v-7H3v6zm8.5 1.1L21 21v-8.5h-9.5v7.1zm0-15.2v7.1H21V3l-9.5 1.4z"/></svg>',
     mac: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>'
   };
+  ICON.play = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#34A853" d="M3.6 2.2l10.2 9.8-10.2 9.8c-.4-.2-.6-.7-.6-1.2V3.4c0-.5.2-1 .6-1.2z"/><path fill="#FBBC04" d="M17.2 8.7l-3.4 3.3 3.4 3.3 3.8-2.2c1.1-.6 1.1-1.6 0-2.2z"/><path fill="#EA4335" d="M13.8 12L3.6 21.8c.4.2.9.2 1.4-.1l12.2-6.4z"/><path fill="#4285F4" d="M13.8 12L3.6 2.2c.4-.2.9-.2 1.4.1l12.2 6.4z"/></svg>';
+  ICON.appstore = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="6" fill="#0D96F6"/><path fill="#fff" d="M10.6 6.4l.7 1.2-3.8 6.6h2.8l1.1 1.9H5.9a1 1 0 0 1-.9-1.5l4.6-8.2zm2.8 0a1 1 0 0 1 1.7 0l4 6.9a1 1 0 0 1-.9 1.5h-1.4l1 1.8-1.1.7-5-8.7zM7 16.9l1.1.7-.9 1.5a.7.7 0 0 1-1.2-.7z"/></svg>';
+  // Store buttons appear once /download/stores.json says sign-up is live.
+  var STORES = {signup: false};
   var ua = navigator.userAgent || '';
   var params = new URLSearchParams(location.search);
   var isAndroid = params.get('android') === '1' || /Android/i.test(ua) ||
@@ -270,6 +357,10 @@ footer .links{display:flex;justify-content:center;gap:16px;flex-wrap:wrap;margin
   function t(k) { return (T[lang] && T[lang][k]) || T.en[k] || k; }
   function buttons(app) {
     var a = APPS[app], list = [];
+    if (STORES.signup) {
+      list.push({k: 'play', signup: 'android', app: app, href: '#'});
+      list.push({k: 'appstore', signup: 'ios', app: app, href: '#'});
+    }
     list.push({k: 'android', href: a.apk, download: true});
     list.push({k: 'iphone', tip: 'iphone', href: a.web});
     list.push({k: 'web', href: a.web});
@@ -279,10 +370,14 @@ footer .links{display:flex;justify-content:center;gap:16px;flex-wrap:wrap;margin
     // The visitor's own platform first; computers use the web app for the
     // customer and driver apps.
     var mine = device;
+    // With the stores live, phones are pointed to their store first.
+    if (STORES.signup && device === 'android') mine = 'play';
+    if (STORES.signup && device === 'iphone') mine = 'appstore';
     list.sort(function (x, y) { return (y.k === mine) - (x.k === mine); });
     return list.map(function (b) {
       return '<a class="pf' + (b.k === mine ? ' rec' : '') + '" href="' + b.href + '"' +
-        (b.download ? ' download' : ' target="_blank" rel="noopener"') +
+        (b.signup ? ' data-signup="' + b.signup + '" data-app="' + b.app + '"' :
+          b.download ? ' download' : ' target="_blank" rel="noopener"') +
         (b.tip ? ' data-tip="' + b.tip + '"' : '') + '>' + ICON[b.k] +
         '<span class="t"><b>' + t(b.k) + '</b><small>' + t(b.k + 'S') + '</small></span>' +
         '<span class="badge">' + t('rec') + '</span><span class="go" aria-hidden="true">→</span></a>';
@@ -329,6 +424,128 @@ footer .links{display:flex;justify-content:center;gap:16px;flex-wrap:wrap;margin
       }
     } catch (e) {}
   }
+
+  // ---- Sign-up: email -> tester lists -> store --------------------------
+  var su = document.getElementById('su');
+  var suState = {app: 'customer', plat: device === 'iphone' ? 'ios' : 'android'};
+  function $(id) { return document.getElementById(id); }
+  function suView(name) {
+    $('suForm').hidden = name !== 'form';
+    $('suWait').hidden = name !== 'wait';
+    $('suDone').hidden = name !== 'done';
+  }
+  function suSync() {
+    document.querySelectorAll('#suApps button').forEach(function (b) {
+      b.setAttribute('aria-pressed', String(b.getAttribute('data-app') === suState.app));
+    });
+    document.querySelectorAll('#suPlat button').forEach(function (b) {
+      b.setAttribute('aria-pressed', String(b.getAttribute('data-plat') === suState.plat));
+    });
+    var ios = suState.plat === 'ios';
+    $('suEmailLbl').textContent = t(ios ? 'suEmailIos' : 'suEmailAndroid');
+    $('suEmailNote').textContent = t(ios ? 'suNoteIos' : 'suNoteAndroid');
+  }
+  function openSignup(app, plat) {
+    if (app) suState.app = app;
+    if (plat) suState.plat = plat;
+    $('suErr').textContent = '';
+    suView('form');
+    suSync();
+    if (su.showModal) su.showModal(); else su.setAttribute('open', '');
+    setTimeout(function () { $('suEmail').focus(); }, 50);
+  }
+  // What the visitor can use right away when the store is not open yet.
+  function fallbackFor(app, plat) {
+    return plat === 'android' ? APPS[app].apk : APPS[app].web;
+  }
+  function showDone(title, text, href, label) {
+    $('suDoneTitle').textContent = title;
+    $('suDoneText').textContent = text;
+    var go = $('suDoneGo');
+    go.href = href; go.textContent = label;
+    suView('done');
+  }
+  var HINT = {join_group: 'suJoinHint', opt_in: 'suOptInHint', testflight_link: 'suTfLinkHint', testflight_email: 'suTfEmailHint'};
+  function emailOk(v) { return /^[^\s@<>()[\]\\,;:"]{1,64}@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}$/.test(v); }
+
+  $('suForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var email = $('suEmail').value.trim();
+    if (!emailOk(email)) { $('suErr').textContent = t('suBadEmail'); $('suEmail').focus(); return; }
+    var app = suState.app, plat = suState.plat;
+    $('suWaitText').textContent = t('suWait');
+    $('suWaitSub').textContent = t('suWaitSub');
+    suView('wait');
+    var started = Date.now();
+    var ctrl = window.AbortController ? new AbortController() : null;
+    var timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, 25000);
+    fetch('/api/tester-signup', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({email: email, app: app, platform: plat, lang: lang}),
+      signal: ctrl ? ctrl.signal : undefined
+    }).then(function (r) {
+      return r.json().catch(function () { return {}; }).then(function (body) { return {status: r.status, body: body}; });
+    }).then(function (res) {
+      clearTimeout(timer);
+      var b = res.body || {};
+      // Keep the spinner up at least a moment so the step is readable.
+      var wait = Math.max(0, 1200 - (Date.now() - started));
+      setTimeout(function () {
+        if (res.status === 400) { suView('form'); $('suErr').textContent = t('suBadEmail'); return; }
+        if (res.status === 429) {
+          if (b.redirect) { location.href = b.redirect; return; }
+          suView('form'); $('suErr').textContent = t('suTooMany'); return;
+        }
+        if (!b.ok) { suView('form'); $('suErr').textContent = t('suFailed'); return; }
+        if (!b.ready || !b.redirect) {
+          showDone(t('suListTitle'), t('suListText'), fallbackFor(app, plat), t('suUseNow'));
+          return;
+        }
+        // Ready: say where we are going, then go.
+        $('suWaitText').textContent = t(plat === 'ios' ? 'suOpenTf' : 'suOpenPlay');
+        $('suWaitSub').textContent = t(HINT[b.next] || 'suWaitSub');
+        setTimeout(function () { location.href = b.redirect; }, 1800);
+        // If the browser stays on this page (blocked redirect), offer a button.
+        setTimeout(function () {
+          showDone(t(plat === 'ios' ? 'appstore' : 'play'), t(HINT[b.next] || 'suWaitSub'), b.redirect, t('suContinue'));
+        }, 6000);
+      }, wait);
+    }).catch(function () {
+      clearTimeout(timer);
+      suView('form');
+      $('suErr').textContent = t('suFailed');
+    });
+  });
+  $('suApps').addEventListener('click', function (e) {
+    var b = e.target.closest('button[data-app]'); if (!b) return;
+    suState.app = b.getAttribute('data-app'); suSync();
+  });
+  $('suPlat').addEventListener('click', function (e) {
+    var b = e.target.closest('button[data-plat]'); if (!b) return;
+    suState.plat = b.getAttribute('data-plat'); suSync();
+  });
+  $('suCancel').addEventListener('click', function () { su.close(); });
+  $('suDoneClose').addEventListener('click', function () { su.close(); });
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('a[data-signup]');
+    if (!a) return;
+    e.preventDefault();
+    openSignup(a.getAttribute('data-app'), a.getAttribute('data-signup'));
+  });
+  $('ctaMain').addEventListener('click', function (e) {
+    // Phones go straight to sign-up; computers see the apps list.
+    if (!STORES.signup || (device !== 'android' && device !== 'iphone')) return;
+    e.preventDefault();
+    openSignup(null, device === 'iphone' ? 'ios' : 'android');
+  });
+  var oldRender = render;
+  render = function () { oldRender(); suSync(); };
+  fetch('/download/stores.json', {cache: 'no-store'}).then(function (r) { return r.ok ? r.json() : null; })
+    .then(function (s) {
+      if (s && s.signup === true) { STORES.signup = true; render(); }
+      if (params.get('signup')) openSignup(params.get('app'), params.get('platform'));
+    }).catch(function () {});
   render();
 })();
 </script>

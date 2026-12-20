@@ -527,5 +527,17 @@ service cloud.firestore {
         && request.resource.data.diff(resource.data).affectedKeys()
           .hasOnly(['read', 'readAt']);
     }
+
+    // Tester sign-ups from the /links page. Written only by the testerSignup
+    // function (functions-testers); admins can read them.
+    match /tester_signups/{signupId} {
+      allow read: if isAdmin();
+      allow write: if false;
+    }
+
+    // Which closed tests / TestFlight groups the sign-up flow uses.
+    match /config/tester_program {
+      allow read, write: if isAdmin();
+    }
   }
 }

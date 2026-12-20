@@ -7,6 +7,14 @@
       "predeploy": [
         "npm --prefix functions run build"
       ]
+    },
+    {
+      "source": "functions-testers",
+      "codebase": "testers",
+      "runtime": "nodejs22",
+      "predeploy": [
+        "npm --prefix functions-testers run build"
+      ]
     }
   ],
   "firestore": {
@@ -41,6 +49,13 @@
         {
           "source": "/delete-account",
           "destination": "/delete-account.html"
+        },
+        {
+          "source": "/api/tester-signup",
+          "function": {
+            "functionId": "testerSignup",
+            "region": "europe-west1"
+          }
         },
         {
           "source": "/handover",
