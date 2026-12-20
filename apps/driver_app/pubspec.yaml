@@ -108,3 +108,5 @@ flutter:
 # NMEA listener) that froze the app on "use my current location".
 dependency_overrides:
   geolocator_android: 5.2.1
+  # GoogleSignIn 7.x pods match Firebase iOS 10.25 (GoogleSignIn 8 needs newer GoogleUtilities/RecaptchaInterop).
+  google_sign_in_ios: 5.8.1
