@@ -51,6 +51,8 @@
 	<false/>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Snako Partner uses your location to place your store at its exact position on the map.</string>
+	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+	<string>Snako Partner uses your location to place your store at its exact position on the map. Your location is only used while you are using the app.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>Snako Partner uses the camera so you can take photos of your store and menu items.</string>
 	<key>NSPhotoLibraryUsageDescription</key>

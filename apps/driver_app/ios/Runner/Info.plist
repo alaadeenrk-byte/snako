@@ -51,6 +51,8 @@
 	<false/>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Snako Driver uses your location while you are online to share your live position with the customer and store and to guide you to pickup and drop-off points.</string>
+	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+	<string>Snako Driver uses your location while you are online to share your live position with the customer and store and to guide you to pickup and drop-off points. Location is not used when you are offline.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>Snako Driver uses the camera to take photos of your documents and to scan order QR codes.</string>
 	<key>NSPhotoLibraryUsageDescription</key>

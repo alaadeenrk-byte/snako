@@ -51,6 +51,8 @@
 	<false/>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Snako uses your location to show nearby restaurants and shops and to deliver your order to the right address.</string>
+	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+	<string>Snako uses your location to show nearby restaurants and shops and to deliver your order to the right address. Your location is only used while you are using the app.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>Snako uses the camera so you can take a profile photo.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
