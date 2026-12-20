@@ -1,0 +1,137 @@
+# Temporary App Store signing for CI, through the App Store Connect API.
+#
+#   ruby asc_signing.rb setup <bundle id>   creates an Apple Distribution
+#       certificate (key made here, never leaves the runner) and an App Store
+#       provisioning profile, installs both, and writes PROFILE_NAME,
+#       CERT_ID and PROFILE_ID to $GITHUB_ENV.
+#   ruby asc_signing.rb cleanup             deletes that profile and revokes
+#       that certificate. Builds already uploaded keep working.
+#
+# Reads ASC_KEY_ID, ASC_ISSUER_ID and the key file
+# $RUNNER_TEMP/asc/AuthKey_$ASC_KEY_ID.p8 (written by the workflow).
+require "openssl"
+require "net/http"
+require "json"
+require "base64"
+require "fileutils"
+
+KEY_ID = ENV.fetch("ASC_KEY_ID")
+ISSUER = ENV.fetch("ASC_ISSUER_ID")
+TMP = ENV.fetch("RUNNER_TEMP")
+KEY_PATH = File.join(TMP, "asc", "AuthKey_#{KEY_ID}.p8")
+API = "https://api.appstoreconnect.apple.com"
+
+def b64url(data)
+  Base64.urlsafe_encode64(data).delete("=")
+end
+
+def token
+  key = OpenSSL::PKey::EC.new(File.read(KEY_PATH))
+  header = b64url({ alg: "ES256", kid: KEY_ID, typ: "JWT" }.to_json)
+  now = Time.now.to_i
+  payload = b64url({ iss: ISSUER, iat: now, exp: now + 900, aud: "appstoreconnect-v1" }.to_json)
+  input = "#{header}.#{payload}"
+  der = key.dsa_sign_asn1(OpenSSL::Digest::SHA256.digest(input))
+  seq = OpenSSL::ASN1.decode(der)
+  raw = seq.value.map { |i| i.value.to_s(2).rjust(32, "\x00".b)[-32..] }.join
+  "#{input}.#{b64url(raw)}"
+end
+
+def api(method, path, body = nil)
+  uri = URI(API + path)
+  req = { get: Net::HTTP::Get, post: Net::HTTP::Post, delete: Net::HTTP::Delete }[method].new(uri)
+  req["Authorization"] = "Bearer #{token}"
+  req["Content-Type"] = "application/json"
+  req.body = body.to_json if body
+  res = Net::HTTP.start(uri.host, uri.port, use_ssl: true) { |h| h.request(req) }
+  unless res.code.to_i.between?(200, 299)
+    abort "App Store Connect API #{method.upcase} #{path} failed: #{res.code} #{res.body}"
+  end
+  res.body.to_s.empty? ? {} : JSON.parse(res.body)
+end
+
+def env_out(name, value)
+  File.open(ENV.fetch("GITHUB_ENV"), "a") { |f| f.puts "#{name}=#{value}" }
+end
+
+def setup(bundle)
+  stamp = Time.now.utc.strftime("%Y%m%d%H%M%S")
+
+  # 1. Certificate: private key and CSR made here.
+  rsa = OpenSSL::PKey::RSA.new(2048)
+  csr = OpenSSL::X509::Request.new
+  csr.version = 0
+  csr.subject = OpenSSL::X509::Name.parse("/CN=Snako CI #{stamp}/O=Snako")
+  csr.public_key = rsa.public_key
+  csr.sign(rsa, OpenSSL::Digest::SHA256.new)
+  cert = api(:post, "/v1/certificates", {
+    data: { type: "certificates", attributes: { certificateType: "DISTRIBUTION", csrContent: csr.to_pem } }
+  })["data"]
+  cert_id = cert["id"]
+  env_out("CERT_ID", cert_id)
+  x509 = OpenSSL::X509::Certificate.new(Base64.decode64(cert["attributes"]["certificateContent"]))
+
+  # 2. Import into a temporary keychain that codesign will search.
+  pass = OpenSSL::Random.random_bytes(12).unpack1("H*")
+  p12_path = File.join(TMP, "dist.p12")
+  File.binwrite(p12_path, OpenSSL::PKCS12.create(pass, "Snako CI", rsa, x509).to_der)
+  kc = File.join(TMP, "signing.keychain-db")
+  sh = lambda { |*cmd| system(*cmd) or abort("command failed: #{cmd.first} #{cmd[1]}") }
+  sh.call("security", "create-keychain", "-p", pass, kc)
+  sh.call("security", "set-keychain-settings", "-lut", "21600", kc)
+  sh.call("security", "unlock-keychain", "-p", pass, kc)
+  sh.call("security", "import", p12_path, "-k", kc, "-P", pass, "-T", "/usr/bin/codesign", "-T", "/usr/bin/security")
+  sh.call("security", "set-key-partition-list", "-S", "apple-tool:,apple:,codesign:", "-s", "-k", pass, kc, out: File::NULL)
+  existing = `security list-keychains -d user`.split.map { |k| k.delete('"') }
+  sh.call("security", "list-keychains", "-d", "user", "-s", kc, *existing)
+  File.delete(p12_path)
+
+  # 3. App Store profile for the bundle ID with that certificate.
+  ids = api(:get, "/v1/bundleIds?filter[identifier]=#{bundle}&limit=200")["data"]
+  bid = ids.find { |b| b["attributes"]["identifier"] == bundle } or abort "Bundle ID #{bundle} not found"
+  name = "Snako CI #{bundle} #{stamp}"
+  prof = api(:post, "/v1/profiles", {
+    data: {
+      type: "profiles",
+      attributes: { name: name, profileType: "IOS_APP_STORE" },
+      relationships: {
+        bundleId: { data: { type: "bundleIds", id: bid["id"] } },
+        certificates: { data: [{ type: "certificates", id: cert_id }] }
+      }
+    }
+  })["data"]
+  env_out("PROFILE_ID", prof["id"])
+  content = Base64.decode64(prof["attributes"]["profileContent"])
+  uuid = prof["attributes"]["uuid"]
+  [File.expand_path("~/Library/MobileDevice/Provisioning Profiles"),
+   File.expand_path("~/Library/Developer/Xcode/UserData/Provisioning Profiles")].each do |dir|
+    FileUtils.mkdir_p(dir)
+    File.binwrite(File.join(dir, "#{uuid}.mobileprovision"), content)
+  end
+  env_out("PROFILE_NAME", name)
+  puts "Signing ready: certificate #{cert_id}, profile \"#{name}\" (#{uuid})"
+end
+
+def try_delete(path)
+  api(:delete, path)
+rescue SystemExit, StandardError => e
+  warn "could not delete #{path}: #{e.message}"
+end
+
+def cleanup
+  if (p = ENV["PROFILE_ID"]) && !p.empty?
+    try_delete("/v1/profiles/#{p}")
+  end
+  if (c = ENV["CERT_ID"]) && !c.empty?
+    try_delete("/v1/certificates/#{c}")
+  end
+  kc = File.join(TMP, "signing.keychain-db")
+  system("security", "delete-keychain", kc) if File.exist?(kc)
+  puts "Temporary signing removed."
+end
+
+case ARGV[0]
+when "setup" then setup(ARGV.fetch(1))
+when "cleanup" then cleanup
+else abort "usage: asc_signing.rb setup <bundle id> | cleanup"
+end

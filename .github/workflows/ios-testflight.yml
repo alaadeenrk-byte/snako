@@ -142,26 +142,28 @@ jobs:
           # Writes Generated.xcconfig (version, build number, Dart release flags); the archive step compiles.
           flutter build ios --release --config-only --no-codesign --build-number="$BUILD"
 
-      - name: Archive with automatic signing
+      - name: Create temporary App Store signing
         if: steps.pick.outputs.run == 'true' && inputs.upload
-        working-directory: ${{ matrix.dir }}/ios
         env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: ruby .github/scripts/asc_signing.rb setup "${{ matrix.bundle }}"
+
+      - name: Archive with App Store signing
+        if: steps.pick.outputs.run == 'true' && inputs.upload
+        working-directory: ${{ matrix.dir }}/ios
         run: |
           set -o pipefail
+          # Release push entitlement, and manual distribution signing on the Runner target only.
+          perl -pi -e 's|<string>development</string>|<string>production</string>|' Runner/Runner.entitlements
+          perl -pi -e 's|^(\t+)CODE_SIGN_ENTITLEMENTS = Runner/Runner.entitlements;|$1CODE_SIGN_ENTITLEMENTS = Runner/Runner.entitlements;\n$1CODE_SIGN_STYLE = Manual;\n$1DEVELOPMENT_TEAM = $ENV{TEAM_ID};\n$1PROVISIONING_PROFILE_SPECIFIER = "$ENV{PROFILE_NAME}";\n$1"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "Apple Distribution";|' Runner.xcodeproj/project.pbxproj
+          grep -c "PROVISIONING_PROFILE_SPECIFIER" Runner.xcodeproj/project.pbxproj
           xcodebuild -workspace Runner.xcworkspace -scheme Runner \
             -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' \
             -archivePath "$RUNNER_TEMP/Runner.xcarchive" \
-            DEVELOPMENT_TEAM="$TEAM_ID" CODE_SIGN_STYLE=Automatic \
-            CODE_SIGN_IDENTITY="Apple Distribution" \
-            -allowProvisioningUpdates \
-            -authenticationKeyPath "$RUNNER_TEMP/asc/AuthKey_$ASC_KEY_ID.p8" \
-            -authenticationKeyID "$ASC_KEY_ID" \
-            -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
             archive | tail -40
 
-      - name: Sign and upload to App Store Connect
+      - name: Upload to App Store Connect
         if: steps.pick.outputs.run == 'true' && inputs.upload
         env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
@@ -175,7 +177,12 @@ jobs:
             <key>method</key><string>app-store-connect</string>
             <key>destination</key><string>upload</string>
             <key>teamID</key><string>$TEAM_ID</string>
-            <key>signingStyle</key><string>automatic</string>
+            <key>signingStyle</key><string>manual</string>
+            <key>signingCertificate</key><string>Apple Distribution</string>
+            <key>provisioningProfiles</key>
+            <dict>
+              <key>${{ matrix.bundle }}</key><string>$PROFILE_NAME</string>
+            </dict>
             <key>uploadSymbols</key><true/>
             <key>manageAppVersionAndBuildNumber</key><false/>
           </dict>
@@ -185,11 +192,18 @@ jobs:
             -archivePath "$RUNNER_TEMP/Runner.xcarchive" \
             -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" \
             -exportPath "$RUNNER_TEMP/export" \
-            -allowProvisioningUpdates \
             -authenticationKeyPath "$RUNNER_TEMP/asc/AuthKey_$ASC_KEY_ID.p8" \
             -authenticationKeyID "$ASC_KEY_ID" \
             -authenticationKeyIssuerID "$ASC_ISSUER_ID"
           echo "### ${{ matrix.name }} build $BUILD uploaded to App Store Connect" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Remove temporary signing
+        if: always() && steps.pick.outputs.run == 'true' && inputs.upload
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: |
+          if [ -f "$RUNNER_TEMP/asc/AuthKey_$ASC_KEY_ID.p8" ]; then ruby .github/scripts/asc_signing.rb cleanup; fi
 
       - name: Remove the key
         if: always()
