@@ -37,6 +37,9 @@ jobs:
     timeout-minutes: 90
     strategy:
       fail-fast: false
+      # one at a time: each job makes a temporary distribution certificate and
+      # Apple caps how many can exist at once (409 when jobs overlap)
+      max-parallel: 1
       matrix:
         include:
           - key: customer
