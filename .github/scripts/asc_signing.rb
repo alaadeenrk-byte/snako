@@ -73,18 +73,28 @@ def setup(bundle)
 
   # 2. Import into a temporary keychain that codesign will search.
   pass = OpenSSL::Random.random_bytes(12).unpack1("H*")
-  p12_path = File.join(TMP, "dist.p12")
-  File.binwrite(p12_path, OpenSSL::PKCS12.create(pass, "Snako CI", rsa, x509).to_der)
+  # Key and certificate go in as separate files: macOS "security" cannot read
+  # PKCS#12 files written by OpenSSL 3.
+  key_path = File.join(TMP, "dist-key.pem")
+  cert_path = File.join(TMP, "dist-cert.cer")
+  File.write(key_path, rsa.to_pem)
+  File.binwrite(cert_path, x509.to_der)
   kc = File.join(TMP, "signing.keychain-db")
   sh = lambda { |*cmd| system(*cmd) or abort("command failed: #{cmd.first} #{cmd[1]}") }
   sh.call("security", "create-keychain", "-p", pass, kc)
   sh.call("security", "set-keychain-settings", "-lut", "21600", kc)
   sh.call("security", "unlock-keychain", "-p", pass, kc)
-  sh.call("security", "import", p12_path, "-k", kc, "-P", pass, "-T", "/usr/bin/codesign", "-T", "/usr/bin/security")
+  sh.call("security", "import", key_path, "-k", kc, "-t", "priv", "-f", "openssl", "-T", "/usr/bin/codesign", "-T", "/usr/bin/security")
+  sh.call("security", "import", cert_path, "-k", kc, "-t", "cert", "-f", "x509")
+  wwdr = File.join(TMP, "AppleWWDRCAG3.cer")
+  if system("curl", "-fsSL", "-o", wwdr, "https://www.apple.com/certificateauthority/AppleWWDRCAG3.cer")
+    system("security", "import", wwdr, "-k", kc, "-t", "cert", "-f", "x509")
+  end
   sh.call("security", "set-key-partition-list", "-S", "apple-tool:,apple:,codesign:", "-s", "-k", pass, kc, out: File::NULL)
   existing = `security list-keychains -d user`.split.map { |k| k.delete('"') }
   sh.call("security", "list-keychains", "-d", "user", "-s", kc, *existing)
-  File.delete(p12_path)
+  File.delete(key_path, cert_path)
+  system("security", "find-identity", "-v", "-p", "codesigning", kc)
 
   # 3. App Store profile for the bundle ID with that certificate.
   ids = api(:get, "/v1/bundleIds?filter[identifier]=#{bundle}&limit=200")["data"]
