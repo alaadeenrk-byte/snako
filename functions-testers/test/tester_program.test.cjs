@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const {generateKeyPairSync, verify} = require('node:crypto');
 const {
   normalizeEmail, parseSignup, signupId, planFor, ascToken, addTestFlightTester,
-  overLimit, TESTFLIGHT_APP,
+  overLimit, TESTFLIGHT_APP, mergeProgram, DEFAULT_PROGRAM,
 } = require('../lib/tester_program.js');
 
 test('emails are trimmed, lower-cased and checked', () => {
@@ -110,4 +110,26 @@ test('five sign-ups a day per email', () => {
   assert.equal(overLimit([now - 1, now - 2, now - 3, now - 4], now), false);
   assert.equal(overLimit([now - 1, now - 2, now - 3, now - 4, now - 5], now), true);
   assert.equal(overLimit(Array(9).fill(now - 2 * 86400000), now), false);
+});
+
+test('built-in settings turn on iPhone and Android for every app', () => {
+  const cfg = mergeProgram(DEFAULT_PROGRAM, undefined);
+  for (const app of ['customer', 'driver', 'partner']) {
+    const ios = planFor(cfg, app, 'ios');
+    assert.equal(ios.enabled, true);
+    assert.equal(ios.next, 'testflight_email');
+    assert.match(ios.betaGroupId, /^[0-9a-f-]{36}$/);
+    const android = planFor(cfg, app, 'android');
+    assert.deepEqual([android.enabled, android.next, android.redirect],
+      [true, 'join_group', 'https://groups.google.com/g/snako-testers']);
+  }
+});
+
+test('Firestore settings override the built-in ones field by field', () => {
+  const cfg = mergeProgram(DEFAULT_PROGRAM, {driver: {android: {enabled: false}}, customer: {ios: {publicLink: 'https://testflight.apple.com/join/abc'}}});
+  assert.equal(planFor(cfg, 'driver', 'android').enabled, false);
+  assert.equal(planFor(cfg, 'driver', 'ios').enabled, true);
+  const c = planFor(cfg, 'customer', 'ios');
+  assert.deepEqual([c.next, c.redirect, c.betaGroupId], ['testflight_link', 'https://testflight.apple.com/join/abc', '7608f918-e490-4c41-a16f-f0db6d0c8453']);
+  assert.equal(planFor(mergeProgram(DEFAULT_PROGRAM, 'junk'), 'partner', 'android').enabled, true);
 });

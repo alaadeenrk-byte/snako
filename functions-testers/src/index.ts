@@ -15,6 +15,8 @@ import {
   overLimit,
   parseSignup,
   planFor,
+  mergeProgram,
+  DEFAULT_PROGRAM,
   signupId,
   type Fetch,
   type ProgramConfig,
@@ -60,7 +62,8 @@ export const testerSignup = onRequest(
 
     const db = getFirestore();
     const configSnap = await db.doc('config/tester_program').get();
-    const plan = planFor((configSnap.data() || {}) as ProgramConfig, input.app, input.platform);
+    const config = mergeProgram(DEFAULT_PROGRAM, configSnap.data() as ProgramConfig | undefined);
+    const plan = planFor(config, input.app, input.platform);
     const ref = db.collection('tester_signups').doc(signupId(input));
     const now = Date.now();
 

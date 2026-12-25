@@ -181,3 +181,38 @@ export function overLimit(attempts: number[] | undefined, nowMs: number): boolea
   const recent = (attempts || []).filter((t) => nowMs - t < 24 * 3600 * 1000);
   return recent.length >= MAX_ATTEMPTS_PER_DAY;
 }
+
+// ---- Built-in program settings ---------------------------------------------
+// Used when Firestore `config/tester_program` is missing or leaves a field
+// out. A Firestore value always wins, so links can still change without a
+// redeploy.
+const TESTER_GROUP = 'https://groups.google.com/g/snako-testers';
+
+export const DEFAULT_PROGRAM: ProgramConfig = {
+  customer: {
+    ios: {enabled: true, betaGroupId: '7608f918-e490-4c41-a16f-f0db6d0c8453'},
+    android: {enabled: true, groupUrl: TESTER_GROUP},
+  },
+  driver: {
+    ios: {enabled: true, betaGroupId: '57eb0b29-7e6e-4cf1-a3ef-9585ae6e31ed'},
+    android: {enabled: true, groupUrl: TESTER_GROUP},
+  },
+  partner: {
+    ios: {enabled: true, betaGroupId: '388a9c4a-6d8a-4f2c-9f70-46e8f85eb2c1'},
+    android: {enabled: true, groupUrl: TESTER_GROUP},
+  },
+};
+
+// Firestore settings laid over the built-in ones, field by field.
+export function mergeProgram(base: ProgramConfig, override: ProgramConfig | undefined): ProgramConfig {
+  const out: ProgramConfig = {};
+  for (const app of APP_KEYS) {
+    const b = base[app] || {};
+    const o = (override && typeof override === 'object' ? override[app] : undefined) || {};
+    out[app] = {
+      ios: {...(b.ios || {}), ...(o.ios || {})},
+      android: {...(b.android || {}), ...(o.android || {})},
+    };
+  }
+  return out;
+}
