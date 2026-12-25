@@ -190,15 +190,15 @@ const TESTER_GROUP = 'https://groups.google.com/g/snako-testers';
 
 export const DEFAULT_PROGRAM: ProgramConfig = {
   customer: {
-    ios: {enabled: true, betaGroupId: '7608f918-e490-4c41-a16f-f0db6d0c8453'},
+    ios: {enabled: true, betaGroupId: '7608f918-e490-4c41-a16f-f0db6d0c8453', publicLink: 'https://testflight.apple.com/join/tJ3FHxvU'},
     android: {enabled: true, groupUrl: TESTER_GROUP},
   },
   driver: {
-    ios: {enabled: true, betaGroupId: '57eb0b29-7e6e-4cf1-a3ef-9585ae6e31ed'},
+    ios: {enabled: true, betaGroupId: '57eb0b29-7e6e-4cf1-a3ef-9585ae6e31ed', publicLink: 'https://testflight.apple.com/join/JMQ5gE9s'},
     android: {enabled: true, groupUrl: TESTER_GROUP},
   },
   partner: {
-    ios: {enabled: true, betaGroupId: '388a9c4a-6d8a-4f2c-9f70-46e8f85eb2c1'},
+    ios: {enabled: true, betaGroupId: '388a9c4a-6d8a-4f2c-9f70-46e8f85eb2c1', publicLink: 'https://testflight.apple.com/join/2Z9cQwQZ'},
     android: {enabled: true, groupUrl: TESTER_GROUP},
   },
 };

@@ -117,7 +117,8 @@ test('built-in settings turn on iPhone and Android for every app', () => {
   for (const app of ['customer', 'driver', 'partner']) {
     const ios = planFor(cfg, app, 'ios');
     assert.equal(ios.enabled, true);
-    assert.equal(ios.next, 'testflight_email');
+    assert.equal(ios.next, 'testflight_link');
+    assert.match(ios.redirect, /^https:\/\/testflight\.apple\.com\/join\/[A-Za-z0-9]{8}$/);
     assert.match(ios.betaGroupId, /^[0-9a-f-]{36}$/);
     const android = planFor(cfg, app, 'android');
     assert.deepEqual([android.enabled, android.next, android.redirect],
