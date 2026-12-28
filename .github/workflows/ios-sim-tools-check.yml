@@ -1,0 +1,65 @@
+# Quick check (about 5 minutes): which tools can pre-allow notifications or
+# press Apple's permission pop-ups on GitHub's Mac simulators. Used to make
+# the new-user journey test in ios-testflight.yml pass on iPhone.
+name: iOS simulator tools check
+
+on:
+  workflow_dispatch:
+    inputs:
+      runner:
+        description: GitHub Mac machine
+        type: choice
+        options: [macos-15, macos-26, macos-15-intel]
+        default: macos-26
+
+jobs:
+  check:
+    runs-on: ${{ inputs.runner }}
+    timeout-minutes: 25
+    steps:
+      - name: Pick the newest Xcode and boot an iPhone simulator
+        run: |
+          XC=$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)
+          sudo xcode-select -s "$XC"
+          xcodebuild -version
+          sw_vers
+          UDID=$(xcrun simctl list devices available -j | /usr/bin/python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print([x['udid'] for r,l in d.items() if 'iOS' in r for x in l if x['name'].startswith('iPhone')][-1])")
+          xcrun simctl boot "$UDID"
+          xcrun simctl bootstatus "$UDID" -b
+          open -a Simulator --args -CurrentDeviceUDID "$UDID" || true
+          sleep 10
+          echo "SIM_UDID=$UDID" >> "$GITHUB_ENV"
+
+      - name: "A: applesimutils"
+        continue-on-error: true
+        run: |
+          brew tap wix/brew
+          brew install wix/brew/applesimutils
+          applesimutils --version
+          applesimutils --byId "$SIM_UDID" --bundle com.apple.mobilesafari --setPermissions "notifications=YES"
+          echo "RESULT A: applesimutils works"
+
+      - name: "B: AppleScript can press buttons in the Simulator window"
+        continue-on-error: true
+        run: |
+          osascript -e 'tell application "System Events" to tell process "Simulator" to get name of every window'
+          osascript -e 'tell application "System Events" to tell process "Simulator" to get entire contents of window 1' | head -c 2000
+          echo "RESULT B: AppleScript UI access works"
+
+      - name: "C: idb"
+        continue-on-error: true
+        run: |
+          brew tap facebook/fb
+          brew install idb-companion
+          python3 -m pip install --break-system-packages fb-idb || pipx install fb-idb
+          idb connect "$SIM_UDID" || true
+          idb ui describe-all --udid "$SIM_UDID" | head -c 2000
+          echo "RESULT C: idb works"
+
+      - name: "D: notification permission file in the simulator"
+        continue-on-error: true
+        run: |
+          D=~/Library/Developer/CoreSimulator/Devices/$SIM_UDID/data/Library
+          ls -la "$D/BulletinBoard" || true
+          find "$D" -maxdepth 3 \( -iname "*bulletin*" -o -iname "*usernotification*" \) | head -20
+          ls -la "$D/UserNotifications" 2>/dev/null | head || true
