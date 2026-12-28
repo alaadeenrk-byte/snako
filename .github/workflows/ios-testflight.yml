@@ -137,6 +137,72 @@ jobs:
           fi
           xcrun simctl io "$SIM_UDID" screenshot "$RUNNER_TEMP/shots/${{ matrix.key }}_map.png" || true
 
+      # ---- New-user journey on the simulator, against local Firebase
+      # emulators on this Mac (never the real database): sign up,
+      # permissions, approval, store setup / address with the map, every tab.
+      - uses: actions/setup-java@v4
+        if: steps.pick.outputs.run == 'true' && inputs.simulator_test
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: actions/setup-node@v4
+        if: steps.pick.outputs.run == 'true' && inputs.simulator_test
+        with:
+          node-version: '22'
+
+      - name: Start the local Firebase test server
+        if: steps.pick.outputs.run == 'true' && inputs.simulator_test
+        run: |
+          set -e
+          npm ci --prefix functions --no-audit --no-fund
+          npm --prefix functions run build
+          # Stand-in value: the real key never leaves the developer's PC.
+          [ -f functions/.secret.local ] || echo "ROUTES_API_KEY=ci-placeholder" > functions/.secret.local
+          nohup npx -y firebase-tools@15 emulators:start --config firebase.e2e.json \
+            --only auth,firestore,functions --project food-delivery-mvp-2026 \
+            > "$RUNNER_TEMP/fbemu.log" 2>&1 &
+          for i in $(seq 1 120); do
+            grep -q "All emulators ready" "$RUNNER_TEMP/fbemu.log" && break
+            sleep 2
+          done
+          if ! grep -q "All emulators ready" "$RUNNER_TEMP/fbemu.log"; then
+            tail -40 "$RUNNER_TEMP/fbemu.log"; echo "::error::Firebase emulators did not start"; exit 1
+          fi
+          echo "Firebase emulators ready."
+
+      - name: New-user journey test on the simulator
+        id: e2e
+        if: steps.pick.outputs.run == 'true' && inputs.simulator_test
+        continue-on-error: true
+        working-directory: ${{ matrix.dir }}
+        run: |
+          set -o pipefail
+          # Apple's notification pop-up cannot be pressed by the test, so allow
+          # notifications (and location) for the app beforehand.
+          brew tap wix/brew >/dev/null 2>&1 && brew install applesimutils >/dev/null 2>&1 || true
+          applesimutils --byId "$SIM_UDID" --bundle "${{ matrix.bundle }}" \
+            --setPermissions "notifications=YES,location=always" || echo "::warning::applesimutils could not pre-allow notifications"
+          xcrun simctl privacy "$SIM_UDID" grant location-always "${{ matrix.bundle }}" || true
+          xcrun simctl location "$SIM_UDID" set 36.7538,3.0588
+          code=0
+          flutter test integration_test/e2e_test.dart -d "$SIM_UDID" --reporter expanded \
+            --dart-define=USE_FIREBASE_EMULATOR=true --dart-define=AUTH_EMULATOR_PORT=9199 \
+            --dart-define=FIRESTORE_EMULATOR_PORT=8186 --dart-define=FUNCTIONS_EMULATOR_PORT=5011 \
+            2>&1 | tee "$RUNNER_TEMP/e2e.log" || code=$?
+          xcrun simctl io "$SIM_UDID" screenshot "$RUNNER_TEMP/shots/${{ matrix.key }}_e2e_end.png" || true
+          {
+            echo "### ${{ matrix.name }}: new-user journey on the iPhone simulator"
+            echo '```'
+            grep -E "SCREEN \((after tapping|home|setup|address|dashboard|after setup)|address filled|NOTE|All tests passed|Some tests failed|was thrown" "$RUNNER_TEMP/e2e.log" | cut -c1-220 | tail -40
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit $code
+
+      - name: Report the journey test result
+        if: steps.pick.outputs.run == 'true' && inputs.simulator_test && steps.e2e.outcome == 'failure'
+        run: echo "::warning::${{ matrix.name }} new-user journey test failed on the iPhone simulator (see the step log and summary). The upload still runs."
+
       - name: Save the simulator screenshot
         if: always() && steps.pick.outputs.run == 'true' && inputs.simulator_test
         uses: actions/upload-artifact@v4
