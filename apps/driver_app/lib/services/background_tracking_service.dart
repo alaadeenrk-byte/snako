@@ -41,7 +41,7 @@ class BackgroundTrackingService {
         initialNotificationTitle: 'Location Tracking',
         initialNotificationContent: 'Tracking driver location...',
       ),
-      iosConfiguration: IosConfiguration(),
+      iosConfiguration: IosConfiguration(autoStart: false),
     );
   }
 

@@ -113,6 +113,24 @@ jobs:
             exit 1
           fi
           echo "${{ matrix.name }} started and is still running."
+          echo "SIM_UDID=$UDID" >> "$GITHUB_ENV"
+
+      # ---- Location test: opens the Google map picker and reads the GPS inside
+      # the real app (the step that crashed Snako Partner on iPhone).
+      - name: Map and location test on the simulator
+        if: steps.pick.outputs.run == 'true' && inputs.simulator_test
+        working-directory: ${{ matrix.dir }}
+        run: |
+          set -e
+          xcrun simctl location "$SIM_UDID" set 36.7538,3.0588
+          xcrun simctl privacy "$SIM_UDID" grant location-always "${{ matrix.bundle }}" || \
+            xcrun simctl privacy "$SIM_UDID" grant location "${{ matrix.bundle }}"
+          if ! flutter test integration_test/location_test.dart -d "$SIM_UDID" --reporter expanded; then
+            echo "::error::${{ matrix.name }} failed the map and location test"
+            xcrun simctl spawn "$SIM_UDID" log show --last 5m --predicate 'process == "Runner"' | grep -i -E "exception|fatal|terminat|GMS|crash" | tail -60 || true
+            exit 1
+          fi
+          xcrun simctl io "$SIM_UDID" screenshot "$RUNNER_TEMP/shots/${{ matrix.key }}_map.png" || true
 
       - name: Save the simulator screenshot
         if: always() && steps.pick.outputs.run == 'true' && inputs.simulator_test
