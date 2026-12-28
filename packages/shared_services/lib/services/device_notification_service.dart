@@ -6,13 +6,14 @@ import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart'
-    show defaultTargetPlatform, kIsWeb, debugPrint;
+    show TargetPlatform, defaultTargetPlatform, kIsWeb, debugPrint;
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'notification_tap_router.dart';
 import 'web_app_badge.dart';
 import 'web_system_notifications.dart';
 import 'device_profile.dart';
 import 'admin_session.dart';
+import 'firebase_emulator.dart' show useFirebaseEmulator;
 
 /// Registers this installation with FCM and handles foreground/tap behavior.
 class DeviceNotificationService {
@@ -170,9 +171,7 @@ class DeviceNotificationService {
     if (kIsWeb && _vapidKey.isEmpty) {
       throw StateError('Web Push VAPID key is not configured.');
     }
-    final token = await _messaging.getToken(
-      vapidKey: kIsWeb && _vapidKey.isNotEmpty ? _vapidKey : null,
-    );
+    final token = await _deviceToken();
     if (token == null || token.isEmpty) {
       if (kIsWeb && _vapidKey.isEmpty)
         throw StateError('Web Push VAPID key is not configured.');
@@ -195,6 +194,39 @@ class DeviceNotificationService {
         'platform': kIsWeb ? 'web' : defaultTargetPlatform.name.toLowerCase(),
       });
     });
+  }
+
+  /// The FCM token for this device. On an iPhone, Apple's push token can
+  /// arrive a few seconds after the user allows notifications, and FCM
+  /// fails until it does, so wait for it instead of failing right away.
+  static Future<String?> _deviceToken() async {
+    final apple = !kIsWeb &&
+        (defaultTargetPlatform == TargetPlatform.iOS ||
+            defaultTargetPlatform == TargetPlatform.macOS);
+    Object? lastError;
+    for (var attempt = 0; attempt < (apple ? 8 : 2); attempt++) {
+      try {
+        if (apple && await _messaging.getAPNSToken() == null) {
+          throw StateError('Apple has not given this device a push token yet.');
+        }
+        final token = await _messaging.getToken(
+          vapidKey: kIsWeb && _vapidKey.isNotEmpty ? _vapidKey : null,
+        );
+        if (token != null && token.isNotEmpty) return token;
+      } catch (error) {
+        lastError = error;
+      }
+      await Future<void>.delayed(const Duration(milliseconds: 1500));
+    }
+    // Test builds against the local Firebase emulators only (never set in
+    // store builds): simulators cannot get a real push token, so use a
+    // stand-in that the local test server accepts.
+    if (useFirebaseEmulator) {
+      final uid = FirebaseAuth.instance.currentUser?.uid ?? 'device';
+      return 'emulator-test-device-token-$uid-'.padRight(96, 'x');
+    }
+    if (lastError != null) throw lastError;
+    return null;
   }
 
   static Future<void> unregisterCurrentUser() async {
