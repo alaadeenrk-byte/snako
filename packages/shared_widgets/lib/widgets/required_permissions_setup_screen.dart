@@ -105,7 +105,13 @@ class _RequiredPermissionsSetupScreenState
       _error = null;
     });
     try {
-      final permission = await _location.requestPermission();
+      // Ask only when not allowed yet: on iPhone, asking again while location
+      // is already allowed can wait forever for an answer that never comes.
+      var permission = await _location.checkPermission();
+      if (permission != LocationPermission.whileInUse &&
+          permission != LocationPermission.always) {
+        permission = await _location.requestPermission();
+      }
       if (permission != LocationPermission.whileInUse &&
           permission != LocationPermission.always) {
         throw StateError('Location access was not granted.');

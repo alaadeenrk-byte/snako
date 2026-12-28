@@ -126,11 +126,18 @@ jobs:
         if: steps.pick.outputs.run == 'true' && inputs.simulator_test
         working-directory: ${{ matrix.dir }}
         run: |
-          set -e
+          set -eo pipefail
           xcrun simctl location "$SIM_UDID" set 36.7538,3.0588
           xcrun simctl privacy "$SIM_UDID" grant location-always "${{ matrix.bundle }}" || \
             xcrun simctl privacy "$SIM_UDID" grant location "${{ matrix.bundle }}"
-          if ! flutter test integration_test/location_test.dart -d "$SIM_UDID" --reporter expanded; then
+          # One retry when the simulator fails to connect (a known Xcode glitch).
+          ok=0
+          for attempt in 1 2; do
+            if flutter test integration_test/location_test.dart -d "$SIM_UDID" --reporter expanded 2>&1 | tee "$RUNNER_TEMP/map.log"; then ok=1; break; fi
+            grep -q "Error waiting for a debug connection" "$RUNNER_TEMP/map.log" || break
+            echo "Simulator did not connect; trying again."
+          done
+          if [ "$ok" != 1 ]; then
             echo "::error::${{ matrix.name }} failed the map and location test"
             xcrun simctl spawn "$SIM_UDID" log show --last 5m --predicate 'process == "Runner"' | grep -i -E "exception|fatal|terminat|GMS|crash" | tail -60 || true
             exit 1
@@ -185,11 +192,26 @@ jobs:
             --setPermissions "notifications=YES,location=always" || { echo "::error::applesimutils could not pre-allow notifications"; exit 1; }
           xcrun simctl privacy "$SIM_UDID" grant location-always "${{ matrix.bundle }}" || true
           xcrun simctl location "$SIM_UDID" set 36.7538,3.0588
-          code=0
-          flutter test integration_test/e2e_test.dart -d "$SIM_UDID" --reporter expanded \
-            --dart-define=USE_FIREBASE_EMULATOR=true --dart-define=AUTH_EMULATOR_PORT=9199 \
-            --dart-define=FIRESTORE_EMULATOR_PORT=8186 --dart-define=FUNCTIONS_EMULATOR_PORT=5011 \
-            2>&1 | tee "$RUNNER_TEMP/e2e.log" || code=$?
+          # The test cannot press Apple's location pop-up either: keep granting
+          # location to the app while the test runs (installing it again can
+          # reset the grant, and a grant also answers an open pop-up).
+          ( while true; do
+              xcrun simctl privacy "$SIM_UDID" grant location-always "${{ matrix.bundle }}" >/dev/null 2>&1 || true
+              sleep 2
+            done ) &
+          granter=$!
+          code=1
+          for attempt in 1 2; do
+            code=0
+            flutter test integration_test/e2e_test.dart -d "$SIM_UDID" --reporter expanded \
+              --dart-define=USE_FIREBASE_EMULATOR=true --dart-define=AUTH_EMULATOR_PORT=9199 \
+              --dart-define=FIRESTORE_EMULATOR_PORT=8186 --dart-define=FUNCTIONS_EMULATOR_PORT=5011 \
+              2>&1 | tee "$RUNNER_TEMP/e2e.log" || code=$?
+            [ "$code" = 0 ] && break
+            grep -q "Error waiting for a debug connection" "$RUNNER_TEMP/e2e.log" || break
+            echo "Simulator did not connect; trying again."
+          done
+          kill "$granter" 2>/dev/null || true
           xcrun simctl io "$SIM_UDID" screenshot "$RUNNER_TEMP/shots/${{ matrix.key }}_e2e_end.png" || true
           {
             echo "### ${{ matrix.name }}: new-user journey on the iPhone simulator"
