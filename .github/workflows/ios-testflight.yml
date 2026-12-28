@@ -25,6 +25,11 @@ on:
         description: Run the simulator smoke test first
         type: boolean
         default: true
+      runner:
+        description: GitHub Mac machine (try another when jobs wait for a runner)
+        type: choice
+        options: [macos-15, macos-15-intel, macos-26]
+        default: macos-15
 
 env:
   FLUTTER_VERSION: 3.35.7
@@ -33,7 +38,7 @@ env:
 jobs:
   ios:
     name: ${{ matrix.name }}
-    runs-on: macos-15
+    runs-on: ${{ inputs.runner || 'macos-15' }}
     timeout-minutes: 90
     strategy:
       fail-fast: false
