@@ -180,9 +180,9 @@ jobs:
           set -o pipefail
           # Apple's notification pop-up cannot be pressed by the test, so allow
           # notifications (and location) for the app beforehand.
-          brew tap wix/brew >/dev/null 2>&1 && brew install applesimutils >/dev/null 2>&1 || true
+          brew tap wix/brew && brew install wix/brew/applesimutils || { echo "::error::could not install applesimutils"; exit 1; }
           applesimutils --byId "$SIM_UDID" --bundle "${{ matrix.bundle }}" \
-            --setPermissions "notifications=YES,location=always" || echo "::warning::applesimutils could not pre-allow notifications"
+            --setPermissions "notifications=YES,location=always" || { echo "::error::applesimutils could not pre-allow notifications"; exit 1; }
           xcrun simctl privacy "$SIM_UDID" grant location-always "${{ matrix.bundle }}" || true
           xcrun simctl location "$SIM_UDID" set 36.7538,3.0588
           code=0

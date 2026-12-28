@@ -115,12 +115,22 @@ class E2E {
   Future<void> passPermissionScreen() async {
     if (!has('Continue to Snako')) return;
     await shot('permissions');
-    for (var round = 0; round < 4; round++) {
+    // Press every "Allow" and wait for each request to finish (on iPhone,
+    // Apple's pop-up is answered by the test machine), up to 2 minutes.
+    for (var i = 0; i < 120; i++) {
+      if (has('Please wait')) {
+        await pumpFor(1);
+        continue;
+      }
       final allow = find.text('Allow');
-      if (allow.evaluate().isEmpty) break;
-      await tester.ensureVisible(allow.first);
-      await tester.tap(allow.first, warnIfMissed: false);
-      await pumpFor(6);
+      if (allow.evaluate().isNotEmpty) {
+        await tester.ensureVisible(allow.first);
+        await tester.tap(allow.first, warnIfMissed: false);
+        await pumpFor(4);
+        continue;
+      }
+      if (has('Continue to Snako')) break;
+      await pumpFor(1);
     }
     await shot('permissions_allowed');
     await tap('Continue to Snako');
