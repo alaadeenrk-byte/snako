@@ -105,6 +105,10 @@ class DriverProvider extends ChangeNotifier {
                 .set(newDriver.toFirestore());
             _driver = newDriver;
             print('[DriverProvider] Driver document created successfully');
+            // A new driver is in manual mode and online until they switch
+            // off, so set the status to match the switch right away.
+            await applyAvailability();
+            _startAvailabilityTimer();
           } else {
             _error = 'Driver profile not found. Please contact support.';
           }

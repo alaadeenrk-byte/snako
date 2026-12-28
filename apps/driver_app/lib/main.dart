@@ -81,9 +81,6 @@ class DriverApp extends StatelessWidget {
               theme: SnakoTheme.light(),
               darkTheme: SnakoTheme.dark(),
               themeMode: ThemeMode.system,
-              home: LanguageSelectionScreen(
-                homeBuilder: (_) => const SplashScreen(),
-              ),
               // Always start at the splash screen, which sends the user to the
               // right page (and to a link the app was opened with). Restoring
               // #/home directly would leave a back arrow to the splash screen.
