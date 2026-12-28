@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:geolocator/geolocator.dart';
 import 'package:geocoding/geocoding.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -37,9 +38,23 @@ class LocationService {
       throw Exception('Location permissions are permanently denied');
     }
 
-    return await Geolocator.getCurrentPosition(
-      desiredAccuracy: LocationAccuracy.high,
-    );
+    // A GPS fix can take very long indoors or never come; without a limit
+    // the screens waiting on it stay on "Please wait" forever. After the
+    // limit, use the device's last known position when it has one.
+    try {
+      return await Geolocator.getCurrentPosition(
+        desiredAccuracy: LocationAccuracy.high,
+      ).timeout(const Duration(seconds: 20));
+    } on TimeoutException {
+      Position? last;
+      try {
+        last = await Geolocator.getLastKnownPosition();
+      } catch (_) {
+        // Not available on the web.
+      }
+      if (last != null) return last;
+      rethrow;
+    }
   }
 
   // Get address from coordinates

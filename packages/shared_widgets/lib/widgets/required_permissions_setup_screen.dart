@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
@@ -109,8 +110,12 @@ class _RequiredPermissionsSetupScreenState
           permission != LocationPermission.always) {
         throw StateError('Location access was not granted.');
       }
-      // This confirms location access works; coordinates are not stored here.
-      await _location.getCurrentPosition();
+      // Permission is all this step needs (coordinates are not stored here).
+      // Warm up location in the background so later map screens get a fix
+      // sooner, without making the user wait for GPS on this screen.
+      unawaited(
+        _location.getCurrentPosition().then((_) {}, onError: (_) {}),
+      );
       if (!mounted) return;
       setState(() {
         _locationAllowed = true;
