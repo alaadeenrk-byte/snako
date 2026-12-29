@@ -193,3 +193,22 @@ Future<void> fillAddressIfEmpty(E2E e, String fallback) async {
     print('[${e.app}] address filled automatically: $text');
   }
 }
+
+/// Taps "Use my current location" and waits until the pin is placed (the
+/// address field fills) or the app reports a problem. A GPS fix can fail
+/// once, as on a real phone indoors, so it tries up to three times.
+Future<void> useCurrentLocation(E2E e) async {
+  final field = find.widgetWithText(TextField, addressLabel);
+  String current() => field.evaluate().isEmpty
+      ? ''
+      : e.tester.widget<TextField>(field.first).controller?.text.trim() ?? '';
+  for (var attempt = 1; attempt <= 3; attempt++) {
+    await e.tap('Use my current location');
+    for (var i = 0; i < 60; i++) {
+      if (current().isNotEmpty || e.has('Could not find your position')) break;
+      await e.pumpFor(1);
+    }
+    if (!e.has('Could not find your position')) return;
+    print('[${e.app}] NOTE: no GPS position on try $attempt; trying again');
+  }
+}

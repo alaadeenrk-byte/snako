@@ -66,8 +66,7 @@ void main() {
     expect(find.byType(GoogleMap), findsOneWidget);
     await e.enter('Address Title (e.g., Home, Work)', 'Home');
     await e.shot('map_picker');
-    await e.tap('Use my current location');
-    await e.pumpFor(15);
+    await useCurrentLocation(e);
     e.expectNone([
       'not allowed to use your location',
       'Location (GPS) is off',

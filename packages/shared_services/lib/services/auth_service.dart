@@ -691,13 +691,14 @@ class AuthService {
 
     switch (userType) {
       case UserType.restaurant:
+        // Name and phone from sign-up, so the setup form starts filled in.
         final restaurant = Restaurant(
           id: uid,
-          name: '',
+          name: name,
           description: '',
           address: '',
-          phone: '',
-          email: '',
+          phone: phone,
+          email: email,
           deliveryFee: 500.0,
           location: const GeoPoint(0, 0), // Will be updated later
           ownerId: uid,

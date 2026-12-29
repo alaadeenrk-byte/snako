@@ -5,6 +5,7 @@ import 'package:shared_utils/shared_utils.dart';
 import 'package:shared_models/shared_models.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:shared_services/shared_services.dart';
+import '../../providers/auth_provider.dart';
 import '../../providers/restaurant_provider.dart';
 
 class RestaurantSetupScreen extends StatefulWidget {
@@ -41,15 +42,65 @@ class _RestaurantSetupScreenState extends State<RestaurantSetupScreen> {
   @override
   void initState() {
     super.initState();
-    // Set default values
-    // Name and phone were already given at sign-up.
-    final restaurant = context.read<RestaurantProvider>().restaurant;
-    _nameController.text = restaurant?.name ?? '';
-    _phoneController.text = restaurant?.phone ?? '';
+    // Name and phone were already given at sign-up. The restaurant may
+    // still be loading when this screen opens: fill them in when it arrives.
+    _provider = context.read<RestaurantProvider>();
+    _provider.addListener(_prefill);
+    _prefill();
+    if (_provider.restaurant == null) {
+      final user = context.read<AuthProvider>().user;
+      if (user != null) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) _provider.loadRestaurant(user.id);
+        });
+      }
+    }
+  }
+
+  late final RestaurantProvider _provider;
+
+  void _prefill() {
+    if (!mounted) return;
+    final restaurant = _provider.restaurant;
+    if (restaurant == null) return;
+    if (_nameController.text.trim().isEmpty) {
+      _nameController.text = restaurant.name;
+    }
+    if (_phoneController.text.trim().isEmpty) {
+      _phoneController.text = restaurant.phone;
+    }
+    if (!_profileChecked &&
+        (_nameController.text.trim().isEmpty ||
+            _phoneController.text.trim().isEmpty)) {
+      _profileChecked = true;
+      _prefillFromProfile(restaurant.id);
+    }
+  }
+
+  bool _profileChecked = false;
+
+  /// Accounts made before sign-up saved the name on the store: use the
+  /// name and phone from the sign-up profile.
+  Future<void> _prefillFromProfile(String uid) async {
+    try {
+      final profile =
+          (await FirebaseFirestore.instance.collection('users').doc(uid).get())
+              .data();
+      if (!mounted || profile == null) return;
+      if (_nameController.text.trim().isEmpty) {
+        _nameController.text = (profile['name'] as String?) ?? '';
+      }
+      if (_phoneController.text.trim().isEmpty) {
+        _phoneController.text = (profile['phone'] as String?) ?? '';
+      }
+    } catch (_) {
+      // The partner can still type them.
+    }
   }
 
   @override
   void dispose() {
+    _provider.removeListener(_prefill);
     _nameController.dispose();
     _descriptionController.dispose();
     _addressController.dispose();

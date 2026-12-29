@@ -202,20 +202,19 @@ class _AddressPickerScreenState extends State<AddressPickerScreen> {
         final problem = lookup.problem ?? LocationProblem.notFound;
         setState(() {
           _locationProblem = problem;
-          _error = _locationError = AppStrings.translate(context, switch (
-            problem
-          ) {
-            LocationProblem.serviceOff =>
-              'Location (GPS) is off on this phone. Turn it on, then try again.',
-            LocationProblem.denied =>
-              kIsWeb
-                  ? 'Location is blocked for this website. Allow it in your browser settings, then try again.'
-                  : 'Snako is not allowed to use your location. Tap Allow, then try again.',
-            LocationProblem.deniedForever =>
-              'Location is blocked for Snako. Open settings > Permissions > Location > Allow.',
-            LocationProblem.notFound =>
-              'Could not find your position. Go near a window or search your address above.',
-          });
+          _error =
+              _locationError = AppStrings.translate(context, switch (problem) {
+                LocationProblem.serviceOff =>
+                  'Location (GPS) is off on this phone. Turn it on, then try again.',
+                LocationProblem.denied =>
+                  kIsWeb
+                      ? 'Location is blocked for this website. Allow it in your browser settings, then try again.'
+                      : 'Snako is not allowed to use your location. Tap Allow, then try again.',
+                LocationProblem.deniedForever =>
+                  'Location is blocked for Snako. Open settings > Permissions > Location > Allow.',
+                LocationProblem.notFound =>
+                  'Could not find your position. Go near a window or search your address above.',
+              });
         });
         return;
       }
@@ -227,9 +226,10 @@ class _AddressPickerScreenState extends State<AddressPickerScreen> {
 
   /// The button under a location problem: the settings page that fixes it.
   Widget? _locationFixButton() {
-    final (String label, Future<void> Function() action) = switch (
-      _locationProblem
-    ) {
+    final (
+      String label,
+      Future<void> Function() action,
+    ) = switch (_locationProblem) {
       LocationProblem.serviceOff when !kIsWeb => (
         'Turn on location',
         () async => GoogleMapsService.openLocationSettings(),
@@ -323,183 +323,206 @@ class _AddressPickerScreenState extends State<AddressPickerScreen> {
         title: Text(AppStrings.translate(context, 'Choose address')),
       ),
       body: SafeArea(
-        child: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-              child: Column(
-                children: [
-                  if (widget.askTitle) ...[
-                    TextField(
-                      controller: _titleController,
-                      textInputAction: TextInputAction.next,
-                      decoration: InputDecoration(
-                        labelText: AppStrings.translate(
-                          context,
-                          'Address Title (e.g., Home, Work)',
-                        ),
-                        border: const OutlineInputBorder(),
-                        isDense: true,
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                  ],
-                  TextField(
-                    controller: _searchController,
-                    focusNode: _searchFocus,
-                    onChanged: _onSearchChanged,
-                    decoration: InputDecoration(
-                      hintText: AppStrings.translate(
-                        context,
-                        'Search on Google Maps',
-                      ),
-                      prefixIcon: const Icon(Icons.search),
-                      suffixIcon:
-                          _searching
-                              ? const Padding(
-                                padding: EdgeInsets.all(12),
-                                child: SizedBox(
-                                  width: 16,
-                                  height: 16,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                  ),
+        child: LayoutBuilder(
+          builder:
+              (context, box) => _fitHeight(
+                box,
+                Column(
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                      child: Column(
+                        children: [
+                          if (widget.askTitle) ...[
+                            TextField(
+                              controller: _titleController,
+                              textInputAction: TextInputAction.next,
+                              decoration: InputDecoration(
+                                labelText: AppStrings.translate(
+                                  context,
+                                  'Address Title (e.g., Home, Work)',
                                 ),
-                              )
-                              : null,
-                      border: const OutlineInputBorder(),
-                      isDense: true,
-                    ),
-                  ),
-                  Align(
-                    alignment: AlignmentDirectional.centerStart,
-                    child: TextButton.icon(
-                      onPressed: _locating ? null : _useMyLocation,
-                      icon:
-                          _locating
-                              ? const SizedBox(
-                                width: 16,
-                                height: 16,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                ),
-                              )
-                              : const Icon(Icons.my_location),
-                      label: Text(
-                        AppStrings.translate(
-                          context,
-                          'Use my current location',
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            Expanded(
-              child: Stack(
-                children: [
-                  GoogleMap(
-                    initialCameraPosition: CameraPosition(
-                      target: start,
-                      zoom: _pin == null ? 12 : 17,
-                    ),
-                    onMapCreated: (controller) => _mapController = controller,
-                    onTap: (point) {
-                      _searchFocus.unfocus();
-                      _movePin(point);
-                    },
-                    markers: {
-                      if (_pin != null)
-                        Marker(
-                          markerId: const MarkerId('picked'),
-                          position: _pin!,
-                          draggable: true,
-                          onDragEnd: _movePin,
-                        ),
-                    },
-                    myLocationButtonEnabled: false,
-                    zoomControlsEnabled: true,
-                  ),
-                  if (_suggestions.isNotEmpty)
-                    Positioned(
-                      left: 16,
-                      right: 16,
-                      top: 0,
-                      child: Material(
-                        elevation: 6,
-                        borderRadius: BorderRadius.circular(12),
-                        color: theme.colorScheme.surface,
-                        child: ListView(
-                          shrinkWrap: true,
-                          padding: EdgeInsets.zero,
-                          children: [
-                            for (final suggestion in _suggestions)
-                              ListTile(
-                                leading: const Icon(Icons.place_outlined),
-                                title: Text(suggestion.mainText),
-                                subtitle:
-                                    suggestion.secondaryText.isEmpty
-                                        ? null
-                                        : Text(suggestion.secondaryText),
-                                onTap: () => _pickSuggestion(suggestion),
-                              ),
-                            Padding(
-                              padding: const EdgeInsets.all(8),
-                              child: Text(
-                                'Google',
-                                textAlign: TextAlign.end,
-                                style: theme.textTheme.labelSmall,
+                                border: const OutlineInputBorder(),
+                                isDense: true,
                               ),
                             ),
+                            const SizedBox(height: 10),
                           ],
-                        ),
+                          TextField(
+                            controller: _searchController,
+                            focusNode: _searchFocus,
+                            onChanged: _onSearchChanged,
+                            decoration: InputDecoration(
+                              hintText: AppStrings.translate(
+                                context,
+                                'Search on Google Maps',
+                              ),
+                              prefixIcon: const Icon(Icons.search),
+                              suffixIcon:
+                                  _searching
+                                      ? const Padding(
+                                        padding: EdgeInsets.all(12),
+                                        child: SizedBox(
+                                          width: 16,
+                                          height: 16,
+                                          child: CircularProgressIndicator(
+                                            strokeWidth: 2,
+                                          ),
+                                        ),
+                                      )
+                                      : null,
+                              border: const OutlineInputBorder(),
+                              isDense: true,
+                            ),
+                          ),
+                          Align(
+                            alignment: AlignmentDirectional.centerStart,
+                            child: TextButton.icon(
+                              onPressed: _locating ? null : _useMyLocation,
+                              icon:
+                                  _locating
+                                      ? const SizedBox(
+                                        width: 16,
+                                        height: 16,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2,
+                                        ),
+                                      )
+                                      : const Icon(Icons.my_location),
+                              label: Text(
+                                AppStrings.translate(
+                                  context,
+                                  'Use my current location',
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
-                ],
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  TextField(
-                    controller: _addressController,
-                    maxLines: 2,
-                    minLines: 1,
-                    decoration: InputDecoration(
-                      labelText: AppStrings.translate(
-                        context,
-                        'Address (add building, floor or landmark)',
+                    Expanded(
+                      child: Stack(
+                        children: [
+                          GoogleMap(
+                            initialCameraPosition: CameraPosition(
+                              target: start,
+                              zoom: _pin == null ? 12 : 17,
+                            ),
+                            onMapCreated:
+                                (controller) => _mapController = controller,
+                            onTap: (point) {
+                              _searchFocus.unfocus();
+                              _movePin(point);
+                            },
+                            markers: {
+                              if (_pin != null)
+                                Marker(
+                                  markerId: const MarkerId('picked'),
+                                  position: _pin!,
+                                  draggable: true,
+                                  onDragEnd: _movePin,
+                                ),
+                            },
+                            myLocationButtonEnabled: false,
+                            zoomControlsEnabled: true,
+                          ),
+                          if (_suggestions.isNotEmpty)
+                            Positioned(
+                              left: 16,
+                              right: 16,
+                              top: 0,
+                              child: Material(
+                                elevation: 6,
+                                borderRadius: BorderRadius.circular(12),
+                                color: theme.colorScheme.surface,
+                                child: ListView(
+                                  shrinkWrap: true,
+                                  padding: EdgeInsets.zero,
+                                  children: [
+                                    for (final suggestion in _suggestions)
+                                      ListTile(
+                                        leading: const Icon(
+                                          Icons.place_outlined,
+                                        ),
+                                        title: Text(suggestion.mainText),
+                                        subtitle:
+                                            suggestion.secondaryText.isEmpty
+                                                ? null
+                                                : Text(
+                                                  suggestion.secondaryText,
+                                                ),
+                                        onTap:
+                                            () => _pickSuggestion(suggestion),
+                                      ),
+                                    Padding(
+                                      padding: const EdgeInsets.all(8),
+                                      child: Text(
+                                        'Google',
+                                        textAlign: TextAlign.end,
+                                        style: theme.textTheme.labelSmall,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                        ],
                       ),
-                      border: const OutlineInputBorder(),
-                      isDense: true,
                     ),
-                  ),
-                  if (_error != null) ...[
-                    const SizedBox(height: 8),
-                    Text(
-                      _error!,
-                      style: TextStyle(color: theme.colorScheme.error),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          TextField(
+                            controller: _addressController,
+                            maxLines: 2,
+                            minLines: 1,
+                            decoration: InputDecoration(
+                              labelText: AppStrings.translate(
+                                context,
+                                'Address (add building, floor or landmark)',
+                              ),
+                              border: const OutlineInputBorder(),
+                              isDense: true,
+                            ),
+                          ),
+                          if (_error != null) ...[
+                            const SizedBox(height: 8),
+                            Text(
+                              _error!,
+                              style: TextStyle(color: theme.colorScheme.error),
+                            ),
+                            if (_error == _locationError)
+                              if (_locationFixButton() case final button?)
+                                button,
+                          ],
+                          const SizedBox(height: 10),
+                          FilledButton.icon(
+                            onPressed: _confirm,
+                            icon: const Icon(Icons.check),
+                            label: Text(
+                              AppStrings.translate(context, 'Confirm address'),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
-                    if (_error == _locationError)
-                      if (_locationFixButton() case final button?) button,
                   ],
-                  const SizedBox(height: 10),
-                  FilledButton.icon(
-                    onPressed: _confirm,
-                    icon: const Icon(Icons.check),
-                    label: Text(
-                      AppStrings.translate(context, 'Confirm address'),
-                    ),
-                  ),
-                ],
+                ),
               ),
-            ),
-          ],
         ),
       ),
+    );
+  }
+
+  /// On a short screen (or with the keyboard open) the form, map and Confirm
+  /// button do not fit: scroll instead of hiding the Confirm button.
+  Widget _fitHeight(BoxConstraints box, Widget content) {
+    const minHeight = 640.0;
+    if (!box.hasBoundedHeight || box.maxHeight >= minHeight) return content;
+    return SingleChildScrollView(
+      child: SizedBox(height: minHeight, child: content),
     );
   }
 }

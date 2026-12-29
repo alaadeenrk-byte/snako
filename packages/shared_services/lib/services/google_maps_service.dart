@@ -86,6 +86,19 @@ class GoogleMapsService {
     } catch (error) {
       developer.log('Network position failed', error: error);
     }
+    // Some phones (and the iPhone simulator) only report a position as a
+    // location update, never to a one-off request: wait for the first one.
+    try {
+      return LocationLookup.found(
+        await Geolocator.getPositionStream(
+          locationSettings: const LocationSettings(
+            accuracy: LocationAccuracy.low,
+          ),
+        ).first.timeout(const Duration(seconds: 15)),
+      );
+    } catch (error) {
+      developer.log('Position update failed', error: error);
+    }
     try {
       final last = await Geolocator.getLastKnownPosition();
       if (last != null) return LocationLookup.found(last);

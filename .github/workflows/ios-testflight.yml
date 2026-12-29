@@ -197,6 +197,7 @@ jobs:
           # reset the grant, and a grant also answers an open pop-up).
           ( while true; do
               xcrun simctl privacy "$SIM_UDID" grant location-always "${{ matrix.bundle }}" >/dev/null 2>&1 || true
+              xcrun simctl location "$SIM_UDID" set 36.7538,3.0588 >/dev/null 2>&1 || true
               sleep 2
             done ) &
           granter=$!
