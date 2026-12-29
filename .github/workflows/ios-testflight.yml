@@ -177,6 +177,16 @@ jobs:
             tail -40 "$RUNNER_TEMP/fbemu.log"; echo "::error::Firebase emulators did not start"; exit 1
           fi
           echo "Firebase emulators ready."
+          # Warm up the functions the journey calls: the first call of each
+          # one starts a worker, which can take long on these machines.
+          # Without sign-in each call just answers "unauthenticated".
+          for fn in completePermissionSetup registerPushToken recordDevice \
+              checkIdentityBanned restoreAccountOnSignIn registerGuestDevice \
+              finishPartnerSetup confirmPartnerSetup quoteDelivery; do
+            curl -s -o /dev/null -w "$fn %{http_code} %{time_total}s\n" --max-time 180 \
+              -H "Content-Type: application/json" -d '{"data":{}}' \
+              "http://127.0.0.1:5011/food-delivery-mvp-2026/europe-west1/$fn" || echo "$fn no answer"
+          done
 
       - name: New-user journey test on the simulator
         id: e2e
@@ -213,6 +223,10 @@ jobs:
             echo "Simulator did not connect; trying again."
           done
           kill "$granter" 2>/dev/null || true
+          if [ "$code" != 0 ]; then
+            echo "---- Local Firebase server log (last 60 lines) ----"
+            tail -60 "$RUNNER_TEMP/fbemu.log" | cut -c1-200 || true
+          fi
           xcrun simctl io "$SIM_UDID" screenshot "$RUNNER_TEMP/shots/${{ matrix.key }}_e2e_end.png" || true
           {
             echo "### ${{ matrix.name }}: new-user journey on the iPhone simulator"

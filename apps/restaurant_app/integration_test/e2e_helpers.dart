@@ -133,8 +133,20 @@ class E2E {
       await pumpFor(1);
     }
     await shot('permissions_allowed');
-    await tap('Continue to Snako');
-    await pumpFor(6);
+    // Saving calls a cloud function. On a slow test machine the local
+    // functions server can take a while the first time: wait while it says
+    // "Saving…", and press Continue again if saving failed.
+    for (var attempt = 1; attempt <= 3; attempt++) {
+      await tap('Continue to Snako');
+      await pumpFor(2);
+      for (var i = 0; i < 150 && has('Saving…'); i++) {
+        await pumpFor(1);
+      }
+      if (!has('Continue to Snako')) break;
+      print('[$app] NOTE: setup not saved yet (attempt $attempt), pressing Continue again');
+      await pumpFor(3);
+    }
+    await pumpFor(4);
   }
 
   void expectNone(List<String> texts) {

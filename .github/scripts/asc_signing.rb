@@ -43,7 +43,26 @@ def api(method, path, body = nil)
   req["Authorization"] = "Bearer #{token}"
   req["Content-Type"] = "application/json"
   req.body = body.to_json if body
-  res = Net::HTTP.start(uri.host, uri.port, use_ssl: true) { |h| h.request(req) }
+  # The build machine's network can blip (a failed DNS lookup): retry only
+  # when the connection could not be opened, so nothing is sent twice.
+  attempts = 0
+  begin
+    attempts += 1
+    http = Net::HTTP.new(uri.host, uri.port)
+    http.use_ssl = true
+    http.start
+  rescue SocketError, Net::OpenTimeout, Errno::ECONNREFUSED, Errno::ECONNRESET,
+         Errno::EHOSTUNREACH, Errno::ENETUNREACH => e
+    raise if attempts >= 6
+    warn "App Store Connect not reachable (#{e.class}); retrying in #{attempts * 10} s"
+    sleep attempts * 10
+    retry
+  end
+  res = begin
+    http.request(req)
+  ensure
+    http.finish if http.started?
+  end
   unless res.code.to_i.between?(200, 299)
     abort "App Store Connect API #{method.upcase} #{path} failed: #{res.code} #{res.body}"
   end
